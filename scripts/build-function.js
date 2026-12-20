@@ -19,3 +19,12 @@ esbuild.buildSync({
   banner: { js: '// @ts-nocheck\n// BrainUp "play" Edge Function: bundled by scripts/build-function.js from supabase/functions/play/index.ts' },
 });
 console.log(out, Math.round(fs.statSync(out).size / 1024), 'KB');
+
+// Second copy for phones: served by GitHub Pages as plain JS, so the editor only needs one line:
+//   import "https://aibolot11.github.io/brain-app/setup/play.js"
+const outJs = path.join(path.dirname(out), 'play.js');
+fs.writeFileSync(
+  outJs,
+  fs.readFileSync(out, 'utf8').replace('"npm:@supabase/supabase-js@2"', '"https://esm.sh/@supabase/supabase-js@2"'),
+);
+console.log(outJs);

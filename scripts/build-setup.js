@@ -60,6 +60,9 @@ const html = `<!DOCTYPE html>
     <li>Удали код-пример в редакторе и вставь скопированный.</li>
     <li>Нажми <b>Deploy function</b> и дождись зелёной галочки.</li>
   </ol>
+  <p><b>С телефона</b> вставлять 600 строк неудобно — можно вставить всего одну строку:</p>
+  <pre id="short">import "https://aibolot11.github.io/brain-app/setup/play.js";</pre>
+  <button data-copy="short">Скопировать одну строку</button>
   <details><summary>Посмотреть код</summary><pre id="fn">${esc(fn)}</pre></details>
 </div>
 
