@@ -21,7 +21,7 @@ esbuild.buildSync({
 console.log(out, Math.round(fs.statSync(out).size / 1024), 'KB');
 
 // Second copy for phones: served by GitHub Pages as plain JS, so the editor only needs one line:
-//   import "https://aibolot11.github.io/brain-app/setup/play.js"
+//   import "https://raw.githubusercontent.com/aibolot11/brain-app/claude/charming-davinci-2icnz9/docs/setup/play.js"
 const outJs = path.join(path.dirname(out), 'play.js');
 fs.writeFileSync(
   outJs,
