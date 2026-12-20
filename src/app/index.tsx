@@ -1,5 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Icon } from '../components/Icon';
 import { Pet } from '../components/Pet';
+import { CheckerPiece, ChessPiece } from '../components/board/Pieces';
 import { Card, PixelText, ProgressBar, Screen } from '../components/ui';
 import { CATEGORIES, Category, GAMES, gameById } from '../lib/games';
 import { useNav } from '../lib/nav';
@@ -15,11 +17,18 @@ export default function Home() {
     <Screen>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32, gap: 16 }}>
         <View style={s.top}>
-          <PixelText size={9} color={C.sub}>ДЕНЬ {Math.max(streak, 0)} 🔥</PixelText>
-          <PixelText size={9} color={C.accent}>{'♥'.repeat(Math.min(3, Math.max(1, streak)))}</PixelText>
+          <View style={s.row}>
+            <Icon name="fire" size={16} />
+            <PixelText size={9} color={C.sub}>ДЕНЬ {Math.max(streak, 0)}</PixelText>
+          </View>
+          <View style={s.row}>
+            {[0, 1, 2].map((i) => (
+              <Icon key={i} name={i < Math.min(3, Math.max(1, streak)) ? 'heart' : 'heartEmpty'} size={14} outline={i < Math.min(3, Math.max(1, streak))} />
+            ))}
+          </View>
           <PixelText size={9} color={C.sub}>LV {level}</PixelText>
           <Pressable onPress={() => router.push('/settings')} hitSlop={8} style={s.gear} accessibilityLabel="Настройки">
-            <PixelText size={10}>⚙</PixelText>
+            <Icon name="gear" size={22} />
           </Pressable>
         </View>
 
@@ -50,14 +59,27 @@ export default function Home() {
 
         <View style={s.btns}>
           <Pressable onPress={() => router.push('/workout')} style={({ pressed }) => [s.big, { backgroundColor: C.accent, borderBottomColor: C.accentDark }, pressed && s.pressed]}>
-            <PixelText size={11} color="#fff">▶ ИГРАТЬ</PixelText>
-            <Text style={s.bigSub}>
-              {workoutDoneToday ? 'Тренировка пройдена ✓' : 'Тренировка дня · '}
-              {!workoutDoneToday && todayWorkout.map((id) => gameById(id)?.emoji).join(' ')}
-            </Text>
+            <View style={s.row}>
+              <Icon name="play" size={14} />
+              <PixelText size={11} color="#fff">ИГРАТЬ</PixelText>
+            </View>
+            {workoutDoneToday ? (
+              <Text style={s.bigSub}>Тренировка пройдена ✓</Text>
+            ) : (
+              <View style={s.row}>
+                <Text style={s.bigSub}>Тренировка дня</Text>
+                {todayWorkout.map((id) => {
+                  const g = gameById(id);
+                  return g ? <Icon key={id} name={g.icon} size={16} /> : null;
+                })}
+              </View>
+            )}
           </Pressable>
           <Pressable onPress={() => router.push('/chess')} style={({ pressed }) => [s.big, { backgroundColor: C.good, borderBottomColor: C.goodDark }, pressed && s.pressed]}>
-            <PixelText size={11} color={C.bg}>♞ ДУЭЛЬ</PixelText>
+            <View style={s.row}>
+              <Icon name="swords" size={16} />
+              <PixelText size={11} color={C.bg}>ДУЭЛЬ</PixelText>
+            </View>
             <Text style={[s.bigSub, { color: C.bg }]}>Шахматы и шашки</Text>
           </Pressable>
         </View>
@@ -65,14 +87,16 @@ export default function Home() {
         <PixelText size={12} style={{ marginTop: 4 }}>ИГРОВАЯ</PixelText>
         <View style={s.grid}>
           <Pressable onPress={() => router.push('/chess')} style={({ pressed }) => [s.tile, pressed && { backgroundColor: C.cardHi }]}>
-            <Text style={s.tileIcon}>♞</Text>
+            <ChessPiece piece="N" size={44} />
             <PixelText size={10}>ШАХМАТЫ</PixelText>
             <Text style={s.tileSub}>
               {state.ratings.chess} · {rankOf(state.ratings.chess)}
             </Text>
           </Pressable>
           <Pressable onPress={() => router.push('/checkers')} style={({ pressed }) => [s.tile, pressed && { backgroundColor: C.cardHi }]}>
-            <Text style={s.tileIcon}>⛀</Text>
+            <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <CheckerPiece piece="W" size={44} />
+            </View>
             <PixelText size={10}>ШАШКИ</PixelText>
             <Text style={s.tileSub}>
               {state.ratings.checkers} · {rankOf(state.ratings.checkers)}
@@ -88,7 +112,7 @@ export default function Home() {
             return (
               <Pressable key={g.id} onPress={() => router.push(`/game/${g.id}`)} style={({ pressed }) => [s.tile, pressed && { backgroundColor: C.cardHi }]}>
                 <View style={[s.icon, { borderColor: cat.color }]}>
-                  <Text style={{ fontSize: 22 }}>{g.emoji}</Text>
+                  <Icon name={g.icon} size={28} />
                 </View>
                 <Text style={s.gTitle}>{g.title}</Text>
                 <Text style={s.tileSub}>{g.short}</Text>
@@ -106,6 +130,7 @@ export default function Home() {
 }
 
 const s = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   gear: { width: 36, height: 36, borderWidth: 3, borderColor: C.border, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
   small: { color: C.sub, fontSize: 12, textAlign: 'center' },
@@ -116,7 +141,6 @@ const s = StyleSheet.create({
   bigSub: { color: '#fff', fontSize: 11, textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   tile: { width: '48.5%', backgroundColor: C.card, borderWidth: 3, borderColor: C.border, padding: 12, gap: 4 },
-  tileIcon: { fontSize: 34, color: C.text, lineHeight: 40 },
   icon: { width: 44, height: 44, borderWidth: 3, alignItems: 'center', justifyContent: 'center', marginBottom: 4, backgroundColor: C.bg },
   gTitle: { color: C.text, fontSize: 15, fontWeight: '800' },
   tileSub: { color: C.sub, fontSize: 12 },

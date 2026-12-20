@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GameHeader } from '../components/ui';
@@ -78,14 +79,18 @@ export default function MemoryGame({ meta, onFinish, onQuit }: GameProps) {
   };
 
   const label =
-    phase === 'show' ? 'Запоминай…' : phase === 'input' ? `Повтори: ${pos}/${seq.length}` : phase === 'ok' ? 'Отлично! 🎉' : 'Мимо!';
+    phase === 'show' ? 'Запоминай…' : phase === 'input' ? `Повтори: ${pos}/${seq.length}` : phase === 'ok' ? 'Отлично!' : 'Мимо!';
 
   return (
     <View style={{ flex: 1 }}>
       <GameHeader onClose={onQuit} score={score} color={color} />
       <View style={styles.info}>
         <Text style={styles.round}>Раунд {round}</Text>
-        <Text style={styles.lives}>{'❤️'.repeat(lives)}{'🖤'.repeat(2 - lives)}</Text>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {[0, 1].map((i) => (
+            <Icon key={i} name={i < lives ? 'heart' : 'heartEmpty'} size={20} outline={i < lives} />
+          ))}
+        </View>
       </View>
       <Text style={[styles.label, phase === 'ok' && { color: C.good }, phase === 'fail' && { color: C.bad }]}>{label}</Text>
       <View style={styles.gridWrap}>

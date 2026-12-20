@@ -1,3 +1,4 @@
+import { Icon } from '../Icon';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { RateResult, rankOf } from '../../lib/progress';
@@ -37,7 +38,7 @@ export function ResultOverlay({
   return (
     <View style={st.overlay}>
       <View style={st.box}>
-        <Text style={st.big}>{win === true ? '★' : win === false ? '✖' : '='}</Text>
+        <Icon name={win === true ? 'trophy' : win === false ? 'heartEmpty' : 'scales'} size={56} outline={win !== false} />
         <Text style={[st.title, { color: win === true ? C.good : win === false ? C.bad : C.warn }]}>{title}</Text>
         <Text style={st.reason}>{reason}</Text>
         {rated && (

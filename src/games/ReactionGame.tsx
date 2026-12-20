@@ -66,7 +66,7 @@ export default function ReactionGame({ onFinish, onQuit }: GameProps) {
   if (phase === 'wait') (big = 'Жди зелёного…'), (small = 'Не торопись');
   if (phase === 'go') (big = 'ЖМИ!'), (small = '');
   if (phase === 'result') (big = `${last} мс`), (small = done ? 'Нажми, чтобы увидеть итог' : 'Нажми для следующей попытки');
-  if (phase === 'early') (big = 'Рано! 😅'), (small = done ? 'Нажми, чтобы увидеть итог' : 'Штраф. Нажми, чтобы продолжить');
+  if (phase === 'early') (big = 'Рано!'), (small = done ? 'Нажми, чтобы увидеть итог' : 'Штраф. Нажми, чтобы продолжить');
 
   return (
     <View style={{ flex: 1 }}>

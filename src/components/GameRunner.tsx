@@ -1,3 +1,4 @@
+import { Icon, IconName } from './Icon';
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { GAME_COMPONENTS } from '../games';
@@ -51,13 +52,15 @@ export function GameRunner({
     return (
       <Screen style={{ justifyContent: 'center', gap: 16 }}>
         {stepLabel && <Text style={styles.step}>{stepLabel}</Text>}
-        <Text style={styles.emoji}>{res.isRecord ? '🏆' : res.points >= 60 ? '🔥' : '💪'}</Text>
+        <View style={{ alignSelf: 'center' }}>
+          <Icon name={res.isRecord ? 'trophy' : res.points >= 60 ? 'fire' : 'star'} size={84} />
+        </View>
         <Text style={styles.title}>{res.isRecord ? 'Новый рекорд!' : res.points >= 60 ? 'Отлично!' : 'Хорошая тренировка'}</Text>
         <Card style={{ gap: 14 }}>
           <Row label="Результат" value={`${score} ${meta.unit}`} />
           <Row label="Рекорд" value={`${Math.max(score, res.prevBest ?? 0)} ${meta.unit}`} />
           <View style={{ gap: 8 }}>
-            <Row label={`${cat.emoji} ${cat.name}`} value={`+${res.points} XP`} color={cat.color} />
+            <Row icon={cat.icon} label={cat.name} value={`+${res.points} XP`} color={cat.color} />
             <ProgressBar value={res.points / 100} color={cat.color} />
           </View>
         </Card>
@@ -86,10 +89,13 @@ export function GameRunner({
     <Screen style={{ justifyContent: 'center', gap: 16 }}>
       {stepLabel && <Text style={styles.step}>{stepLabel}</Text>}
       <View style={[styles.badge, { backgroundColor: cat.color + '22' }]}>
-        <Text style={{ fontSize: 56 }}>{meta.emoji}</Text>
+        <Icon name={meta.icon} size={64} />
       </View>
       <Text style={styles.title}>{meta.title}</Text>
-      <Text style={[styles.cat, { color: cat.color }]}>{cat.emoji} {cat.name}</Text>
+      <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'center', alignItems: 'center', marginTop: -8 }}>
+        <Icon name={cat.icon} size={18} />
+        <Text style={[styles.cat, { color: cat.color, marginTop: 0 }]}>{cat.name}</Text>
+      </View>
       <Card>
         <Text style={styles.rules}>{meta.rules}</Text>
       </Card>
@@ -109,10 +115,13 @@ export function GameRunner({
   );
 }
 
-function Row({ label, value, color = C.text }: { label: string; value: string; color?: string }) {
+function Row({ label, value, color = C.text, icon }: { label: string; value: string; color?: string; icon?: IconName }) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      <Text style={{ color: C.sub, fontSize: 16 }}>{label}</Text>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        {icon && <Icon name={icon} size={18} />}
+        <Text style={{ color: C.sub, fontSize: 16 }}>{label}</Text>
+      </View>
       <Text style={{ color, fontSize: 16, fontWeight: '700' }}>{value}</Text>
     </View>
   );
@@ -120,7 +129,6 @@ function Row({ label, value, color = C.text }: { label: string; value: string; c
 
 const styles = StyleSheet.create({
   step: { color: C.sub, textAlign: 'center', fontFamily: PIXEL, fontSize: 10 },
-  emoji: { fontSize: 72, textAlign: 'center' },
   title: { color: C.text, fontSize: 20, fontFamily: PIXEL, textAlign: 'center', lineHeight: 30 },
   cat: { textAlign: 'center', fontSize: 16, fontWeight: '700', marginTop: -8 },
   badge: { width: 110, height: 110, borderRadius: 4, borderWidth: 3, borderColor: C.border, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },

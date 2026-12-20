@@ -1,3 +1,4 @@
+import { Icon, OBJECTS } from '../components/Icon';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GameHeader } from '../components/ui';
@@ -9,11 +10,10 @@ import { C } from '../lib/theme';
 import { GameProps } from './types';
 
 const TOTAL = 75;
-const EMOJI = ['🍎', '🚀', '🐱', '⚽', '🎸', '🌵', '🍩', '🐙', '🎈', '🦊', '🍉', '⭐', '🐢', '🎲', '🌈', '🍄'];
 
 const makeBoard = (board: number) => {
   const pairs = board === 0 ? 6 : 8; // 3×4, then 4×4
-  const faces = shuffle(EMOJI).slice(0, pairs);
+  const faces = shuffle(OBJECTS).slice(0, pairs);
   return { cols: board === 0 ? 3 : 4, cards: shuffle([...faces, ...faces]) };
 };
 
@@ -93,7 +93,7 @@ export default function PairsGame({ meta, onFinish, onQuit }: GameProps) {
                     !shown && { backgroundColor: color + '33', borderColor: color + '66' },
                   ]}
                 >
-                  <Text style={styles.face}>{shown ? face : ''}</Text>
+                  {shown && <Icon name={face} size={44} />}
                 </View>
               </Pressable>
             );

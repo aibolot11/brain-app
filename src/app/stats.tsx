@@ -1,3 +1,6 @@
+import React from 'react';
+import { Icon, IconName } from '../components/Icon';
+import { CheckerPiece, ChessPiece } from '../components/board/Pieces';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, ProgressBar, Screen } from '../components/ui';
 import { CATEGORIES, Category, GAMES } from '../lib/games';
@@ -5,10 +8,10 @@ import { useNav } from '../lib/nav';
 import { RatingKey, dayKey, rankOf, useProgress } from '../lib/progress';
 import { C, PIXEL } from '../lib/theme';
 
-const RATED: { k: RatingKey; name: string; icon: string }[] = [
-  { k: 'chess', name: 'Шахматы', icon: '♞' },
-  { k: 'checkers', name: 'Шашки', icon: '⛀' },
-  { k: 'puzzles', name: 'Задачи', icon: '🧩' },
+const RATED: { k: RatingKey; name: string; icon: React.ReactNode }[] = [
+  { k: 'chess', name: 'Шахматы', icon: <ChessPiece piece="N" size={24} /> },
+  { k: 'checkers', name: 'Шашки', icon: <CheckerPiece piece="w" size={24} /> },
+  { k: 'puzzles', name: 'Задачи', icon: <Icon name="target" size={20} /> },
 ];
 
 const WEEK = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
@@ -28,14 +31,14 @@ export default function Stats() {
   const maxXP = Math.max(100, ...days.map((d) => d.xp));
 
   const achievements = [
-    { e: '🚀', t: 'Первый шаг', d: 'Сыграй первую игру', ok: state.plays.length >= 1 },
-    { e: '🎯', t: 'Разминка', d: 'Пройди тренировку дня', ok: state.workoutDays.length >= 1 },
-    { e: '🔥', t: 'В ритме', d: '3 дня подряд', ok: state.streak >= 3 },
-    { e: '💎', t: 'Неделя силы', d: '7 дней подряд', ok: state.streak >= 7 },
-    { e: '🧭', t: 'Исследователь', d: `Попробуй все ${GAMES.length} игр`, ok: GAMES.every((g) => state.best[g.id] !== undefined) },
-    { e: '🏅', t: 'Мастер', d: '90+ XP за одну игру', ok: state.plays.some((pl) => pl.p >= 90) },
-    { e: '📈', t: 'Уровень 5', d: 'Набери 1200 XP', ok: level >= 5 },
-    { e: '🧠', t: 'Гений', d: 'Индекс мозга 800+', ok: brainScore >= 800 },
+    { e: 'flag' as IconName, t: 'Первый шаг', d: 'Сыграй первую игру', ok: state.plays.length >= 1 },
+    { e: 'target' as IconName, t: 'Разминка', d: 'Пройди тренировку дня', ok: state.workoutDays.length >= 1 },
+    { e: 'fire' as IconName, t: 'В ритме', d: '3 дня подряд', ok: state.streak >= 3 },
+    { e: 'gem' as IconName, t: 'Неделя силы', d: '7 дней подряд', ok: state.streak >= 7 },
+    { e: 'compass' as IconName, t: 'Исследователь', d: `Попробуй все ${GAMES.length} игр`, ok: GAMES.every((g) => state.best[g.id] !== undefined) },
+    { e: 'medal' as IconName, t: 'Мастер', d: '90+ XP за одну игру', ok: state.plays.some((pl) => pl.p >= 90) },
+    { e: 'chart' as IconName, t: 'Уровень 5', d: 'Набери 1200 XP', ok: level >= 5 },
+    { e: 'brain' as IconName, t: 'Гений', d: 'Индекс мозга 800+', ok: brainScore >= 800 },
   ];
 
   return (
@@ -51,7 +54,7 @@ export default function Stats() {
         <View style={s.tiles}>
           <Tile v={brainScore} l="Индекс" color={C.accent} />
           <Tile v={level} l="Уровень" />
-          <Tile v={`🔥${streak}`} l="Серия" color={C.warn} />
+          <Tile v={streak} l="Серия" color={C.warn} icon="fire" />
         </View>
 
         <Card style={{ gap: 14 }}>
@@ -65,7 +68,10 @@ export default function Stats() {
             return (
               <View key={k} style={{ gap: 6 }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={s.row}>{icon} {name}</Text>
+                  <View style={s.iconRow}>
+                    {icon}
+                    <Text style={s.row}>{name}</Text>
+                  </View>
                   <Text style={{ color: C.warn, fontFamily: PIXEL, fontSize: 12 }}>{r}</Text>
                 </View>
                 <Text style={s.note}>
@@ -89,7 +95,10 @@ export default function Stats() {
           {(Object.keys(CATEGORIES) as Category[]).map((c) => (
             <View key={c} style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={s.row}>{CATEGORIES[c].emoji} {CATEGORIES[c].name}</Text>
+                <View style={s.iconRow}>
+                  <Icon name={CATEGORIES[c].icon} size={18} />
+                  <Text style={s.row}>{CATEGORIES[c].name}</Text>
+                </View>
                 <Text style={[s.row, { color: CATEGORIES[c].color, fontWeight: '800' }]}>{categoryScore[c]}</Text>
               </View>
               <ProgressBar value={categoryScore[c] / 100} color={CATEGORIES[c].color} />
@@ -120,7 +129,10 @@ export default function Stats() {
           <Text style={s.h}>Рекорды</Text>
           {GAMES.map((g) => (
             <View key={g.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={s.row}>{g.emoji} {g.title}</Text>
+              <View style={s.iconRow}>
+                <Icon name={g.icon} size={18} />
+                <Text style={s.row}>{g.title}</Text>
+              </View>
               <Text style={[s.row, { fontWeight: '700' }]}>{state.best[g.id] ?? '—'}</Text>
             </View>
           ))}
@@ -130,7 +142,7 @@ export default function Stats() {
         <View style={s.ach}>
           {achievements.map((a) => (
             <View key={a.t} style={[s.achItem, !a.ok && { opacity: 0.35 }]}>
-              <Text style={{ fontSize: 30 }}>{a.ok ? a.e : '🔒'}</Text>
+              <Icon name={a.ok ? a.e : 'lock'} size={34} />
               <Text style={s.achT}>{a.t}</Text>
               <Text style={s.achD}>{a.d}</Text>
             </View>
@@ -142,16 +154,20 @@ export default function Stats() {
   );
 }
 
-function Tile({ v, l, color = C.text }: { v: string | number; l: string; color?: string }) {
+function Tile({ v, l, color = C.text, icon }: { v: string | number; l: string; color?: string; icon?: IconName }) {
   return (
     <Card style={{ flex: 1, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 6 }}>
-      <Text style={{ color, fontSize: 24, fontWeight: '900' }}>{v}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        {icon && <Icon name={icon} size={22} />}
+        <Text style={{ color, fontSize: 24, fontWeight: '900' }}>{v}</Text>
+      </View>
       <Text style={{ color: C.sub, fontSize: 13, marginTop: 2 }}>{l}</Text>
     </Card>
   );
 }
 
 const s = StyleSheet.create({
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   spark: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 36 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, marginTop: 4 },
   back: { width: 40, height: 40, borderRadius: 4, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },

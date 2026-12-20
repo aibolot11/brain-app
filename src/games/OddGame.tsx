@@ -1,3 +1,4 @@
+import { Icon, IconName, ICONS } from '../components/Icon';
 import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GameHeader } from '../components/ui';
@@ -9,16 +10,20 @@ import { C } from '../lib/theme';
 import { GameProps } from './types';
 
 const TOTAL = 60;
+// Picture pairs: different but similar icons, or the same icon mirrored ("<" suffix)
 const PAIRS_EASY: [string, string][] = [
-  ['🍎', '🍅'], ['🐶', '🐱'], ['⭐', '🌟'], ['🌕', '🍪'], ['🚗', '🚕'], ['🍋', '🍌'], ['🐟', '🐠'],
+  ['apple', 'cherry'], ['sun', 'star'], ['tree', 'cactus'], ['bell', 'trophy'], ['ghost', 'donut'], ['moon', 'bolt'], ['fish', 'gem'],
+];
+const PAIRS_MID: [string, string][] = [
+  ['fish', 'fish<'], ['flag', 'flag<'], ['key', 'key<'], ['moon', 'moon<'], ['cactus', 'cactus<'], ['bolt', 'bolt<'], ['rocket', 'house'],
 ];
 const PAIRS_HARD: [string, string][] = [
-  ['O', 'Q'], ['6', '9'], ['b', 'd'], ['E', 'F'], ['М', 'Н'], ['Ш', 'Щ'], ['8', 'B'], ['p', 'q'], ['З', '3'], ['l', 'I'], ['W', 'VV'], ['😀', '😃'],
+  ['O', 'Q'], ['6', '9'], ['b', 'd'], ['E', 'F'], ['М', 'Н'], ['Ш', 'Щ'], ['8', 'B'], ['p', 'q'], ['З', '3'], ['l', 'I'], ['W', 'VV'],
 ];
 
 const make = (level: number) => {
   const size = Math.min(7, 3 + Math.floor(level / 3));
-  const pairs = level < 4 ? PAIRS_EASY : level < 8 ? [...PAIRS_EASY, ...PAIRS_HARD] : PAIRS_HARD;
+  const pairs = level < 4 ? PAIRS_EASY : level < 8 ? [...PAIRS_MID, ...PAIRS_HARD] : PAIRS_HARD;
   const [a, b] = Math.random() < 0.5 ? pick(pairs) : [...pick(pairs)].reverse() as [string, string];
   return { size, base: a, odd: b, idx: rand(0, size * size - 1) };
 };
@@ -61,7 +66,7 @@ export default function OddGame({ meta, onFinish, onQuit }: GameProps) {
               style={[styles.cell, { width: `${100 / q.size}%` }]}
             >
               <View style={[styles.inner, bad === i && { backgroundColor: C.bad }]}>
-                <Text style={{ fontSize: fs, color: C.text, fontWeight: '700' }}>{i === q.idx ? q.odd : q.base}</Text>
+                <Cell v={i === q.idx ? q.odd : q.base} fs={fs} />
               </View>
             </Pressable>
           ))}
@@ -78,3 +83,9 @@ const styles = StyleSheet.create({
   cell: { aspectRatio: 1, padding: 3 },
   inner: { flex: 1, backgroundColor: C.card, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
 });
+
+function Cell({ v, fs }: { v: string; fs: number }) {
+  const name = v.replace('<', '');
+  if (name in ICONS) return <Icon name={name as IconName} size={fs * 1.25} mirror={v.endsWith('<')} />;
+  return <Text style={{ fontSize: fs, color: C.text, fontWeight: '700' }}>{v}</Text>;
+}

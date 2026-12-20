@@ -1,3 +1,4 @@
+import { Icon, IconName } from '../components/Icon';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Card, Screen } from '../components/ui';
 import { APP_VERSION, GAMES } from '../lib/games';
@@ -38,7 +39,7 @@ export default function Settings() {
       <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 32 }}>
         <Card style={{ gap: 4, paddingVertical: 6 }}>
           <Row
-            emoji="🔊"
+            icon="speaker"
             label="Звуки"
             sub="В беззвучном режиме iPhone звуков не будет"
             value={s.sound}
@@ -50,7 +51,7 @@ export default function Settings() {
           {native && (
             <>
               <View style={st.sep} />
-              <Row emoji="📳" label="Вибрация" value={s.haptics} onChange={(v) => setSetting('haptics', v)} />
+              <Row icon="phone" label="Вибрация" value={s.haptics} onChange={(v) => setSetting('haptics', v)} />
             </>
           )}
         </Card>
@@ -69,10 +70,10 @@ export default function Settings() {
   );
 }
 
-function Row({ emoji, label, sub, value, onChange }: { emoji: string; label: string; sub?: string; value: boolean; onChange: (v: boolean) => void }) {
+function Row({ icon, label, sub, value, onChange }: { icon: IconName; label: string; sub?: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
     <View style={st.row}>
-      <Text style={{ fontSize: 22 }}>{emoji}</Text>
+      <Icon name={icon} size={24} />
       <View style={{ flex: 1 }}>
         <Text style={st.label}>{label}</Text>
         {sub && <Text style={st.small}>{sub}</Text>}
