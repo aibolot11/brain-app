@@ -1,11 +1,26 @@
 import { Icon } from '../Icon';
+import { Confetti, CountUp, PopIn, Pulse } from '../anim';
+import { fmtClock } from '../../lib/useClock';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { RateResult, rankOf } from '../../lib/progress';
 import { C, PIXEL } from '../../lib/theme';
 import { Button, PixelText } from '../ui';
 
-export function PlayerRow({ name, sub, active, color }: { name: string; sub?: string; active?: boolean; color: string }) {
+export function PlayerRow({
+  name,
+  sub,
+  active,
+  color,
+  clock,
+}: {
+  name: string;
+  sub?: string;
+  active?: boolean;
+  color: string;
+  clock?: number | null;
+}) {
+  const low = clock != null && clock < 20_000;
   return (
     <View style={[st.row, active && { borderColor: C.warn }]}>
       <View style={[st.chip, { backgroundColor: color }]} />
@@ -13,7 +28,17 @@ export function PlayerRow({ name, sub, active, color }: { name: string; sub?: st
         <PixelText size={10}>{name}</PixelText>
         {!!sub && <Text style={st.sub}>{sub}</Text>}
       </View>
-      {active && <PixelText size={8} color={C.warn}>ХОДИТ</PixelText>}
+      {clock != null ? (
+        <Pulse on={!!active && clock < 10_000}>
+          <View style={[st.clock, active && { backgroundColor: low ? C.bad : C.text }]}>
+            <PixelText size={13} color={active ? (low ? '#fff' : C.bg) : C.sub}>
+              {fmtClock(clock)}
+            </PixelText>
+          </View>
+        </Pulse>
+      ) : (
+        active && <PixelText size={8} color={C.warn}>ХОДИТ</PixelText>
+      )}
     </View>
   );
 }
@@ -37,20 +62,26 @@ export function ResultOverlay({
 }) {
   return (
     <View style={st.overlay}>
-      <View style={st.box}>
-        <Icon name={win === true ? 'trophy' : win === false ? 'heartEmpty' : 'scales'} size={56} outline={win !== false} />
+      {win === true && <Confetti />}
+      <PopIn style={st.box} sound="pop" from={0.6}>
+        <PopIn delay={250} from={0.2}>
+          <Icon name={win === true ? 'trophy' : win === false ? 'heartEmpty' : 'scales'} size={56} outline={win !== false} />
+        </PopIn>
         <Text style={[st.title, { color: win === true ? C.good : win === false ? C.bad : C.warn }]}>{title}</Text>
         <Text style={st.reason}>{reason}</Text>
         {rated && (
           <View style={st.rating}>
             <PixelText size={9} color={C.sub}>РЕЙТИНГ</PixelText>
-            <PixelText size={16}>
-              {rated.before} → {rated.after}
-            </PixelText>
-            <PixelText size={11} color={rated.delta >= 0 ? C.good : C.bad}>
-              {rated.delta >= 0 ? '+' : ''}
-              {rated.delta}
-            </PixelText>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <PixelText size={16}>{rated.before} →</PixelText>
+              <CountUp from={rated.before} to={rated.after} delay={500} style={st.rnum} />
+            </View>
+            <PopIn delay={1300}>
+              <PixelText size={11} color={rated.delta >= 0 ? C.good : C.bad}>
+                {rated.delta >= 0 ? '+' : ''}
+                {rated.delta}
+              </PixelText>
+            </PopIn>
             <Text style={st.sub}>{rankOf(rated.after)} · +{rated.xp} XP</Text>
             {rated.levelUp && <PixelText size={10} color={C.warn} style={{ marginTop: 6 }}>НОВЫЙ УРОВЕНЬ!</PixelText>}
           </View>
@@ -59,13 +90,15 @@ export function ResultOverlay({
           <Button title={againLabel} color={C.good} onPress={onAgain} />
           <Button title="В меню" variant="ghost" onPress={onMenu} />
         </View>
-      </View>
+      </PopIn>
     </View>
   );
 }
 
 const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 3, borderColor: C.border, backgroundColor: C.card, paddingVertical: 8, paddingHorizontal: 10 },
+  clock: { paddingHorizontal: 10, paddingVertical: 7, backgroundColor: C.bg, borderWidth: 2, borderColor: C.border, minWidth: 86, alignItems: 'center' },
+  rnum: { fontFamily: PIXEL, fontSize: 16, color: C.warn },
   chip: { width: 18, height: 18, borderWidth: 3, borderColor: C.bg },
   sub: { color: C.sub, fontSize: 12, marginTop: 2 },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(11,12,24,0.82)', alignItems: 'center', justifyContent: 'center', padding: 24, zIndex: 10 },

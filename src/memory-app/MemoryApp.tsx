@@ -1,8 +1,8 @@
 // A navigator that keeps screens in memory and never touches the page URL.
 // Used for the single-file web build (see scripts/web-single.js); the phone app uses Expo Router.
 import { StatusBar } from 'expo-status-bar';
-import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Home from '../app/index';
 import GameScreen from '../app/game/[id]';
@@ -12,6 +12,7 @@ import Settings from '../app/settings';
 import Chess from '../app/chess';
 import Checkers from '../app/checkers';
 import { Loading } from '../components/Loading';
+import { play } from '../lib/sound';
 import { MemoryNavContext, Nav } from '../lib/nav';
 import { ProgressProvider } from '../lib/progress';
 import { C } from '../lib/theme';
@@ -29,15 +30,23 @@ const route = (path: string) => {
 
 export default function MemoryApp() {
   const [booting, setBooting] = useState(true);
+  const dir = useRef(1);
   const [stack, setStack] = useState<{ path: string; key: number }[]>([{ path: '/', key: 0 }]);
   const top = stack[stack.length - 1];
   const { Screen, params } = route(top.path);
 
   const nav = useMemo<Nav>(
     () => ({
-      push: (path) => setStack((s) => [...s, { path, key: Date.now() }]),
+      push: (path) => {
+        dir.current = 1;
+        play('whoosh');
+        setStack((s) => [...s, { path, key: Date.now() }]);
+      },
       replace: (path) => setStack((s) => [...s.slice(0, -1), { path, key: Date.now() }]),
-      back: () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : [{ path: '/', key: Date.now() }])),
+      back: () => {
+        dir.current = -1;
+        setStack((s) => (s.length > 1 ? s.slice(0, -1) : [{ path: '/', key: Date.now() }]));
+      },
       params,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -50,11 +59,23 @@ export default function MemoryApp() {
         <StatusBar style="light" />
         <View style={{ flex: 1, backgroundColor: C.bg }}>
           <MemoryNavContext.Provider value={nav}>
-            <Screen key={top.key} />
+            <Slide key={top.key} dir={dir.current}>
+              <Screen />
+            </Slide>
           </MemoryNavContext.Provider>
           {booting && <Loading onDone={() => setBooting(false)} />}
         </View>
       </ProgressProvider>
     </SafeAreaProvider>
   );
+}
+
+/** New screens slide in from the right (or from the left when going back) */
+function Slide({ dir, children }: { dir: number; children: React.ReactNode }) {
+  const t = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(t, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const tx = t.interpolate({ inputRange: [0, 1], outputRange: [dir * 48, 0] });
+  return <Animated.View style={{ flex: 1, opacity: t, transform: [{ translateX: tx }] }}>{children}</Animated.View>;
 }

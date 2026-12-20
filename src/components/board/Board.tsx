@@ -1,6 +1,7 @@
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { C, PIXEL } from '../../lib/theme';
+import { C } from '../../lib/theme';
+import { PopIn, SlideIn } from '../anim';
 
 export const LIGHT = '#eeeed2';
 export const DARK = '#769656';
@@ -20,6 +21,12 @@ type Props = {
 
 function BoardBase({ size, flipped, renderPiece, onPress, selected, targets = [], last = [], danger, hint = [], coords }: Props) {
   const cell = size / 8;
+  // the last move's piece slides from its start square (display coordinates respect flipping)
+  const to = last.length > 1 ? last[last.length - 1] : -1;
+  const from = last.length > 1 ? last[0] : -1;
+  const disp = (i: number) => (flipped ? 63 - i : i);
+  const dx = to >= 0 ? ((disp(from) & 7) - (disp(to) & 7)) * cell : 0;
+  const dy = to >= 0 ? ((disp(from) >> 3) - (disp(to) >> 3)) * cell : 0;
   return (
     <View style={[st.frame, { width: size + 8, height: size + 8 }]}>
       <View style={{ width: size, height: size, flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -33,13 +40,21 @@ function BoardBase({ size, flipped, renderPiece, onPress, selected, targets = []
             <Pressable
               key={k}
               onPress={() => onPress(i)}
-              style={{ width: cell, height: cell, backgroundColor: isDark ? DARK : LIGHT, alignItems: 'center', justifyContent: 'center' }}
+              style={{ width: cell, height: cell, backgroundColor: isDark ? DARK : LIGHT, alignItems: 'center', justifyContent: 'center', zIndex: i === to ? 3 : selected === i ? 2 : 1 }}
             >
               {last.includes(i) && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,255,51,0.45)' }]} />}
               {hint.includes(i) && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(60,160,255,0.55)' }]} />}
               {danger === i && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,77,109,0.75)' }]} />}
               {selected === i && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,255,51,0.55)' }]} />}
-              {piece}
+              {piece && i === to ? (
+                <SlideIn key={last.join(',')} dx={dx} dy={dy}>
+                  {piece}
+                </SlideIn>
+              ) : piece && selected === i ? (
+                <PopIn from={0.85}>{piece}</PopIn>
+              ) : (
+                piece
+              )}
               {target &&
                 (piece ? (
                   <View style={[StyleSheet.absoluteFill, { borderWidth: cell * 0.09, borderColor: 'rgba(0,0,0,0.2)', borderRadius: cell }]} />

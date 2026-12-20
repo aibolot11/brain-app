@@ -1,6 +1,7 @@
 import { Icon, IconName, ICONS } from '../components/Icon';
 import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { PopIn, useShake } from '../components/anim';
 import { GameHeader } from '../components/ui';
 import { CATEGORIES } from '../lib/games';
 import { tapBad, tapOk } from '../lib/haptics';
@@ -33,6 +34,7 @@ export default function OddGame({ meta, onFinish, onQuit }: GameProps) {
   const ref = useRef(0);
   const [found, setFound] = useState(0);
   const [q, setQ] = useState(() => make(0));
+  const shaker = useShake();
   const [bad, setBad] = useState<number | null>(null);
   const { left, penalize } = useCountdown(TOTAL, () => onFinish(ref.current));
 
@@ -47,6 +49,7 @@ export default function OddGame({ meta, onFinish, onQuit }: GameProps) {
       tapBad();
       penalize(2);
       setBad(i);
+      shaker.shake();
       setTimeout(() => setBad(null), 300);
     }
   };
@@ -58,7 +61,8 @@ export default function OddGame({ meta, onFinish, onQuit }: GameProps) {
       <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={found} scoreLabel="Найдено" color={color} />
       <Text style={styles.hint}>Найди лишний символ · ошибка −2 сек</Text>
       <View style={styles.center}>
-        <View style={styles.grid}>
+        <Animated.View style={[{ width: '100%' }, shaker.style]}>
+        <PopIn key={ref.current} from={0.9} style={styles.grid}>
           {Array.from({ length: q.size * q.size }).map((_, i) => (
             <Pressable
               key={`${ref.current}-${i}`}
@@ -70,7 +74,8 @@ export default function OddGame({ meta, onFinish, onQuit }: GameProps) {
               </View>
             </Pressable>
           ))}
-        </View>
+        </PopIn>
+        </Animated.View>
       </View>
     </View>
   );

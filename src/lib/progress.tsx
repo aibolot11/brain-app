@@ -3,6 +3,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { CATEGORIES, Category, GAMES, GameId, gameById, toBrainPoints } from './games';
 import { seeded } from './random';
 import { play } from './sound';
+import { View } from 'react-native';
+import { LevelToast } from '../components/LevelToast';
 
 const KEY = 'brainup:v1';
 
@@ -183,10 +185,15 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
   // 8-bit fanfare when the pet reaches a new level (not on first load or after a reset)
   const levelNow = Math.floor(totalXPNow / XP_PER_LEVEL) + 1;
   const prevLevel = React.useRef<number | null>(null);
+  const [toast, setToast] = useState<number | null>(null);
   useEffect(() => {
     if (!ready) return;
     if (prevLevel.current !== null && levelNow > prevLevel.current) {
-      const t = setTimeout(() => play('levelup'), 700);
+      const lv = levelNow;
+      const t = setTimeout(() => {
+        play('levelup');
+        setToast(lv);
+      }, 700);
       prevLevel.current = levelNow;
       return () => clearTimeout(t);
     }
@@ -239,7 +246,14 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     };
   }, [state, ready, save, markWorkoutDone, reset, rate, playedFriendly, totalXPNow]);
 
-  return <ProgressCtx.Provider value={value}>{children}</ProgressCtx.Provider>;
+  return (
+    <ProgressCtx.Provider value={value}>
+      <View style={{ flex: 1 }}>
+        {children}
+        {toast !== null && <LevelToast key={toast} level={toast} onDone={() => setToast(null)} />}
+      </View>
+    </ProgressCtx.Provider>
+  );
 }
 
 export const useProgress = () => {

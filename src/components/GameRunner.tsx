@@ -1,4 +1,5 @@
 import { Icon, IconName } from './Icon';
+import { Confetti, CountUp, FadeUp, PopIn } from './anim';
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { GAME_COMPONENTS } from '../games';
@@ -52,18 +53,21 @@ export function GameRunner({
     return (
       <Screen style={{ justifyContent: 'center', gap: 16 }}>
         {stepLabel && <Text style={styles.step}>{stepLabel}</Text>}
-        <View style={{ alignSelf: 'center' }}>
+        {res.isRecord && <Confetti />}
+        <PopIn style={{ alignSelf: 'center' }} delay={150} from={0.2}>
           <Icon name={res.isRecord ? 'trophy' : res.points >= 60 ? 'fire' : 'star'} size={84} />
-        </View>
+        </PopIn>
         <Text style={styles.title}>{res.isRecord ? 'Новый рекорд!' : res.points >= 60 ? 'Отлично!' : 'Хорошая тренировка'}</Text>
+        <FadeUp delay={250}>
         <Card style={{ gap: 14 }}>
           <Row label="Результат" value={`${score} ${meta.unit}`} />
           <Row label="Рекорд" value={`${Math.max(score, res.prevBest ?? 0)} ${meta.unit}`} />
           <View style={{ gap: 8 }}>
-            <Row icon={cat.icon} label={cat.name} value={`+${res.points} XP`} color={cat.color} />
+            <Row icon={cat.icon} label={cat.name} value={<CountUp prefix="+" suffix=" XP" to={res.points} delay={600} style={{ color: cat.color, fontSize: 16, fontWeight: '700' }} />} color={cat.color} />
             <ProgressBar value={res.points / 100} color={cat.color} />
           </View>
         </Card>
+        </FadeUp>
         <View style={{ gap: 10, marginTop: 8 }}>
           {onNext ? (
             <Button title={nextLabel ?? 'Дальше →'} onPress={onNext} color={cat.color} />
@@ -88,9 +92,9 @@ export function GameRunner({
   return (
     <Screen style={{ justifyContent: 'center', gap: 16 }}>
       {stepLabel && <Text style={styles.step}>{stepLabel}</Text>}
-      <View style={[styles.badge, { backgroundColor: cat.color + '22' }]}>
+      <PopIn style={[styles.badge, { backgroundColor: cat.color + '22' }]} from={0.5}>
         <Icon name={meta.icon} size={64} />
-      </View>
+      </PopIn>
       <Text style={styles.title}>{meta.title}</Text>
       <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'center', alignItems: 'center', marginTop: -8 }}>
         <Icon name={cat.icon} size={18} />
@@ -115,7 +119,7 @@ export function GameRunner({
   );
 }
 
-function Row({ label, value, color = C.text, icon }: { label: string; value: string; color?: string; icon?: IconName }) {
+function Row({ label, value, color = C.text, icon }: { label: string; value: React.ReactNode; color?: string; icon?: IconName }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>

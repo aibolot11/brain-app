@@ -1,32 +1,37 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Confetti, PopIn, Pulse, useShake } from '../components/anim';
 import { Board } from '../components/board/Board';
 import { boardSize, PlayerRow, ResultOverlay } from '../components/board/GameUI';
 import { ChessPiece } from '../components/board/Pieces';
 import { Button, Card, PixelText, Screen, TopBar } from '../components/ui';
-import { botMove, Color, fromFEN, legalMoves, makeMove, matingMoves, Move, Position, positionKey, status, Status } from '../lib/chess/engine';
+import { botMove, Color, colorOf, fromFEN, legalMoves, makeMove, matingMoves, Move, Position, positionKey, status, Status } from '../lib/chess/engine';
 import { MATE_IN_ONE } from '../lib/chess/puzzles';
 import { BOTS } from '../lib/bots';
 import { useNav } from '../lib/nav';
 import { RateResult, rankOf, useProgress } from '../lib/progress';
+import { TC, TIME_CONTROLS, useClock } from '../lib/useClock';
 import { play } from '../lib/sound';
 import { C, PIXEL } from '../lib/theme';
 
-type Mode = { kind: 'menu' } | { kind: 'bot'; level: 1 | 2 | 3; you: Color } | { kind: 'friend' } | { kind: 'puzzles' };
+type Mode = { kind: 'menu' } | { kind: 'bot'; level: 1 | 2 | 3; you: Color; tc: TC | null } | { kind: 'friend'; tc: TC | null } | { kind: 'puzzles' };
 
 
 export default function ChessScreen() {
   const nav = useNav();
   const [mode, setMode] = useState<Mode>({ kind: 'menu' });
+  const [round, setRound] = useState(0);
   const menu = () => setMode({ kind: 'menu' });
   if (mode.kind === 'menu') return <Menu onBack={nav.back} onPick={setMode} />;
   if (mode.kind === 'puzzles') return <Puzzles onBack={menu} />;
-  return <Game key={JSON.stringify(mode)} mode={mode} onMenu={menu} />;
+  return <Game key={JSON.stringify(mode) + round} mode={mode} onMenu={menu} onAgain={() => setRound((r) => r + 1)} />;
 }
 
 function Menu({ onBack, onPick }: { onBack: () => void; onPick: (m: Mode) => void }) {
   const { state } = useProgress();
   const [you, setYou] = useState<Color>('w');
+  const [tci, setTci] = useState(3);
+  const tc = TIME_CONTROLS[tci].tc;
   const r = state.ratings.chess;
   const rec = state.board.chess;
   return (
@@ -42,20 +47,41 @@ function Menu({ onBack, onPick }: { onBack: () => void; onPick: (m: Mode) => voi
           </Text>
         </Card>
 
-        <PixelText size={11}>ПРОТИВ КОМПЬЮТЕРА</PixelText>
+        <PixelText size={11}>ВРЕМЯ НА ПАРТИЮ</PixelText>
+        <View style={st.seg}>
+          {TIME_CONTROLS.map((t, i) => (
+            <Pressable
+              key={t.label}
+              onPress={() => {
+                play('select');
+                setTci(i);
+              }}
+              style={[st.segBtn, st.segTc, tci === i && st.segOn]}
+            >
+              <Text style={[st.segTxt, st.segTcTxt, tci === i && { color: C.bg }]}>{t.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <PixelText size={11} style={{ marginTop: 6 }}>ПРОТИВ КОМПЬЮТЕРА</PixelText>
         <View style={st.seg}>
           {(['w', 'b'] as const).map((c) => (
-            <Pressable key={c} onPress={() => setYou(c)} style={[st.segBtn, you === c && st.segOn]}>
+            <Pressable
+              key={c}
+              onPress={() => {
+                play('select');
+                setYou(c);
+              }} style={[st.segBtn, you === c && st.segOn]}>
               <Text style={[st.segTxt, you === c && { color: C.bg }]}>{c === 'w' ? 'Играю белыми' : 'Играю чёрными'}</Text>
             </Pressable>
           ))}
         </View>
         {BOTS.map((b) => (
-          <Button key={b.level} title={`${b.name} · ${b.rating}`} color={b.level === 1 ? C.good : b.level === 2 ? C.warn : C.accent} onPress={() => onPick({ kind: 'bot', level: b.level, you })} />
+          <Button key={b.level} title={`${b.name} · ${b.rating}`} color={b.level === 1 ? C.good : b.level === 2 ? C.warn : C.accent} onPress={() => onPick({ kind: 'bot', level: b.level, you, tc })} />
         ))}
 
         <PixelText size={11} style={{ marginTop: 6 }}>С ДРУГОМ</PixelText>
-        <Button title="Вдвоём на одном телефоне" color="#6bc5ff" onPress={() => onPick({ kind: 'friend' })} />
+        <Button title="Вдвоём на одном телефоне" color="#6bc5ff" onPress={() => onPick({ kind: 'friend', tc })} />
         <Text style={st.sub}>Онлайн-игра с другом на другом телефоне появится, когда подключим сервер.</Text>
 
         <PixelText size={11} style={{ marginTop: 6 }}>ЗАДАЧИ</PixelText>
@@ -70,7 +96,7 @@ function Menu({ onBack, onPick }: { onBack: () => void; onPick: (m: Mode) => voi
 
 const PROMOS = ['q', 'r', 'b', 'n'];
 
-function Game({ mode, onMenu }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 'friend' }>; onMenu: () => void }) {
+function Game({ mode, onMenu, onAgain }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 'friend' }>; onMenu: () => void; onAgain: () => void }) {
   const { width } = useWindowDimensions();
   const size = boardSize(width);
   const { state, rate, playedFriendly } = useProgress();
@@ -178,6 +204,19 @@ function Game({ mode, onMenu }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 
     setSel(null);
   };
 
+  // clocks start with the first move and stop when the game is over
+  const clock = useClock(mode.tc, pos.turn, keys.length > 1 && !st8.over, (side) => {
+    const winner: Color = side === 'w' ? 'b' : 'w';
+    const canMate = cur.current.pos.b.some((x) => x && colorOf(x) === winner && x.toLowerCase() !== 'k');
+    const s: Status = canMate
+      ? { over: true, result: winner, reason: 'Время вышло' }
+      : { over: true, result: 'draw', reason: 'Время вышло, но матовать нечем' };
+    setSt8(s);
+    setSel(null);
+    setPromo(null);
+    finish(s);
+  });
+
   const kingInCheck = !st8.over && st8.check ? pos.b.indexOf(pos.turn === 'w' ? 'K' : 'k') : null;
   const flipped = bot?.you === 'b';
   const top: Color = flipped ? 'w' : 'b';
@@ -206,7 +245,7 @@ function Game({ mode, onMenu }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 
     <Screen>
       <TopBar title={bot ? 'ПАРТИЯ' : 'ВДВОЁМ'} onBack={onMenu} />
       <View style={{ gap: 10 }}>
-        <PlayerRow {...label(top)} color={top === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === top} />
+        <PlayerRow {...label(top)} color={top === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === top} clock={clock?.[top]} />
         <Board
           size={size}
           flipped={flipped}
@@ -218,8 +257,12 @@ function Game({ mode, onMenu }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 
           onPress={press}
           renderPiece={(i, cell) => (pos.b[i] ? <ChessPiece piece={pos.b[i]} size={cell} /> : null)}
         />
-        <PlayerRow {...label(bottom)} color={bottom === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === bottom} />
-        {!st8.over && st8.check && <PixelText size={11} color={C.bad} style={{ textAlign: 'center' }}>ШАХ!</PixelText>}
+        <PlayerRow {...label(bottom)} color={bottom === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === bottom} clock={clock?.[bottom]} />
+        {!st8.over && st8.check && (
+          <Pulse style={{ alignSelf: 'center' }}>
+            <PixelText size={11} color={C.bad}>ШАХ!</PixelText>
+          </Pulse>
+        )}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {!bot && <Button title="Отменить" variant="ghost" onPress={undo} style={{ flex: 1 }} />}
           <Button title="Сдаться" variant="ghost" onPress={resign} style={{ flex: 1 }} />
@@ -256,17 +299,7 @@ function Game({ mode, onMenu }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 
           reason={st8.reason}
           win={win}
           rated={rated}
-          onAgain={() => {
-            done.current = false;
-            cur.current = { pos: fromFEN(), keys: [positionKey(fromFEN())] };
-            setPos(fromFEN());
-            setStack([]);
-            setKeys([positionKey(fromFEN())]);
-            setLast([]);
-            setSel(null);
-            setRated(null);
-            setSt8({ over: false, check: false });
-          }}
+          onAgain={onAgain}
           onMenu={onMenu}
         />
       )}
@@ -291,6 +324,7 @@ function Puzzles({ onBack }: { onBack: () => void }) {
   const [puz, setPuz] = useState(pick);
   const [pos, setPos] = useState(() => fromFEN(puz.fen));
   const [sel, setSel] = useState<number | null>(null);
+  const shaker = useShake();
   const [phase, setPhase] = useState<'solve' | 'right' | 'wrong'>('solve');
   const [hint, setHint] = useState<number[]>([]);
   const [last, setLast] = useState<number[]>([]);
@@ -319,6 +353,7 @@ function Puzzles({ onBack }: { onBack: () => void }) {
       } else {
         play('lose');
         setPhase('wrong');
+        shaker.shake();
         setStreak(0);
         setHint([mates[0].from, mates[0].to]);
         setRes(rate('puzzles', puz.rating, 'loss', 2));
@@ -356,6 +391,8 @@ function Puzzles({ onBack }: { onBack: () => void }) {
             <PixelText size={11} color={C.warn}>{puz.rating}</PixelText>
           </View>
         </Card>
+        {phase === 'right' && <Confetti count={30} />}
+        <Animated.View style={shaker.style}>
         <Board
           size={size}
           flipped={side === 'b'}
@@ -367,12 +404,14 @@ function Puzzles({ onBack }: { onBack: () => void }) {
           onPress={press}
           renderPiece={(i, cell) => (pos.b[i] ? <ChessPiece piece={pos.b[i]} size={cell} /> : null)}
         />
+        </Animated.View>
         {phase === 'solve' ? (
           <Text style={[st.sub, { textAlign: 'center' }]}>Подряд решено: {streak}</Text>
         ) : (
+          <PopIn>
           <Card style={{ gap: 8, alignItems: 'center' }}>
             <PixelText size={13} color={phase === 'right' ? C.good : C.bad}>{phase === 'right' ? 'МАТ! ВЕРНО' : 'НЕ МАТ'}</PixelText>
-            {phase === 'wrong' && <Text style={st.sub}>Правильный ход подсвечен зелёным</Text>}
+            {phase === 'wrong' && <Text style={st.sub}>Правильный ход подсвечен синим</Text>}
             {res && (
               <PixelText size={10} color={res.delta >= 0 ? C.good : C.bad}>
                 {res.before} → {res.after} ({res.delta >= 0 ? '+' : ''}
@@ -381,6 +420,7 @@ function Puzzles({ onBack }: { onBack: () => void }) {
             )}
             <Button title="Следующая" color={C.good} onPress={next} style={{ alignSelf: 'stretch' }} />
           </Card>
+          </PopIn>
         )}
       </View>
     </Screen>
@@ -391,6 +431,8 @@ const st = StyleSheet.create({
   sub: { color: C.sub, fontSize: 13, lineHeight: 18 },
   txt: { color: C.text, fontSize: 15 },
   seg: { flexDirection: 'row', borderWidth: 3, borderColor: C.border },
+  segTc: { paddingHorizontal: 2, justifyContent: 'center' },
+  segTcTxt: { fontSize: 7, textAlign: 'center', lineHeight: 12 },
   segBtn: { flex: 1, paddingVertical: 12, alignItems: 'center', backgroundColor: C.card },
   segOn: { backgroundColor: C.warn },
   segTxt: { fontFamily: PIXEL, fontSize: 9, color: C.text },

@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { createContext, useContext } from 'react';
+import { play } from './sound';
 
 export type Nav = {
   push: (path: string) => void;
@@ -23,7 +24,10 @@ function expoRouterNav(): Nav {
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const params = useLocalSearchParams() as Record<string, string | undefined>;
   return {
-    push: (p) => router.push(p as never),
+    push: (p) => {
+      play('whoosh');
+      router.push(p as never);
+    },
     replace: (p) => router.replace(p as never),
     back: () => (router.canGoBack() ? router.back() : router.replace('/')),
     params,

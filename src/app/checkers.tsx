@@ -8,21 +8,25 @@ import { botMove, CMove, CPos, CStatus, legalMoves, makeMove, Side, sideOf, star
 import { BOTS } from '../lib/bots';
 import { useNav } from '../lib/nav';
 import { RateResult, rankOf, useProgress } from '../lib/progress';
+import { TC, TIME_CONTROLS, useClock } from '../lib/useClock';
 import { play } from '../lib/sound';
 import { C, PIXEL } from '../lib/theme';
 
-type Mode = { kind: 'menu' } | { kind: 'bot'; level: 1 | 2 | 3; you: Side } | { kind: 'friend' };
+type Mode = { kind: 'menu' } | { kind: 'bot'; level: 1 | 2 | 3; you: Side; tc: TC | null } | { kind: 'friend'; tc: TC | null };
 
 export default function CheckersScreen() {
   const nav = useNav();
   const [mode, setMode] = useState<Mode>({ kind: 'menu' });
+  const [round, setRound] = useState(0);
   if (mode.kind === 'menu') return <Menu onBack={nav.back} onPick={setMode} />;
-  return <Game key={JSON.stringify(mode)} mode={mode} onMenu={() => setMode({ kind: 'menu' })} />;
+  return <Game key={JSON.stringify(mode) + round} mode={mode} onMenu={() => setMode({ kind: 'menu' })} onAgain={() => setRound((r) => r + 1)} />;
 }
 
 function Menu({ onBack, onPick }: { onBack: () => void; onPick: (m: Mode) => void }) {
   const { state } = useProgress();
   const [you, setYou] = useState<Side>('w');
+  const [tci, setTci] = useState(0);
+  const tc = TIME_CONTROLS[tci].tc;
   const r = state.ratings.checkers;
   const rec = state.board.checkers;
   return (
@@ -43,25 +47,46 @@ function Menu({ onBack, onPick }: { onBack: () => void; onPick: (m: Mode) => voi
           </Text>
         </Card>
 
-        <PixelText size={11}>ПРОТИВ КОМПЬЮТЕРА</PixelText>
+        <PixelText size={11}>ВРЕМЯ НА ПАРТИЮ</PixelText>
+        <View style={st.seg}>
+          {TIME_CONTROLS.map((t, i) => (
+            <Pressable
+              key={t.label}
+              onPress={() => {
+                play('select');
+                setTci(i);
+              }}
+              style={[st.segBtn, st.segTc, tci === i && st.segOn]}
+            >
+              <Text style={[st.segTxt, st.segTcTxt, tci === i && { color: C.bg }]}>{t.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <PixelText size={11} style={{ marginTop: 6 }}>ПРОТИВ КОМПЬЮТЕРА</PixelText>
         <View style={st.seg}>
           {(['w', 'b'] as const).map((c) => (
-            <Pressable key={c} onPress={() => setYou(c)} style={[st.segBtn, you === c && st.segOn]}>
+            <Pressable
+              key={c}
+              onPress={() => {
+                play('select');
+                setYou(c);
+              }} style={[st.segBtn, you === c && st.segOn]}>
               <Text style={[st.segTxt, you === c && { color: C.bg }]}>{c === 'w' ? 'Белыми' : 'Красными'}</Text>
             </Pressable>
           ))}
         </View>
         {BOTS.map((b) => (
-          <Button key={b.level} title={`${b.name} · ${b.rating}`} color={b.level === 1 ? C.good : b.level === 2 ? C.warn : C.accent} onPress={() => onPick({ kind: 'bot', level: b.level, you })} />
+          <Button key={b.level} title={`${b.name} · ${b.rating}`} color={b.level === 1 ? C.good : b.level === 2 ? C.warn : C.accent} onPress={() => onPick({ kind: 'bot', level: b.level, you, tc })} />
         ))}
         <PixelText size={11} style={{ marginTop: 6 }}>С ДРУГОМ</PixelText>
-        <Button title="Вдвоём на одном телефоне" color="#6bc5ff" onPress={() => onPick({ kind: 'friend' })} />
+        <Button title="Вдвоём на одном телефоне" color="#6bc5ff" onPress={() => onPick({ kind: 'friend', tc })} />
       </ScrollView>
     </Screen>
   );
 }
 
-function Game({ mode, onMenu }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 'friend' }>; onMenu: () => void }) {
+function Game({ mode, onMenu, onAgain }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 'friend' }>; onMenu: () => void; onAgain: () => void }) {
   const { width } = useWindowDimensions();
   const size = boardSize(width);
   const { state, rate, playedFriendly } = useProgress();
@@ -161,6 +186,13 @@ function Game({ mode, onMenu }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 
     setSel(null);
   };
 
+  const clock = useClock(mode.tc, pos.turn, stack.length > 0 && !st8.over, (side) => {
+    const s: CStatus = { over: true, result: side === 'w' ? 'b' : 'w', reason: 'Время вышло' };
+    setSt8(s);
+    setSel(null);
+    finish(s);
+  });
+
   const mustCapture = !st8.over && legal[0]?.captured.length > 0;
   const flipped = bot?.you === 'b';
   const top: Side = flipped ? 'w' : 'b';
@@ -171,7 +203,7 @@ function Game({ mode, onMenu }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 
       ? c === bot.you
         ? { name: 'ТЫ', sub: `${state.ratings.checkers} · шашек: ${count(c)}` }
         : { name: `БОТ · ${botInfo!.name.toUpperCase()}`, sub: thinking ? 'думает…' : `рейтинг ${botInfo!.rating} · шашек: ${count(c)}` }
-      : { name: c === 'w' ? 'ИГРОК 1' : 'ИГРОК 2', sub: `${c === 'w' ? 'белые' : 'красные'} · шашек: ${count(c)}` };
+      : { name: c === 'w' ? 'ИГРОК 1' : 'ИГРОК 2', sub: `${c === 'w' ? 'белые' : 'чёрные'} · шашек: ${count(c)}` };
 
   let title = '';
   let win: boolean | null = null;
@@ -182,7 +214,7 @@ function Game({ mode, onMenu }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 
       title = win ? 'ПОБЕДА!' : 'ПОРАЖЕНИЕ';
     } else {
       win = true;
-      title = st8.result === 'w' ? 'БЕЛЫЕ ПОБЕДИЛИ' : 'КРАСНЫЕ ПОБЕДИЛИ';
+      title = st8.result === 'w' ? 'БЕЛЫЕ ПОБЕДИЛИ' : 'ЧЁРНЫЕ ПОБЕДИЛИ';
     }
   }
 
@@ -190,7 +222,7 @@ function Game({ mode, onMenu }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 
     <Screen>
       <TopBar title={bot ? 'ПАРТИЯ' : 'ВДВОЁМ'} onBack={onMenu} />
       <View style={{ gap: 10 }}>
-        <PlayerRow {...label(top)} color={top === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === top} />
+        <PlayerRow {...label(top)} color={top === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === top} clock={clock?.[top]} />
         <Board
           size={size}
           flipped={flipped}
@@ -200,7 +232,7 @@ function Game({ mode, onMenu }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 
           onPress={press}
           renderPiece={(i, cell) => (pos.b[i] ? <CheckerPiece piece={pos.b[i]} size={cell * 0.86} /> : null)}
         />
-        <PlayerRow {...label(bottom)} color={bottom === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === bottom} />
+        <PlayerRow {...label(bottom)} color={bottom === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === bottom} clock={clock?.[bottom]} />
         {mustCapture && <PixelText size={10} color={C.warn} style={{ textAlign: 'center' }}>НУЖНО БИТЬ!</PixelText>}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {!bot && <Button title="Отменить" variant="ghost" onPress={undo} style={{ flex: 1 }} />}
@@ -213,17 +245,7 @@ function Game({ mode, onMenu }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 
           reason={st8.reason}
           win={win}
           rated={rated}
-          onAgain={() => {
-            done.current = false;
-            const s0 = startPos();
-            cur.current = s0;
-            setPos(s0);
-            setStack([]);
-            setLast([]);
-            setSel(null);
-            setRated(null);
-            setSt8({ over: false });
-          }}
+          onAgain={onAgain}
           onMenu={onMenu}
         />
       )}
@@ -234,6 +256,8 @@ function Game({ mode, onMenu }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 
 const st = StyleSheet.create({
   sub: { color: C.sub, fontSize: 13, lineHeight: 19 },
   seg: { flexDirection: 'row', borderWidth: 3, borderColor: C.border },
+  segTc: { paddingHorizontal: 2, justifyContent: 'center' },
+  segTcTxt: { fontSize: 7, textAlign: 'center', lineHeight: 12 },
   segBtn: { flex: 1, paddingVertical: 12, alignItems: 'center', backgroundColor: C.card },
   segOn: { backgroundColor: C.warn },
   segTxt: { fontFamily: PIXEL, fontSize: 9, color: C.text },

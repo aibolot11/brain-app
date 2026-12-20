@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '../components/Icon';
+import { FadeUp } from '../components/anim';
 import { Pet } from '../components/Pet';
 import { CheckerPiece, ChessPiece } from '../components/board/Pieces';
 import { Card, PixelText, ProgressBar, Screen } from '../components/ui';
@@ -43,6 +44,7 @@ export default function Home() {
           </View>
         </View>
 
+        <FadeUp delay={80}>
         <Pressable onPress={() => router.push('/stats')}>
           <Card style={{ gap: 9 }}>
             {(Object.keys(CATEGORIES) as Category[]).map((c) => (
@@ -56,7 +58,9 @@ export default function Home() {
             <Text style={s.small}>Индекс мозга {brainScore} · подробнее →</Text>
           </Card>
         </Pressable>
+        </FadeUp>
 
+        <FadeUp delay={160}>
         <View style={s.btns}>
           <Pressable onPress={() => router.push('/workout')} style={({ pressed }) => [s.big, { backgroundColor: C.accent, borderBottomColor: C.accentDark }, pressed && s.pressed]}>
             <View style={s.row}>
@@ -83,17 +87,19 @@ export default function Home() {
             <Text style={[s.bigSub, { color: C.bg }]}>Шахматы и шашки</Text>
           </Pressable>
         </View>
+        </FadeUp>
 
+        <FadeUp delay={240} style={{ gap: 16 }}>
         <PixelText size={12} style={{ marginTop: 4 }}>ИГРОВАЯ</PixelText>
         <View style={s.grid}>
-          <Pressable onPress={() => router.push('/chess')} style={({ pressed }) => [s.tile, pressed && { backgroundColor: C.cardHi }]}>
+          <Pressable onPress={() => router.push('/chess')} style={({ pressed }) => [s.tile, pressed && s.tileOn]}>
             <ChessPiece piece="N" size={44} />
             <PixelText size={10}>ШАХМАТЫ</PixelText>
             <Text style={s.tileSub}>
               {state.ratings.chess} · {rankOf(state.ratings.chess)}
             </Text>
           </Pressable>
-          <Pressable onPress={() => router.push('/checkers')} style={({ pressed }) => [s.tile, pressed && { backgroundColor: C.cardHi }]}>
+          <Pressable onPress={() => router.push('/checkers')} style={({ pressed }) => [s.tile, pressed && s.tileOn]}>
             <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
               <CheckerPiece piece="W" size={44} />
             </View>
@@ -103,14 +109,16 @@ export default function Home() {
             </Text>
           </Pressable>
         </View>
+        </FadeUp>
 
+        <FadeUp delay={320} style={{ gap: 16 }}>
         <PixelText size={12} style={{ marginTop: 4 }}>ТРЕНАЖЁРЫ</PixelText>
         <View style={s.grid}>
           {GAMES.map((g) => {
             const cat = CATEGORIES[g.category];
             const best = state.best[g.id];
             return (
-              <Pressable key={g.id} onPress={() => router.push(`/game/${g.id}`)} style={({ pressed }) => [s.tile, pressed && { backgroundColor: C.cardHi }]}>
+              <Pressable key={g.id} onPress={() => router.push(`/game/${g.id}`)} style={({ pressed }) => [s.tile, pressed && s.tileOn]}>
                 <View style={[s.icon, { borderColor: cat.color }]}>
                   <Icon name={g.icon} size={28} />
                 </View>
@@ -124,6 +132,7 @@ export default function Home() {
             );
           })}
         </View>
+        </FadeUp>
       </ScrollView>
     </Screen>
   );
@@ -137,9 +146,10 @@ const s = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   btns: { flexDirection: 'row', gap: 10 },
   big: { flex: 1, paddingVertical: 14, paddingHorizontal: 10, borderBottomWidth: 6, alignItems: 'center', gap: 6 },
-  pressed: { borderBottomWidth: 2, marginTop: 4 },
+  pressed: { borderBottomWidth: 2, marginTop: 4, transform: [{ scale: 0.98 }] },
   bigSub: { color: '#fff', fontSize: 11, textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  tileOn: { backgroundColor: C.cardHi, transform: [{ scale: 0.96 }] },
   tile: { width: '48.5%', backgroundColor: C.card, borderWidth: 3, borderColor: C.border, padding: 12, gap: 4 },
   icon: { width: 44, height: 44, borderWidth: 3, alignItems: 'center', justifyContent: 'center', marginBottom: 4, backgroundColor: C.bg },
   gTitle: { color: C.text, fontSize: 15, fontWeight: '800' },

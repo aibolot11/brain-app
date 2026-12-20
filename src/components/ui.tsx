@@ -1,6 +1,7 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, TextStyle, View, ViewStyle, StyleProp } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, TextStyle, View, ViewStyle, StyleProp } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { play } from '../lib/sound';
 import { C, PIXEL, R } from '../lib/theme';
 
 /** darker shade of a #rrggbb color, for pixel-button bottoms */
@@ -35,10 +36,14 @@ export function Button({
 }) {
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        play('tap');
+        onPress();
+      }}
       disabled={disabled}
       style={({ pressed }) => [
         styles.btn,
+        pressed && { transform: [{ scale: 0.97 }] },
         variant === 'solid'
           ? { backgroundColor: color, borderBottomWidth: pressed ? 2 : 5, borderBottomColor: shade(color), marginTop: pressed ? 3 : 0 }
           : { borderWidth: 3, borderColor: C.border, borderBottomWidth: pressed ? 3 : 5 },
@@ -62,10 +67,17 @@ export function Card({ children, style }: { children: React.ReactNode; style?: S
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
+/** Bar that grows to its value (animated, also on first show) */
 export function ProgressBar({ value, color = C.accent, height = 8 }: { value: number; color?: string; height?: number }) {
+  const v = Math.max(0, Math.min(1, value));
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(a, { toValue: v, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
+  const width = a.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
   return (
     <View style={{ height, backgroundColor: C.border, overflow: 'hidden', flexDirection: 'row' }}>
-      <View style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%`, height, backgroundColor: color }} />
+      <Animated.View style={{ width, height, backgroundColor: color }} />
     </View>
   );
 }

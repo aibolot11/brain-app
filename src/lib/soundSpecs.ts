@@ -4,6 +4,7 @@ export type Tone = { f: number; to?: number; d: number; wave: OscillatorType; v:
 export type SoundName =
   | 'tap' | 'ok' | 'bad' | 'record' | 'finish' | 'start'
   | 'move' | 'capture' | 'check' | 'win' | 'lose' | 'draw' | 'pet' | 'levelup'
+  | 'tick' | 'select' | 'coin' | 'whoosh' | 'pop'
   | `note${number}`;
 
 /** C-major pentatonic, one note per memory-grid cell */
@@ -78,4 +79,16 @@ Object.assign(SOUNDS, {
 
 NOTES.forEach((f, i) => {
   SOUNDS[`note${i}`] = [{ f, d: 0.22, wave: 'sine', v: 0.4 }];
+});
+
+// UI sounds: low-time clock tick, piece pick, reward coin, screen open, pop-up
+Object.assign(SOUNDS, {
+  tick: [{ f: 1760, d: 0.03, wave: 'square', v: 0.07 }],
+  select: [{ f: 520, d: 0.035, wave: 'square', v: 0.07 }],
+  coin: [
+    { f: 988, d: 0.05, wave: 'square', v: 0.1 },
+    { f: 1319, d: 0.14, wave: 'square', v: 0.1 },
+  ],
+  whoosh: [{ f: 260, to: 760, d: 0.09, wave: 'sine', v: 0.12 }],
+  pop: [{ f: 400, to: 1200, d: 0.06, wave: 'sine', v: 0.3 }],
 });

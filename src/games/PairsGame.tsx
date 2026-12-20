@@ -1,6 +1,6 @@
 import { Icon, OBJECTS } from '../components/Icon';
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleProp, ViewStyle, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GameHeader } from '../components/ui';
 import { CATEGORIES } from '../lib/games';
 import { tapBad, tapLight, tapOk } from '../lib/haptics';
@@ -84,7 +84,8 @@ export default function PairsGame({ meta, onFinish, onQuit }: GameProps) {
             const shown = preview || open.includes(i) || done.has(i);
             return (
               <Pressable key={`${boardNo}-${i}`} onPress={() => press(i)} style={[styles.cellWrap, { width: `${100 / board.cols}%` }]}>
-                <View
+                <Flip
+                  open={shown}
                   style={[
                     styles.card,
                     shown && styles.cardOpen,
@@ -94,7 +95,7 @@ export default function PairsGame({ meta, onFinish, onQuit }: GameProps) {
                   ]}
                 >
                   {shown && <Icon name={face} size={44} />}
-                </View>
+                </Flip>
               </Pressable>
             );
           })}
@@ -113,3 +114,18 @@ const styles = StyleSheet.create({
   cardOpen: { backgroundColor: C.card, borderColor: C.border },
   face: { fontSize: 34 },
 });
+
+/** Card that turns over (squeezes to an edge and back) whenever it opens or closes */
+function Flip({ open, style, children }: { open: boolean; style: StyleProp<ViewStyle>; children: React.ReactNode }) {
+  const sx = useRef(new Animated.Value(1)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    sx.setValue(0.05);
+    Animated.spring(sx, { toValue: 1, friction: 6, tension: 220, useNativeDriver: true }).start();
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <Animated.View style={[style, { transform: [{ scaleX: sx }] }]}>{children}</Animated.View>;
+}
