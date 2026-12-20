@@ -18,12 +18,51 @@ const ico = fs.readFileSync(path.join(__dirname, '..', 'assets', 'favicon.png'))
 html = html
   .replace(/<link rel="icon"[^>]*\/>/, `<link rel="icon" href="data:image/png;base64,${ico}"/>`)
   .replace(
+    '</head>',
+    () => `    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.json" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="BrainUp" />
+</head>`,
+  )
+  .replace('width=device-width, initial-scale=1, shrink-to-fit=no', 'width=device-width, initial-scale=1, viewport-fit=cover')
+  .replace(
     '<title>BrainUp</title>',
     '<title>BrainUp</title>\n    <meta name="claude:search" content="BrainUp — тренажёр для мозга на русском языке: шесть коротких игр на память, скорость реакции, устный счёт, внимание и логику. Тренировка дня, серия дней подряд, уровни, статистика и достижения. Тёмный интерфейс в стиле мобильного приложения, похож на Lumosity и Elevate." />',
   )
   .replace('</body>', () => `${inlined}\n</body>`);
 
-const out = path.join(__dirname, '..', 'dist-single');
+// Output folder: dist-single by default, or the one given (npm run pages builds into docs/ for GitHub Pages)
+const out = path.resolve(process.argv[2] || path.join(__dirname, '..', 'dist-single'));
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, 'index.html'), html);
-console.log('dist-single/index.html', (html.length / 1024).toFixed(0), 'KB');
+console.log(`${path.basename(out)}/index.html`, (html.length / 1024).toFixed(0), 'KB');
+
+// Home-screen app files (used by GitHub Pages: "Share → Add to Home Screen" on iPhone)
+const icons = path.join(__dirname, '..', 'assets', 'web');
+for (const f of fs.readdirSync(icons)) fs.copyFileSync(path.join(icons, f), path.join(out, f));
+fs.writeFileSync(
+  path.join(out, 'manifest.json'),
+  JSON.stringify(
+    {
+      name: 'BrainUp',
+      short_name: 'BrainUp',
+      lang: 'ru',
+      start_url: './',
+      scope: './',
+      display: 'standalone',
+      orientation: 'portrait',
+      background_color: '#0B0D17',
+      theme_color: '#0B0D17',
+      icons: [
+        { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+      ],
+    },
+    null,
+    2,
+  ),
+);
+fs.writeFileSync(path.join(out, '.nojekyll'), '');

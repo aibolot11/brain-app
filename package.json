@@ -28,7 +28,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "web:single": "EXPO_PUBLIC_MEMORY_NAV=1 expo export --platform web --output-dir dist-memory && node scripts/web-single.js"
+    "web:single": "EXPO_PUBLIC_MEMORY_NAV=1 expo export --platform web --output-dir dist-memory && node scripts/web-single.js",
+    "pages": "EXPO_PUBLIC_MEMORY_NAV=1 expo export --platform web --output-dir dist-memory && node scripts/web-single.js docs"
   },
   "private": true
 }
