@@ -2,8 +2,8 @@ import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { C, PIXEL } from '../../lib/theme';
 
-export const LIGHT = '#c9d1ff';
-export const DARK = '#5a63c4';
+export const LIGHT = '#eeeed2';
+export const DARK = '#769656';
 
 type Props = {
   size: number;
@@ -35,16 +35,16 @@ function BoardBase({ size, flipped, renderPiece, onPress, selected, targets = []
               onPress={() => onPress(i)}
               style={{ width: cell, height: cell, backgroundColor: isDark ? DARK : LIGHT, alignItems: 'center', justifyContent: 'center' }}
             >
-              {last.includes(i) && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,207,63,0.38)' }]} />}
-              {hint.includes(i) && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(61,220,151,0.55)' }]} />}
+              {last.includes(i) && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,255,51,0.45)' }]} />}
+              {hint.includes(i) && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(60,160,255,0.55)' }]} />}
               {danger === i && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,77,109,0.75)' }]} />}
-              {selected === i && <View style={[StyleSheet.absoluteFill, { borderWidth: 3, borderColor: C.warn }]} />}
+              {selected === i && <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,255,51,0.55)' }]} />}
               {piece}
               {target &&
                 (piece ? (
-                  <View style={[StyleSheet.absoluteFill, { borderWidth: 4, borderColor: 'rgba(61,220,151,0.95)' }]} />
+                  <View style={[StyleSheet.absoluteFill, { borderWidth: cell * 0.09, borderColor: 'rgba(0,0,0,0.2)', borderRadius: cell }]} />
                 ) : (
-                  <View style={{ position: 'absolute', width: cell * 0.28, height: cell * 0.28, backgroundColor: 'rgba(61,220,151,0.95)' }} />
+                  <View style={{ position: 'absolute', width: cell * 0.32, height: cell * 0.32, borderRadius: cell, backgroundColor: 'rgba(0,0,0,0.2)' }} />
                 ))}
               {coords && (k & 7) === 0 && (
                 <Text style={[st.coord, { top: 1, left: 2, color: isDark ? LIGHT : DARK }]}>{8 - r}</Text>
@@ -63,6 +63,6 @@ function BoardBase({ size, flipped, renderPiece, onPress, selected, targets = []
 export const Board = memo(BoardBase);
 
 const st = StyleSheet.create({
-  frame: { borderWidth: 4, borderColor: C.text, alignSelf: 'center', backgroundColor: C.bg },
-  coord: { position: 'absolute', fontFamily: PIXEL, fontSize: 6 },
+  frame: { borderWidth: 3, borderColor: '#4b6b35', borderRadius: 4, overflow: 'hidden', alignSelf: 'center', backgroundColor: C.bg },
+  coord: { position: 'absolute', fontSize: 10, fontWeight: '700' },
 });

@@ -190,7 +190,7 @@ function Game({ mode, onMenu }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 
     <Screen>
       <TopBar title={bot ? 'ПАРТИЯ' : 'ВДВОЁМ'} onBack={onMenu} />
       <View style={{ gap: 10 }}>
-        <PlayerRow {...label(top)} color={top === 'w' ? '#f6f1e3' : '#c2304f'} active={!st8.over && pos.turn === top} />
+        <PlayerRow {...label(top)} color={top === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === top} />
         <Board
           size={size}
           flipped={flipped}
@@ -200,7 +200,7 @@ function Game({ mode, onMenu }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 
           onPress={press}
           renderPiece={(i, cell) => (pos.b[i] ? <CheckerPiece piece={pos.b[i]} size={cell * 0.86} /> : null)}
         />
-        <PlayerRow {...label(bottom)} color={bottom === 'w' ? '#f6f1e3' : '#c2304f'} active={!st8.over && pos.turn === bottom} />
+        <PlayerRow {...label(bottom)} color={bottom === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === bottom} />
         {mustCapture && <PixelText size={10} color={C.warn} style={{ textAlign: 'center' }}>НУЖНО БИТЬ!</PixelText>}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {!bot && <Button title="Отменить" variant="ghost" onPress={undo} style={{ flex: 1 }} />}
