@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { Board } from '../components/board/Board';
 import { boardSize, PlayerRow, ResultOverlay } from '../components/board/GameUI';
 import { CheckerPiece } from '../components/board/Pieces';
+import { ModeMenu } from '../components/board/ModeMenu';
 import { Button, Card, PixelText, Screen, TopBar } from '../components/ui';
 import { botMove, CMove, CPos, CStatus, legalMoves, makeMove, Side, sideOf, startPos, status } from '../lib/checkers/engine';
 import { BOTS } from '../lib/bots';
@@ -22,69 +23,28 @@ export default function CheckersScreen() {
   return <Game key={JSON.stringify(mode) + round} mode={mode} onMenu={() => setMode({ kind: 'menu' })} onAgain={() => setRound((r) => r + 1)} />;
 }
 
+const RULES = 'Русские шашки: бить обязательно, бить можно назад, дамка ходит на любое расстояние. Шашка, дошедшая до края во время взятия, сразу бьёт дальше как дамка.';
+
 function Menu({ onBack, onPick }: { onBack: () => void; onPick: (m: Mode) => void }) {
   const nav = useNav();
   const { state } = useProgress();
-  const [you, setYou] = useState<Side>('w');
-  const [tci, setTci] = useState(0);
-  const tc = TIME_CONTROLS[tci].tc;
+  const [rules, setRules] = useState(false);
   const r = state.ratings.checkers;
-  const rec = state.board.checkers;
   return (
-    <Screen>
-      <TopBar title="ШАШКИ" onBack={onBack} />
-      <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 30 }}>
-        <Card style={{ alignItems: 'center', gap: 6 }}>
-          <PixelText size={9} color={C.sub}>ТВОЙ РЕЙТИНГ</PixelText>
-          <PixelText size={28} color={C.warn}>{r}</PixelText>
-          <PixelText size={10}>{rankOf(r).toUpperCase()}</PixelText>
-          <Text style={st.sub}>
-            Побед {rec.w} · Поражений {rec.l} · Ничьих {rec.d}
-          </Text>
-        </Card>
-        <Card>
-          <Text style={st.sub}>
-            Русские шашки: бить обязательно, бить можно назад, дамка ходит на любое расстояние. Шашка, дошедшая до края во время взятия, сразу бьёт дальше как дамка.
-          </Text>
-        </Card>
-
-        <PixelText size={11}>ВРЕМЯ НА ПАРТИЮ</PixelText>
-        <View style={st.seg}>
-          {TIME_CONTROLS.map((t, i) => (
-            <Pressable
-              key={t.label}
-              onPress={() => {
-                play('select');
-                setTci(i);
-              }}
-              style={[st.segBtn, st.segTc, tci === i && st.segOn]}
-            >
-              <Text style={[st.segTxt, st.segTcTxt, tci === i && { color: C.bg }]}>{t.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <PixelText size={11} style={{ marginTop: 6 }}>ПРОТИВ КОМПЬЮТЕРА</PixelText>
-        <View style={st.seg}>
-          {(['w', 'b'] as const).map((c) => (
-            <Pressable
-              key={c}
-              onPress={() => {
-                play('select');
-                setYou(c);
-              }} style={[st.segBtn, you === c && st.segOn]}>
-              <Text style={[st.segTxt, you === c && { color: C.bg }]}>{c === 'w' ? 'Белыми' : 'Красными'}</Text>
-            </Pressable>
-          ))}
-        </View>
-        {BOTS.map((b) => (
-          <Button key={b.level} title={`${b.name} · ${b.rating}`} color={b.level === 1 ? C.good : b.level === 2 ? C.warn : C.accent} onPress={() => onPick({ kind: 'bot', level: b.level, you, tc })} />
-        ))}
-        <PixelText size={11} style={{ marginTop: 6 }}>С ДРУГОМ</PixelText>
-        <Button title="Вдвоём на одном телефоне" color="#6bc5ff" onPress={() => onPick({ kind: 'friend', tc })} />
-        <Button title="Онлайн: друг или соперник" color={C.good} onPress={() => nav.push('/online/checkers')} />
-      </ScrollView>
-    </Screen>
+    <ModeMenu
+      title="ШАШКИ"
+      rating={r}
+      rank={rankOf(r)}
+      rec={state.board.checkers}
+      defaultTc={0}
+      piece={(side, kind, size) => <CheckerPiece piece={kind === 'n' ? side.toUpperCase() : side} size={size} />}
+      fourth={{ label: 'ПРАВИЛА', color: C.accent, icon: <PixelText size={26} color={C.accent}>?</PixelText>, onPress: () => setRules((v) => !v) }}
+      note={rules ? RULES : undefined}
+      onBack={onBack}
+      onBot={(level, you, tc) => onPick({ kind: 'bot', level, you, tc })}
+      onFriend={(tc) => onPick({ kind: 'friend', tc })}
+      onOnline={() => nav.push('/online/checkers')}
+    />
   );
 }
 

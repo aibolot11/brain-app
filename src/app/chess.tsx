@@ -4,6 +4,7 @@ import { Confetti, PopIn, Pulse, useShake } from '../components/anim';
 import { Board } from '../components/board/Board';
 import { boardSize, PlayerRow, ResultOverlay } from '../components/board/GameUI';
 import { ChessPiece } from '../components/board/Pieces';
+import { ModeMenu } from '../components/board/ModeMenu';
 import { Button, Card, PixelText, Screen, TopBar } from '../components/ui';
 import { botMove, Color, colorOf, fromFEN, legalMoves, makeMove, matingMoves, Move, Position, positionKey, status, Status } from '../lib/chess/engine';
 import { MATE_IN_ONE } from '../lib/chess/puzzles';
@@ -30,68 +31,21 @@ export default function ChessScreen() {
 function Menu({ onBack, onPick }: { onBack: () => void; onPick: (m: Mode) => void }) {
   const nav = useNav();
   const { state } = useProgress();
-  const [you, setYou] = useState<Color>('w');
-  const [tci, setTci] = useState(3);
-  const tc = TIME_CONTROLS[tci].tc;
   const r = state.ratings.chess;
-  const rec = state.board.chess;
   return (
-    <Screen>
-      <TopBar title="ШАХМАТЫ" onBack={onBack} />
-      <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 30 }}>
-        <Card style={{ alignItems: 'center', gap: 6 }}>
-          <PixelText size={9} color={C.sub}>ТВОЙ РЕЙТИНГ</PixelText>
-          <PixelText size={28} color={C.warn}>{r}</PixelText>
-          <PixelText size={10}>{rankOf(r).toUpperCase()}</PixelText>
-          <Text style={st.sub}>
-            Побед {rec.w} · Поражений {rec.l} · Ничьих {rec.d}
-          </Text>
-        </Card>
-
-        <PixelText size={11}>ВРЕМЯ НА ПАРТИЮ</PixelText>
-        <View style={st.seg}>
-          {TIME_CONTROLS.map((t, i) => (
-            <Pressable
-              key={t.label}
-              onPress={() => {
-                play('select');
-                setTci(i);
-              }}
-              style={[st.segBtn, st.segTc, tci === i && st.segOn]}
-            >
-              <Text style={[st.segTxt, st.segTcTxt, tci === i && { color: C.bg }]}>{t.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        <PixelText size={11} style={{ marginTop: 6 }}>ПРОТИВ КОМПЬЮТЕРА</PixelText>
-        <View style={st.seg}>
-          {(['w', 'b'] as const).map((c) => (
-            <Pressable
-              key={c}
-              onPress={() => {
-                play('select');
-                setYou(c);
-              }} style={[st.segBtn, you === c && st.segOn]}>
-              <Text style={[st.segTxt, you === c && { color: C.bg }]}>{c === 'w' ? 'Играю белыми' : 'Играю чёрными'}</Text>
-            </Pressable>
-          ))}
-        </View>
-        {BOTS.map((b) => (
-          <Button key={b.level} title={`${b.name} · ${b.rating}`} color={b.level === 1 ? C.good : b.level === 2 ? C.warn : C.accent} onPress={() => onPick({ kind: 'bot', level: b.level, you, tc })} />
-        ))}
-
-        <PixelText size={11} style={{ marginTop: 6 }}>С ДРУГОМ</PixelText>
-        <Button title="Вдвоём на одном телефоне" color="#6bc5ff" onPress={() => onPick({ kind: 'friend', tc })} />
-        <Button title="Онлайн: друг или соперник" color={C.good} onPress={() => nav.push('/online/chess')} />
-
-        <PixelText size={11} style={{ marginTop: 6 }}>ЗАДАЧИ</PixelText>
-        <Card style={{ gap: 10 }}>
-          <Text style={st.txt}>Мат в 1 ход. Рейтинг задач: {state.ratings.puzzles}</Text>
-          <Button title="Решать задачи" color={C.accent} onPress={() => onPick({ kind: 'puzzles' })} />
-        </Card>
-      </ScrollView>
-    </Screen>
+    <ModeMenu
+      title="ШАХМАТЫ"
+      rating={r}
+      rank={rankOf(r)}
+      rec={state.board.chess}
+      defaultTc={3}
+      piece={(side, kind, size) => <ChessPiece piece={side === 'w' ? kind.toUpperCase() : kind} size={size} />}
+      fourth={{ label: 'ЗАДАЧИ', color: C.accent, icon: <ChessPiece piece="Q" size={38} />, onPress: () => onPick({ kind: 'puzzles' }) }}
+      onBack={onBack}
+      onBot={(level, you, tc) => onPick({ kind: 'bot', level, you, tc })}
+      onFriend={(tc) => onPick({ kind: 'friend', tc })}
+      onOnline={() => nav.push('/online/chess')}
+    />
   );
 }
 
