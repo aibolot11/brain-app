@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, ProgressBar, Screen } from '../components/ui';
 import { CATEGORIES, GAMES, gameById } from '../lib/games';
+import { useNav } from '../lib/nav';
 import { useProgress } from '../lib/progress';
 import { C } from '../lib/theme';
 
@@ -14,6 +14,7 @@ const greeting = () => {
 };
 
 export default function Home() {
+  const router = useNav();
   const { streak, level, levelProgress, brainScore, todayWorkout, workoutDoneToday, state, ready } = useProgress();
   if (!ready) return <Screen>{null}</Screen>;
 

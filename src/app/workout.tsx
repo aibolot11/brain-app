@@ -1,9 +1,9 @@
-import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { GameRunner } from '../components/GameRunner';
 import { Button, Card, Screen } from '../components/ui';
 import { gameById, GameId } from '../lib/games';
+import { useNav } from '../lib/nav';
 import { useProgress } from '../lib/progress';
 import { C } from '../lib/theme';
 
@@ -11,7 +11,8 @@ export default function Workout() {
   const { todayWorkout, markWorkoutDone, streak } = useProgress();
   const plan = useRef<GameId[]>(todayWorkout).current;
   const [step, setStep] = useState(0);
-  const exit = () => (router.canGoBack() ? router.back() : router.replace('/'));
+  const nav = useNav();
+  const exit = nav.back;
   const done = step >= plan.length;
 
   useEffect(() => {
@@ -32,7 +33,7 @@ export default function Workout() {
         <Text style={{ color: C.sub, fontSize: 15, textAlign: 'center' }}>Возвращайся завтра за новой тренировкой</Text>
         <View style={{ gap: 10 }}>
           <Button title="На главную" onPress={exit} />
-          <Button title="Мой прогресс" variant="ghost" onPress={() => router.replace('/stats')} />
+          <Button title="Мой прогресс" variant="ghost" onPress={() => nav.replace('/stats')} />
         </View>
       </Screen>
     );

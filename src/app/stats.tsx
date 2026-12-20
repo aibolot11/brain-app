@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, ProgressBar, Screen } from '../components/ui';
 import { CATEGORIES, Category, GAMES } from '../lib/games';
+import { useNav } from '../lib/nav';
 import { dayKey, useProgress } from '../lib/progress';
 import { C } from '../lib/theme';
 
@@ -9,6 +9,7 @@ const WEEK = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
 export default function Stats() {
   const p = useProgress();
+  const nav = useNav();
   const { state, categoryScore, brainScore, level, totalXP, streak } = p;
 
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -47,7 +48,7 @@ export default function Stats() {
   return (
     <Screen>
       <View style={s.head}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={s.back} hitSlop={10}>
+        <Pressable onPress={nav.back} style={s.back} hitSlop={10}>
           <Text style={{ color: C.text, fontSize: 20 }}>‹</Text>
         </Pressable>
         <Text style={s.title}>Прогресс</Text>

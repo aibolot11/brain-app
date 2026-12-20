@@ -1,0 +1,51 @@
+// A navigator that keeps screens in memory and never touches the page URL.
+// Used for the single-file web build (see scripts/web-single.js); the phone app uses Expo Router.
+import { StatusBar } from 'expo-status-bar';
+import { useMemo, useState } from 'react';
+import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import Home from '../app/index';
+import GameScreen from '../app/game/[id]';
+import Stats from '../app/stats';
+import Workout from '../app/workout';
+import { MemoryNavContext, Nav } from '../lib/nav';
+import { ProgressProvider } from '../lib/progress';
+import { C } from '../lib/theme';
+
+const route = (path: string) => {
+  const game = path.match(/^\/game\/([\w-]+)$/);
+  if (game) return { Screen: GameScreen, params: { id: game[1] } };
+  if (path === '/stats') return { Screen: Stats, params: {} };
+  if (path === '/workout') return { Screen: Workout, params: {} };
+  return { Screen: Home, params: {} };
+};
+
+export default function MemoryApp() {
+  const [stack, setStack] = useState<{ path: string; key: number }[]>([{ path: '/', key: 0 }]);
+  const top = stack[stack.length - 1];
+  const { Screen, params } = route(top.path);
+
+  const nav = useMemo<Nav>(
+    () => ({
+      push: (path) => setStack((s) => [...s, { path, key: Date.now() }]),
+      replace: (path) => setStack((s) => [...s.slice(0, -1), { path, key: Date.now() }]),
+      back: () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : [{ path: '/', key: Date.now() }])),
+      params,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [top.key],
+  );
+
+  return (
+    <SafeAreaProvider>
+      <ProgressProvider>
+        <StatusBar style="light" />
+        <View style={{ flex: 1, backgroundColor: C.bg }}>
+          <MemoryNavContext.Provider value={nav}>
+            <Screen key={top.key} />
+          </MemoryNavContext.Provider>
+        </View>
+      </ProgressProvider>
+    </SafeAreaProvider>
+  );
+}
