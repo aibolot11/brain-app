@@ -49,7 +49,11 @@ export default function StroopGame({ meta, onFinish, onQuit }: GameProps) {
       <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={score} color={color} />
       <Text style={styles.hint}>Какого ЦВЕТА слово?</Text>
       <View style={styles.center}>
-        <Text style={[styles.word, { color: q.ink.hex }]} adjustsFontSizeToFit numberOfLines={1}>
+        <Text
+          style={[styles.word, { color: q.ink.hex, fontSize: q.word.length > 8 ? 34 : 46 }]}
+          adjustsFontSizeToFit
+          numberOfLines={1}
+        >
           {q.word}
         </Text>
         <Text style={[styles.fb, { color: fb === 'ok' ? C.good : C.bad, opacity: fb ? 1 : 0 }]}>

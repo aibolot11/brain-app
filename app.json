@@ -33,7 +33,12 @@
       "lang": "ru"
     },
     "plugins": [
-      "expo-router"
+      [
+        "expo-router",
+        {
+          "asyncRoutes": false
+        }
+      ]
     ],
     "scheme": "brainup",
     "backgroundColor": "#0B0D17"
