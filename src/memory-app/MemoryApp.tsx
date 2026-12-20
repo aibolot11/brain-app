@@ -11,6 +11,7 @@ import Workout from '../app/workout';
 import Settings from '../app/settings';
 import Chess from '../app/chess';
 import Checkers from '../app/checkers';
+import Online from '../app/online/[kind]';
 import { Loading } from '../components/Loading';
 import { play } from '../lib/sound';
 import { MemoryNavContext, Nav } from '../lib/nav';
@@ -20,6 +21,8 @@ import { C } from '../lib/theme';
 const route = (path: string) => {
   const game = path.match(/^\/game\/([\w-]+)$/);
   if (game) return { Screen: GameScreen, params: { id: game[1] } };
+  const online = path.match(/^\/online\/(chess|checkers)$/);
+  if (online) return { Screen: Online, params: { kind: online[1] } };
   if (path === '/stats') return { Screen: Stats, params: {} };
   if (path === '/workout') return { Screen: Workout, params: {} };
   if (path === '/settings') return { Screen: Settings, params: {} };

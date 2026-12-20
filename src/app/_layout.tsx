@@ -32,6 +32,7 @@ export default function RootLayout() {
           <Stack.Screen name="settings" />
           <Stack.Screen name="chess" options={{ gestureEnabled: false }} />
           <Stack.Screen name="checkers" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="online/[kind]" options={{ gestureEnabled: false }} />
         </Stack>
       </ProgressProvider>
     </SafeAreaProvider>

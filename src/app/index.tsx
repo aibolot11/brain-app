@@ -109,6 +109,14 @@ export default function Home() {
             </Text>
           </Pressable>
         </View>
+          <Pressable onPress={() => router.push('/online/chess')} style={({ pressed }) => [s.online, pressed && s.tileOn]}>
+            <Icon name="swords" size={34} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <PixelText size={11}>ОНЛАЙН</PixelText>
+              <Text style={s.tileSub}>Играй с людьми · таблица лучших</Text>
+            </View>
+            <PixelText size={14} color={C.good}>▸</PixelText>
+          </Pressable>
         </FadeUp>
 
         <FadeUp delay={320} style={{ gap: 16 }}>
@@ -149,6 +157,7 @@ const s = StyleSheet.create({
   pressed: { borderBottomWidth: 2, marginTop: 4, transform: [{ scale: 0.98 }] },
   bigSub: { color: '#fff', fontSize: 11, textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  online: { flexDirection: 'row', alignItems: 'center', gap: 12, width: '100%', backgroundColor: C.card, borderWidth: 3, borderColor: C.good, padding: 14 },
   tileOn: { backgroundColor: C.cardHi, transform: [{ scale: 0.96 }] },
   tile: { width: '48.5%', backgroundColor: C.card, borderWidth: 3, borderColor: C.border, padding: 12, gap: 4 },
   icon: { width: 44, height: 44, borderWidth: 3, alignItems: 'center', justifyContent: 'center', marginBottom: 4, backgroundColor: C.bg },

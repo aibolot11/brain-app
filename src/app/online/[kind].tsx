@@ -1,0 +1,581 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { FadeUp, PopIn, Pulse } from '../../components/anim';
+import { Board } from '../../components/board/Board';
+import { boardSize, PlayerRow, ResultOverlay } from '../../components/board/GameUI';
+import { CheckerPiece, ChessPiece } from '../../components/board/Pieces';
+import { Pet } from '../../components/Pet';
+import { Button, Card, PixelText, Screen, TopBar } from '../../components/ui';
+import * as chess from '../../lib/chess/engine';
+import * as ck from '../../lib/checkers/engine';
+import { useNav } from '../../lib/nav';
+import { api, clockNow, ensureUser, getProfile, getProfiles, Kind, leaderboard, OnlineGame, Profile, Side, watchGame } from '../../lib/online/client';
+import { RateResult, rankOf, useProgress } from '../../lib/progress';
+import { play } from '../../lib/sound';
+import { C, PIXEL } from '../../lib/theme';
+import { TIME_CONTROLS } from '../../lib/useClock';
+
+const NAMES: Record<Kind, string> = { chess: 'ШАХМАТЫ', checkers: 'ШАШКИ' };
+
+type Phase =
+  | { k: 'loading' }
+  | { k: 'error'; msg: string }
+  | { k: 'nick' }
+  | { k: 'lobby' }
+  | { k: 'waiting'; game: OnlineGame }
+  | { k: 'game'; game: OnlineGame };
+
+export default function OnlineScreen() {
+  const nav = useNav();
+  const [kind, setKind] = useState<Kind>(nav.params.kind === 'checkers' ? 'checkers' : 'chess');
+  const [uid, setUid] = useState('');
+  const [me, setMe] = useState<Profile | null>(null);
+  const [phase, setPhase] = useState<Phase>({ k: 'loading' });
+
+  const start = useCallback(async () => {
+    setPhase({ k: 'loading' });
+    try {
+      const id = await ensureUser();
+      setUid(id);
+      const p = await getProfile(id);
+      setMe(p);
+      setPhase(p ? { k: 'lobby' } : { k: 'nick' });
+    } catch (e: any) {
+      setPhase({ k: 'error', msg: e?.message ?? 'Нет связи с сервером' });
+    }
+  }, []);
+  useEffect(() => {
+    start();
+  }, [start]);
+
+  const refreshMe = useCallback(async () => setMe(await getProfile(uid)), [uid]);
+
+  if (phase.k === 'game')
+    return (
+      <OnlineGameView
+        key={phase.game.id}
+        uid={uid}
+        initial={phase.game}
+        onExit={() => {
+          refreshMe();
+          setPhase({ k: 'lobby' });
+        }}
+      />
+    );
+
+  return (
+    <Screen>
+      <TopBar title="ОНЛАЙН" onBack={phase.k === 'waiting' ? () => cancelWaiting(phase.game, () => setPhase({ k: 'lobby' })) : nav.back} />
+      {phase.k === 'loading' && <Loading />}
+      {phase.k === 'error' && (
+        <Card style={{ gap: 12, alignItems: 'center' }}>
+          <PixelText size={11} color={C.bad}>ОШИБКА</PixelText>
+          <Text style={st.txt}>{phase.msg}</Text>
+          <Button title="Ещё раз" onPress={start} style={{ alignSelf: 'stretch' }} />
+        </Card>
+      )}
+      {phase.k === 'nick' && (
+        <NickForm
+          onDone={(p) => {
+            setMe(p);
+            setPhase({ k: 'lobby' });
+          }}
+        />
+      )}
+      {phase.k === 'lobby' && me && (
+        <Lobby
+          me={me}
+          kind={kind}
+          setKind={setKind}
+          onRename={() => setPhase({ k: 'nick' })}
+          onGame={(g) => setPhase(g.status === 'waiting' ? { k: 'waiting', game: g } : { k: 'game', game: g })}
+        />
+      )}
+      {phase.k === 'waiting' && (
+        <Waiting game={phase.game} onStart={(g) => setPhase({ k: 'game', game: g })} onCancel={() => setPhase({ k: 'lobby' })} />
+      )}
+    </Screen>
+  );
+}
+
+function cancelWaiting(g: OnlineGame, then: () => void) {
+  api('cancel', { id: g.id }).catch(() => {});
+  then();
+}
+
+function Loading() {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+      <ActivityIndicator color={C.accent} size="large" />
+      <PixelText size={10} color={C.sub}>ПОДКЛЮЧАЕМСЯ…</PixelText>
+    </View>
+  );
+}
+
+function NickForm({ onDone }: { onDone: (p: Profile) => void }) {
+  const [nick, setNick] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const save = async () => {
+    setBusy(true);
+    setErr('');
+    try {
+      const r = await api<{ profile: Profile }>('hello', { nick });
+      play('coin');
+      onDone(r.profile);
+    } catch (e: any) {
+      setErr(e.message);
+      play('bad');
+    }
+    setBusy(false);
+  };
+  return (
+    <FadeUp style={{ gap: 14 }}>
+      <Card style={{ gap: 12 }}>
+        <PixelText size={11}>КАК ТЕБЯ НАЗЫВАТЬ?</PixelText>
+        <Text style={st.sub}>Ник увидят соперники и таблица лучших. От 2 до 16 букв или цифр.</Text>
+        <TextInput
+          value={nick}
+          onChangeText={setNick}
+          placeholder="Например, Гроссмейстер"
+          placeholderTextColor={C.sub}
+          maxLength={16}
+          autoCapitalize="none"
+          autoCorrect={false}
+          style={st.input}
+          onSubmitEditing={save}
+        />
+        {!!err && <Text style={[st.sub, { color: C.bad }]}>{err}</Text>}
+        <Button title={busy ? 'Сохраняем…' : 'Готово'} onPress={save} disabled={busy || nick.trim().length < 2} />
+      </Card>
+    </FadeUp>
+  );
+}
+
+function Lobby({
+  me,
+  kind,
+  setKind,
+  onGame,
+  onRename,
+}: {
+  me: Profile;
+  kind: Kind;
+  setKind: (k: Kind) => void;
+  onGame: (g: OnlineGame) => void;
+  onRename: () => void;
+}) {
+  const [tci, setTci] = useState(3);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [top, setTop] = useState<Profile[] | null>(null);
+  const tc = TIME_CONTROLS[tci].tc?.min ?? null;
+
+  useEffect(() => {
+    setTop(null);
+    leaderboard(kind).then(setTop);
+  }, [kind]);
+
+  const run = async (action: string, body: Record<string, unknown>) => {
+    setBusy(true);
+    setErr('');
+    try {
+      const r = await api(action, body);
+      play(r.game.status === 'active' ? 'start' : 'pop');
+      onGame(r.game);
+    } catch (e: any) {
+      setErr(e.message);
+      play('bad');
+    }
+    setBusy(false);
+  };
+
+  const rating = kind === 'chess' ? me.chess : me.checkers;
+  return (
+    <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
+      <FadeUp>
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Pressable onPress={onRename}>
+              <PixelText size={12}>{me.nick} ✎</PixelText>
+            </Pressable>
+            <Text style={st.sub}>
+              Побед {me.wins} · Поражений {me.losses} · Ничьих {me.draws}
+            </Text>
+          </View>
+          <View style={{ alignItems: 'flex-end' }}>
+            <PixelText size={18} color={C.warn}>{rating}</PixelText>
+            <PixelText size={7} color={C.sub}>{rankOf(rating).toUpperCase()}</PixelText>
+          </View>
+        </Card>
+      </FadeUp>
+
+      <View style={st.seg}>
+        {(['chess', 'checkers'] as const).map((k) => (
+          <Pressable
+            key={k}
+            onPress={() => {
+              play('select');
+              setKind(k);
+            }}
+            style={[st.segBtn, kind === k && st.segOn]}
+          >
+            <Text style={[st.segTxt, kind === k && { color: C.bg }]}>{NAMES[k]}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <PixelText size={10}>ВРЕМЯ НА ПАРТИЮ</PixelText>
+      <View style={st.seg}>
+        {TIME_CONTROLS.map((t, i) => (
+          <Pressable
+            key={t.label}
+            onPress={() => {
+              play('select');
+              setTci(i);
+            }}
+            style={[st.segBtn, st.segTc, tci === i && st.segOn]}
+          >
+            <Text style={[st.segTxt, st.segTcTxt, tci === i && { color: C.bg }]}>{t.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Button title="Найти соперника" color={C.good} disabled={busy} onPress={() => run('quick', { kind, tc })} />
+      <Button title="Игра с другом по коду" color="#6bc5ff" disabled={busy} onPress={() => run('create', { kind, tc })} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <TextInput
+          value={code}
+          onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
+          placeholder="Код друга"
+          placeholderTextColor={C.sub}
+          keyboardType="number-pad"
+          style={[st.input, { flex: 1 }]}
+        />
+        <Button title="Войти" disabled={busy || code.length !== 6} onPress={() => run('join', { code })} style={{ width: 120 }} />
+      </View>
+      {!!err && <Text style={[st.sub, { color: C.bad, textAlign: 'center' }]}>{err}</Text>}
+
+      <PixelText size={10} style={{ marginTop: 6 }}>ЛУЧШИЕ ИГРОКИ</PixelText>
+      <Card style={{ gap: 2, paddingVertical: 8 }}>
+        {top === null && <ActivityIndicator color={C.sub} />}
+        {top?.length === 0 && <Text style={st.sub}>Пока никого — сыграй первую партию и попади в таблицу!</Text>}
+        {top?.map((p, i) => (
+          <View key={p.id} style={[st.lbRow, p.id === me.id && { backgroundColor: C.cardHi }]}>
+            <PixelText size={9} color={i < 3 ? C.warn : C.sub} style={{ width: 30 }}>
+              {i + 1}
+            </PixelText>
+            <Text style={[st.txt, { flex: 1 }]} numberOfLines={1}>
+              {p.nick}
+            </Text>
+            <PixelText size={10} color={C.text}>{kind === 'chess' ? p.chess : p.checkers}</PixelText>
+          </View>
+        ))}
+      </Card>
+      <Text style={st.sub}>
+        Каждый ход проверяет сервер, часы тоже идут на сервере — накрутить рейтинг нельзя. С одним и тем же соперником рейтинг меняется не больше 3 раз в день.
+      </Text>
+    </ScrollView>
+  );
+}
+
+function Waiting({ game, onStart, onCancel }: { game: OnlineGame; onStart: (g: OnlineGame) => void; onCancel: () => void }) {
+  useEffect(() => watchGame(game.id, (g) => g.status === 'active' && (play('start'), onStart(g))), [game.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const share = () => {
+    play('tap');
+    Share.share({ message: `Сыграем в ${game.kind === 'chess' ? 'шахматы' : 'шашки'} в BrainUp? Код игры: ${game.code}` }).catch(() => {});
+  };
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18 }}>
+      <Pet mood="happy" level={6} size={120} />
+      {game.is_public ? (
+        <Pulse>
+          <PixelText size={13}>ИЩЕМ СОПЕРНИКА…</PixelText>
+        </Pulse>
+      ) : (
+        <PopIn style={{ alignItems: 'center', gap: 10 }}>
+          <PixelText size={10} color={C.sub}>КОД ИГРЫ</PixelText>
+          <PixelText size={36} color={C.warn} style={{ letterSpacing: 6, lineHeight: 50 }}>
+            {game.code}
+          </PixelText>
+          <Text style={[st.sub, { textAlign: 'center' }]}>Отправь код другу: он вводит его в «Онлайн → Код друга»</Text>
+        </PopIn>
+      )}
+      <Text style={st.sub}>
+        {NAMES[game.kind]} · {game.tc_min ? `${game.tc_min} мин${game.tc_inc ? ` +${game.tc_inc}` : ''}` : 'без часов'}
+      </Text>
+      <View style={{ alignSelf: 'stretch', gap: 10 }}>
+        {!game.is_public && <Button title="Отправить код" color={C.good} onPress={share} />}
+        <Button title="Отмена" variant="ghost" onPress={() => cancelWaiting(game, onCancel)} />
+      </View>
+    </View>
+  );
+}
+
+// ---------- the game itself
+
+function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: OnlineGame; onExit: () => void }) {
+  const { width } = useWindowDimensions();
+  const size = boardSize(width);
+  const { playedFriendly } = useProgress();
+  const [g, setG] = useState(initial);
+  const [pending, setPending] = useState<OnlineGame | null>(null); // optimistic copy while a move is sent
+  const [players, setPlayers] = useState<Record<string, Profile>>({});
+  const [sel, setSel] = useState<number | null>(null);
+  const [promo, setPromo] = useState<{ from: number; to: number } | null>(null);
+  const [err, setErr] = useState('');
+  const [, tick] = useState(0);
+  const rewarded = useRef(false);
+
+  const view = pending ?? g;
+  const mine: Side = g.white === uid ? 'w' : 'b';
+  const isChess = g.kind === 'chess';
+
+  useEffect(() => {
+    getProfiles([g.white, g.black]).then(setPlayers);
+  }, [g.white, g.black]);
+
+  // live updates; sounds for the opponent's moves
+  const lastPly = useRef(initial.ply);
+  useEffect(
+    () =>
+      watchGame(initial.id, (n) => {
+        setG((old) => (n.ply < old.ply || (n.ply === old.ply && n.status === old.status) ? old : n));
+        if (n.ply > lastPly.current) {
+          lastPly.current = n.ply;
+          if (n.turn === mine) moveSound(n);
+        }
+      }),
+    [], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  // clocks redraw + claim a win when the opponent's time is up or they went away
+  useEffect(() => {
+    const id = setInterval(() => {
+      tick((x) => x + 1);
+      if (g.status !== 'active' || g.turn === mine) return;
+      const left = clockNow(g, g.turn);
+      const since = Date.now() - Date.parse(g.last_move_at ?? g.updated_at);
+      if ((left !== null && left <= 0) || (g.ply < 2 && since > 61_000) || (g.tc_min == null && since > 301_000)) {
+        api('claim', { id: g.id })
+          .then((r) => setG(r.game))
+          .catch(() => {});
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, [g, mine]);
+
+  // result: sound and a little local XP
+  useEffect(() => {
+    if (g.status !== 'finished' || rewarded.current) return;
+    rewarded.current = true;
+    const res = g.result === 'draw' ? 'draw' : g.result === mine ? 'win' : 'loss';
+    play(res === 'win' ? 'win' : res === 'loss' ? 'lose' : 'draw');
+    playedFriendly(res === 'win' ? 60 : 20);
+  }, [g.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // positions
+  const cpos = useMemo(() => (isChess ? chess.fromFEN(view.state.fen) : null), [isChess, view.state]);
+  const kpos = useMemo(() => (!isChess ? (view.state as ck.CPos) : null), [isChess, view.state]);
+  const legalC = useMemo(() => (cpos ? chess.legalMoves(cpos) : []), [cpos]);
+  const legalK = useMemo(() => (kpos ? ck.legalMoves(kpos) : []), [kpos]);
+  const myTurn = view.status === 'active' && view.turn === mine && !pending;
+  const targets =
+    sel === null || !myTurn
+      ? []
+      : isChess
+        ? legalC.filter((m) => m.from === sel).map((m) => m.to)
+        : legalK.filter((m) => m.path[0] === sel).map((m) => m.path[m.path.length - 1]);
+  const lastMove = view.moves[view.moves.length - 1];
+  const last: number[] = !lastMove ? [] : isChess ? [lastMove.from, lastMove.to] : lastMove.path;
+
+  const send = async (move: any, optimisticState: any) => {
+    setSel(null);
+    setPending({ ...g, state: optimisticState, moves: [...g.moves, move], ply: g.ply + 1, turn: mine === 'w' ? 'b' : 'w' });
+    try {
+      const r = await api('move', { id: g.id, ply: g.ply, move });
+      lastPly.current = Math.max(lastPly.current, r.game.ply);
+      setG(r.game);
+      setErr('');
+    } catch (e: any) {
+      setErr(e.message);
+      play('bad');
+    }
+    setPending(null);
+  };
+
+  const press = (i: number) => {
+    if (!myTurn || promo) return;
+    if (isChess && cpos) {
+      if (sel !== null && targets.includes(i)) {
+        const ms = legalC.filter((m) => m.from === sel && m.to === i);
+        if (ms.some((m) => m.promo)) return setPromo({ from: sel, to: i });
+        return applyChess(ms[0]);
+      }
+      const x = cpos.b[i];
+      if (x && chess.colorOf(x) === mine) {
+        play('select');
+        setSel(i);
+      } else setSel(null);
+    } else if (kpos) {
+      if (sel !== null && targets.includes(i)) {
+        const m = legalK.find((x) => x.path[0] === sel && x.path[x.path.length - 1] === i)!;
+        const n = ck.makeMove(kpos, m);
+        play(m.captured.length ? 'capture' : 'move');
+        return send({ path: m.path }, n);
+      }
+      if (legalK.some((m) => m.path[0] === i)) {
+        play('select');
+        setSel(i);
+      } else if (kpos.b[i] && ck.sideOf(kpos.b[i]) === mine) {
+        play('bad');
+      } else setSel(null);
+    }
+  };
+
+  const applyChess = (m: chess.Move) => {
+    const n = chess.makeMove(cpos!, m);
+    play(chess.inCheck(n) ? 'check' : m.capture ? 'capture' : 'move');
+    send({ from: m.from, to: m.to, promo: m.promo ?? null }, { fen: chess.toFEN(n), keys: view.state.keys });
+  };
+
+  const resign = () => {
+    if (g.status !== 'active') return;
+    api('resign', { id: g.id })
+      .then((r) => setG(r.game))
+      .catch((e) => setErr(e.message));
+  };
+
+  const flipped = mine === 'b';
+  const topSide: Side = flipped ? 'w' : 'b';
+  const bottomSide: Side = flipped ? 'b' : 'w';
+  const who = (s: Side) => {
+    const p = players[(s === 'w' ? g.white : g.black) ?? ''];
+    const r = p ? (isChess ? p.chess : p.checkers) : null;
+    return { name: (p?.nick ?? '…').toUpperCase() + (s === mine ? ' (ТЫ)' : ''), sub: r ? `${r} · ${rankOf(r)}` : '' };
+  };
+  const pieceColor = (s: Side) => (s === 'w' ? '#f6f1e3' : '#2b2b2b');
+  const check = isChess && cpos && view.status === 'active' && chess.inCheck(cpos);
+  const kingSq = check ? cpos!.b.indexOf(cpos!.turn === 'w' ? 'K' : 'k') : null;
+
+  // result
+  let title = '';
+  let win: boolean | null = null;
+  let rated: RateResult | null = null;
+  if (g.status === 'finished') {
+    win = g.result === 'draw' ? null : g.result === mine;
+    title = win === null ? 'НИЧЬЯ' : win ? 'ПОБЕДА!' : 'ПОРАЖЕНИЕ';
+    const before = mine === 'w' ? g.white_before : g.black_before;
+    const delta = mine === 'w' ? g.white_delta : g.black_delta;
+    if (g.rated && before != null && delta != null) rated = { before, after: Math.max(100, before + delta), delta, xp: win ? 60 : 20, levelUp: false };
+  }
+
+  return (
+    <Screen>
+      <TopBar title={`${NAMES[g.kind]} ОНЛАЙН`} onBack={onExit} />
+      <View style={{ gap: 10 }}>
+        <PlayerRow {...who(topSide)} color={pieceColor(topSide)} active={view.status === 'active' && view.turn === topSide} clock={clockNow(view, topSide)} />
+        <Board
+          size={size}
+          flipped={flipped}
+          coords={isChess}
+          selected={sel}
+          targets={targets}
+          last={last}
+          danger={kingSq}
+          onPress={press}
+          renderPiece={(i, cell) => {
+            if (isChess) return cpos!.b[i] ? <ChessPiece piece={cpos!.b[i]} size={cell} /> : null;
+            return kpos!.b[i] ? <CheckerPiece piece={kpos!.b[i]} size={cell} /> : null;
+          }}
+        />
+        <PlayerRow
+          {...who(bottomSide)}
+          color={pieceColor(bottomSide)}
+          active={view.status === 'active' && view.turn === bottomSide}
+          clock={clockNow(view, bottomSide)}
+        />
+        {!!err && <Text style={[st.sub, { color: C.bad, textAlign: 'center' }]}>{err}</Text>}
+        {check && (
+          <Pulse style={{ alignSelf: 'center' }}>
+            <PixelText size={11} color={C.bad}>ШАХ!</PixelText>
+          </Pulse>
+        )}
+        {!isChess && myTurn && legalK[0]?.captured.length > 0 && (
+          <PixelText size={9} color={C.warn} style={{ textAlign: 'center' }}>
+            НУЖНО БИТЬ!
+          </PixelText>
+        )}
+        {g.status === 'active' && <Button title="Сдаться" variant="ghost" onPress={resign} />}
+      </View>
+
+      {promo && cpos && (
+        <View style={st.promo}>
+          <PixelText size={10}>ВО ЧТО ПРЕВРАТИТЬ?</PixelText>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+            {['q', 'r', 'b', 'n'].map((t) => {
+              const pc = mine === 'w' ? t.toUpperCase() : t;
+              return (
+                <Pressable
+                  key={t}
+                  style={st.promoBtn}
+                  onPress={() => {
+                    const m = legalC.find((x) => x.from === promo.from && x.to === promo.to && x.promo === pc);
+                    setPromo(null);
+                    if (m) applyChess(m);
+                  }}
+                >
+                  <ChessPiece piece={pc} size={44} />
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      )}
+
+      {g.status === 'finished' && (
+        <ResultOverlay
+          title={title}
+          reason={g.reason ?? ''}
+          win={win}
+          rated={rated}
+          againLabel="Новая игра"
+          onAgain={onExit}
+          onMenu={onExit}
+        />
+      )}
+    </Screen>
+  );
+}
+
+function moveSound(g: OnlineGame) {
+  const m = g.moves[g.moves.length - 1];
+  if (!m) return;
+  if (g.kind === 'chess' && chess.inCheck(chess.fromFEN(g.state.fen))) return play('check');
+  play(m.capture || m.captured ? 'capture' : 'move');
+}
+
+const st = StyleSheet.create({
+  sub: { color: C.sub, fontSize: 13, lineHeight: 18 },
+  txt: { color: C.text, fontSize: 15 },
+  input: {
+    borderWidth: 3,
+    borderColor: C.border,
+    backgroundColor: C.bg,
+    color: C.text,
+    fontFamily: PIXEL,
+    fontSize: 13,
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+  },
+  seg: { flexDirection: 'row', borderWidth: 3, borderColor: C.border },
+  segTc: { paddingHorizontal: 2, justifyContent: 'center' },
+  segTcTxt: { fontSize: 7, textAlign: 'center', lineHeight: 12 },
+  segBtn: { flex: 1, paddingVertical: 12, alignItems: 'center', backgroundColor: C.card },
+  segOn: { backgroundColor: C.warn },
+  segTxt: { fontFamily: PIXEL, fontSize: 9, color: C.text },
+  lbRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 6 },
+  promo: { position: 'absolute', left: 20, right: 20, top: '35%', backgroundColor: C.card, borderWidth: 4, borderColor: C.text, padding: 16, alignItems: 'center', zIndex: 5 },
+  promoBtn: { backgroundColor: '#c9d1ff', padding: 4, borderWidth: 3, borderColor: C.bg },
+});

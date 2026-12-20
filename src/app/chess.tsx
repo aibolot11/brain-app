@@ -28,6 +28,7 @@ export default function ChessScreen() {
 }
 
 function Menu({ onBack, onPick }: { onBack: () => void; onPick: (m: Mode) => void }) {
+  const nav = useNav();
   const { state } = useProgress();
   const [you, setYou] = useState<Color>('w');
   const [tci, setTci] = useState(3);
@@ -82,7 +83,7 @@ function Menu({ onBack, onPick }: { onBack: () => void; onPick: (m: Mode) => voi
 
         <PixelText size={11} style={{ marginTop: 6 }}>С ДРУГОМ</PixelText>
         <Button title="Вдвоём на одном телефоне" color="#6bc5ff" onPress={() => onPick({ kind: 'friend', tc })} />
-        <Text style={st.sub}>Онлайн-игра с другом на другом телефоне появится, когда подключим сервер.</Text>
+        <Button title="Онлайн: друг или соперник" color={C.good} onPress={() => nav.push('/online/chess')} />
 
         <PixelText size={11} style={{ marginTop: 6 }}>ЗАДАЧИ</PixelText>
         <Card style={{ gap: 10 }}>

@@ -23,6 +23,7 @@ export default function CheckersScreen() {
 }
 
 function Menu({ onBack, onPick }: { onBack: () => void; onPick: (m: Mode) => void }) {
+  const nav = useNav();
   const { state } = useProgress();
   const [you, setYou] = useState<Side>('w');
   const [tci, setTci] = useState(0);
@@ -81,6 +82,7 @@ function Menu({ onBack, onPick }: { onBack: () => void; onPick: (m: Mode) => voi
         ))}
         <PixelText size={11} style={{ marginTop: 6 }}>С ДРУГОМ</PixelText>
         <Button title="Вдвоём на одном телефоне" color="#6bc5ff" onPress={() => onPick({ kind: 'friend', tc })} />
+        <Button title="Онлайн: друг или соперник" color={C.good} onPress={() => nav.push('/online/checkers')} />
       </ScrollView>
     </Screen>
   );
