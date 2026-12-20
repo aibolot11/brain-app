@@ -1,14 +1,26 @@
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Loading } from '../components/Loading';
 import { useAppFonts } from '../lib/fonts';
 import { ProgressProvider } from '../lib/progress';
 import { C } from '../lib/theme';
 
+// Keep the native splash (same pet on the same background) until our animated loading screen can draw
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
 export default function RootLayout() {
   const fontsReady = useAppFonts();
+  const [booting, setBooting] = useState(true);
+  useEffect(() => {
+    if (fontsReady) SplashScreen.hideAsync().catch(() => {});
+  }, [fontsReady]);
   if (!fontsReady) return null;
   return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
     <SafeAreaProvider>
       <ProgressProvider>
         <StatusBar style="light" />
@@ -23,5 +35,7 @@ export default function RootLayout() {
         </Stack>
       </ProgressProvider>
     </SafeAreaProvider>
+      {booting && <Loading onDone={() => setBooting(false)} />}
+    </View>
   );
 }

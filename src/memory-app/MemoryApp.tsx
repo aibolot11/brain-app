@@ -11,6 +11,7 @@ import Workout from '../app/workout';
 import Settings from '../app/settings';
 import Chess from '../app/chess';
 import Checkers from '../app/checkers';
+import { Loading } from '../components/Loading';
 import { MemoryNavContext, Nav } from '../lib/nav';
 import { ProgressProvider } from '../lib/progress';
 import { C } from '../lib/theme';
@@ -27,6 +28,7 @@ const route = (path: string) => {
 };
 
 export default function MemoryApp() {
+  const [booting, setBooting] = useState(true);
   const [stack, setStack] = useState<{ path: string; key: number }[]>([{ path: '/', key: 0 }]);
   const top = stack[stack.length - 1];
   const { Screen, params } = route(top.path);
@@ -50,6 +52,7 @@ export default function MemoryApp() {
           <MemoryNavContext.Provider value={nav}>
             <Screen key={top.key} />
           </MemoryNavContext.Provider>
+          {booting && <Loading onDone={() => setBooting(false)} />}
         </View>
       </ProgressProvider>
     </SafeAreaProvider>

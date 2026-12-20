@@ -29,7 +29,7 @@ const SPROUT = ['..........gg..........', '.........gggg.........', '..........g
 const CROWN = ['......y...yy...y......', '......yy.yyyy.yy......', '......yyyyyyyyyy......'];
 const NONE = ['......................', '......................', '......................'];
 
-const PALETTE: Record<string, string> = {
+export const PET_PALETTE: Record<string, string> = {
   x: '#ff8fb1', d: '#d9577f', k: '#1b1f3a', w: '#ffffff', m: '#1b1f3a', c: '#ff5c8a',
   f: '#ff8fb1', g: '#3ddc97', y: '#ffcf3f', z: '#9fb0ff',
 };
@@ -38,7 +38,7 @@ const set = (rows: string[], r: number, c: number, ch: string) => {
   rows[r] = rows[r].slice(0, c) + ch + rows[r].slice(c + 1);
 };
 
-function sprite(mood: Mood, level: number): string[] {
+export function petSprite(mood: Mood, level: number): string[] {
   const top = level >= 6 ? CROWN : level >= 3 ? SPROUT : NONE;
   const body = [...BASE];
   const o = 0; // body row offset
@@ -73,7 +73,7 @@ const LINES: Record<Mood, string[]> = {
 };
 
 export function Pet({ mood, level, size = 132 }: { mood: Mood; level: number; size?: number }) {
-  const rows = useMemo(() => sprite(mood, level), [mood, level]);
+  const rows = useMemo(() => petSprite(mood, level), [mood, level]);
   const [line, setLine] = useState(() => LINES[mood][0]);
   const y = useRef(new Animated.Value(0)).current;
 
@@ -108,7 +108,7 @@ export function Pet({ mood, level, size = 132 }: { mood: Mood; level: number; si
         <Text style={st.bubbleTxt}>{line}</Text>
       </View>
       <Animated.View style={{ transform: [{ translateY: y }], marginTop: 8 }}>
-        <PixelSprite rows={rows} palette={PALETTE} size={size} outline={C.bg} />
+        <PixelSprite rows={rows} palette={PET_PALETTE} size={size} outline={C.bg} />
       </Animated.View>
     </Pressable>
   );

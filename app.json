@@ -40,7 +40,16 @@
         }
       ],
       "expo-audio",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#1b1f3a"
+        }
+      ]
     ],
     "scheme": "brainup",
     "backgroundColor": "#1b1f3a"
