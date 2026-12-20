@@ -1,0 +1,151 @@
+import { router } from 'expo-router';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Card, ProgressBar, Screen } from '../components/ui';
+import { CATEGORIES, Category, GAMES } from '../lib/games';
+import { dayKey, useProgress } from '../lib/progress';
+import { C } from '../lib/theme';
+
+const WEEK = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+
+export default function Stats() {
+  const p = useProgress();
+  const { state, categoryScore, brainScore, level, totalXP, streak } = p;
+
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    const key = dayKey(d);
+    const xp = state.plays.filter((pl) => dayKey(new Date(pl.t)) === key).reduce((a, pl) => a + pl.p, 0);
+    return { label: WEEK[d.getDay()], xp, today: i === 6 };
+  });
+  const maxXP = Math.max(100, ...days.map((d) => d.xp));
+
+  const achievements = [
+    { e: '🚀', t: 'Первый шаг', d: 'Сыграй первую игру', ok: state.plays.length >= 1 },
+    { e: '🎯', t: 'Разминка', d: 'Пройди тренировку дня', ok: state.workoutDays.length >= 1 },
+    { e: '🔥', t: 'В ритме', d: '3 дня подряд', ok: state.streak >= 3 },
+    { e: '💎', t: 'Неделя силы', d: '7 дней подряд', ok: state.streak >= 7 },
+    { e: '🧭', t: 'Исследователь', d: 'Попробуй все 6 игр', ok: GAMES.every((g) => state.best[g.id] !== undefined) },
+    { e: '🏅', t: 'Мастер', d: '90+ XP за одну игру', ok: state.plays.some((pl) => pl.p >= 90) },
+    { e: '📈', t: 'Уровень 5', d: 'Набери 1200 XP', ok: level >= 5 },
+    { e: '🧠', t: 'Гений', d: 'Индекс мозга 800+', ok: brainScore >= 800 },
+  ];
+
+  const confirmReset = () => {
+    const msg = 'Сбросить весь прогресс? Это нельзя отменить.';
+    if (Platform.OS === 'web') {
+      // eslint-disable-next-line no-alert
+      if (globalThis.confirm?.(msg)) p.reset();
+    } else {
+      Alert.alert('Сброс', msg, [
+        { text: 'Отмена', style: 'cancel' },
+        { text: 'Сбросить', style: 'destructive', onPress: p.reset },
+      ]);
+    }
+  };
+
+  return (
+    <Screen>
+      <View style={s.head}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={s.back} hitSlop={10}>
+          <Text style={{ color: C.text, fontSize: 20 }}>‹</Text>
+        </Pressable>
+        <Text style={s.title}>Прогресс</Text>
+        <View style={{ width: 40 }} />
+      </View>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingBottom: 32 }}>
+        <View style={s.tiles}>
+          <Tile v={brainScore} l="Индекс" color={C.accent} />
+          <Tile v={level} l="Уровень" />
+          <Tile v={`🔥${streak}`} l="Серия" color={C.warn} />
+        </View>
+
+        <Card style={{ gap: 14 }}>
+          <Text style={s.h}>Навыки</Text>
+          {(Object.keys(CATEGORIES) as Category[]).map((c) => (
+            <View key={c} style={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={s.row}>{CATEGORIES[c].emoji} {CATEGORIES[c].name}</Text>
+                <Text style={[s.row, { color: CATEGORIES[c].color, fontWeight: '800' }]}>{categoryScore[c]}</Text>
+              </View>
+              <ProgressBar value={categoryScore[c] / 100} color={CATEGORIES[c].color} />
+            </View>
+          ))}
+          <Text style={s.note}>Среднее по последним 5 играм каждого навыка</Text>
+        </Card>
+
+        <Card style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Text style={s.h}>Неделя</Text>
+            <Text style={s.note}>Всего {totalXP} XP</Text>
+          </View>
+          <View style={s.chart}>
+            {days.map((d, i) => (
+              <View key={i} style={s.barCol}>
+                <Text style={s.barVal}>{d.xp || ''}</Text>
+                <View style={s.barTrack}>
+                  <View style={[s.bar, { height: `${(d.xp / maxXP) * 100}%`, backgroundColor: d.today ? C.accent : '#4B3FA8' }]} />
+                </View>
+                <Text style={[s.barLbl, d.today && { color: C.text }]}>{d.label}</Text>
+              </View>
+            ))}
+          </View>
+        </Card>
+
+        <Card style={{ gap: 10 }}>
+          <Text style={s.h}>Рекорды</Text>
+          {GAMES.map((g) => (
+            <View key={g.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={s.row}>{g.emoji} {g.title}</Text>
+              <Text style={[s.row, { fontWeight: '700' }]}>{state.best[g.id] ?? '—'}</Text>
+            </View>
+          ))}
+        </Card>
+
+        <Text style={[s.h, { marginTop: 4 }]}>Достижения</Text>
+        <View style={s.ach}>
+          {achievements.map((a) => (
+            <View key={a.t} style={[s.achItem, !a.ok && { opacity: 0.35 }]}>
+              <Text style={{ fontSize: 30 }}>{a.ok ? a.e : '🔒'}</Text>
+              <Text style={s.achT}>{a.t}</Text>
+              <Text style={s.achD}>{a.d}</Text>
+            </View>
+          ))}
+        </View>
+
+        <Pressable onPress={confirmReset} style={{ alignSelf: 'center', padding: 12 }}>
+          <Text style={{ color: C.sub, fontSize: 14 }}>Сбросить прогресс</Text>
+        </Pressable>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+function Tile({ v, l, color = C.text }: { v: string | number; l: string; color?: string }) {
+  return (
+    <Card style={{ flex: 1, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 6 }}>
+      <Text style={{ color, fontSize: 24, fontWeight: '900' }}>{v}</Text>
+      <Text style={{ color: C.sub, fontSize: 13, marginTop: 2 }}>{l}</Text>
+    </Card>
+  );
+}
+
+const s = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, marginTop: 4 },
+  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  title: { color: C.text, fontSize: 20, fontWeight: '800' },
+  tiles: { flexDirection: 'row', gap: 10 },
+  h: { color: C.text, fontSize: 18, fontWeight: '800' },
+  row: { color: C.text, fontSize: 15 },
+  note: { color: C.sub, fontSize: 13 },
+  chart: { flexDirection: 'row', height: 140, gap: 8 },
+  barCol: { flex: 1, alignItems: 'center', gap: 4 },
+  barVal: { color: C.sub, fontSize: 10, height: 14 },
+  barTrack: { flex: 1, width: '100%', justifyContent: 'flex-end', backgroundColor: C.bg, borderRadius: 8, overflow: 'hidden' },
+  bar: { width: '100%', borderRadius: 8 },
+  barLbl: { color: C.sub, fontSize: 12 },
+  ach: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  achItem: { width: '48.5%', backgroundColor: C.card, borderRadius: 18, padding: 14, gap: 4, borderWidth: 1, borderColor: C.border },
+  achT: { color: C.text, fontSize: 15, fontWeight: '800' },
+  achD: { color: C.sub, fontSize: 12 },
+});
