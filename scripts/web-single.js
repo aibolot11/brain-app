@@ -14,6 +14,9 @@ const inlined = scripts
   .join('\n');
 html = html.replace(/<script src="[^"]+" defer><\/script>/g, '');
 
+const font = fs
+  .readFileSync(require.resolve('@expo-google-fonts/press-start-2p/400Regular/PressStart2P_400Regular.ttf'))
+  .toString('base64');
 const ico = fs.readFileSync(path.join(__dirname, '..', 'assets', 'favicon.png')).toString('base64');
 html = html
   .replace(/<link rel="icon"[^>]*\/>/, `<link rel="icon" href="data:image/png;base64,${ico}"/>`)
@@ -26,8 +29,9 @@ html = html
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="BrainUp" />
     <style>
+      @font-face { font-family: 'PressStart2P_400Regular'; src: url(data:font/ttf;base64,${font}) format('truetype'); font-display: block; }
       /* Dark everywhere, including the iPhone home-indicator area in full-screen mode */
-      html, body, #root { background-color: #0B0D17; }
+      html, body, #root { background-color: #1b1f3a; }
       html, body { height: 100%; min-height: 100vh; min-height: -webkit-fill-available; overscroll-behavior: none; }
       #root { min-height: 100%; }
     </style>
@@ -36,7 +40,7 @@ html = html
   .replace('width=device-width, initial-scale=1, shrink-to-fit=no', 'width=device-width, initial-scale=1, viewport-fit=cover')
   .replace(
     '<title>BrainUp</title>',
-    '<title>BrainUp</title>\n    <meta name="claude:search" content="BrainUp — тренажёр для мозга на русском языке: восемь коротких игр на память, скорость реакции, устный счёт, внимание и логику, со звуками. Тренировка дня, серия дней подряд, уровни, статистика и достижения. Тёмный интерфейс в стиле мобильного приложения, похож на Lumosity и Elevate." />',
+    '<title>BrainUp</title>\n    <meta name="claude:search" content="BrainUp — тренажёр для мозга на русском языке: пиксельный питомец Нейрончик, восемь коротких игр на память, реакцию, счёт, внимание и логику, шахматы и шашки против бота трёх уровней или с другом на одном телефоне, задачи «мат в 1 ход» и рейтинг Эло со званиями как на chess.com. 8-битные звуки, серия дней, уровни и статистика." />',
   )
   .replace('</body>', () => `${inlined}\n</body>`);
 
@@ -60,8 +64,8 @@ fs.writeFileSync(
       scope: './',
       display: 'standalone',
       orientation: 'portrait',
-      background_color: '#0B0D17',
-      theme_color: '#0B0D17',
+      background_color: '#1b1f3a',
+      theme_color: '#1b1f3a',
       icons: [
         { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
         { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

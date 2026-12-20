@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   opt: {
     width: 76,
     height: 76,
-    borderRadius: 22,
+    borderRadius: 4,
     backgroundColor: C.card,
     borderWidth: 1.5,
     borderColor: C.border,

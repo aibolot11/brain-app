@@ -1,13 +1,13 @@
-export const APP_VERSION = '2.0.0';
+export const APP_VERSION = '3.0.0';
 
 export type Category = 'memory' | 'speed' | 'logic' | 'attention';
 export type GameId = 'memory' | 'reaction' | 'math' | 'stroop' | 'sequence' | 'odd' | 'pairs' | 'compare';
 
 export const CATEGORIES: Record<Category, { name: string; color: string; emoji: string }> = {
-  memory: { name: 'Память', color: '#7C5CFF', emoji: '🧠' },
-  speed: { name: 'Скорость', color: '#FFB547', emoji: '⚡' },
-  logic: { name: 'Логика', color: '#2ED47A', emoji: '🧩' },
-  attention: { name: 'Внимание', color: '#3DB2FF', emoji: '🎯' },
+  memory: { name: 'Память', color: '#b48cff', emoji: '🧠' },
+  speed: { name: 'Скорость', color: '#ffcf3f', emoji: '⚡' },
+  logic: { name: 'Логика', color: '#3ddc97', emoji: '🧩' },
+  attention: { name: 'Внимание', color: '#4dc3ff', emoji: '🎯' },
 };
 
 export type GameMeta = {

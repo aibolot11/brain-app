@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     flex: 1,
     aspectRatio: 0.85,
     backgroundColor: C.card,
-    borderRadius: 14,
+    borderRadius: 4,
     borderWidth: 1.5,
     borderColor: C.border,
     alignItems: 'center',

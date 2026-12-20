@@ -92,7 +92,7 @@ export default function ReactionGame({ onFinish, onQuit }: GameProps) {
 
 const styles = StyleSheet.create({
   count: { color: C.sub, textAlign: 'center', fontSize: 15, marginBottom: 12 },
-  pad: { flex: 1, borderRadius: 28, alignItems: 'center', justifyContent: 'center', marginBottom: 12, padding: 20 },
+  pad: { flex: 1, borderRadius: 4, alignItems: 'center', justifyContent: 'center', marginBottom: 12, padding: 20 },
   big: { color: '#fff', fontSize: 40, fontWeight: '800', textAlign: 'center' },
   small: { color: 'rgba(255,255,255,0.8)', fontSize: 16, marginTop: 10, textAlign: 'center' },
 });

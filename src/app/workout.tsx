@@ -5,7 +5,7 @@ import { Button, Card, Screen } from '../components/ui';
 import { gameById, GameId } from '../lib/games';
 import { useNav } from '../lib/nav';
 import { useProgress } from '../lib/progress';
-import { C } from '../lib/theme';
+import { C, PIXEL } from '../lib/theme';
 
 export default function Workout() {
   const { todayWorkout, markWorkoutDone, streak } = useProgress();
@@ -23,7 +23,7 @@ export default function Workout() {
     return (
       <Screen style={{ justifyContent: 'center', gap: 18 }}>
         <Text style={{ fontSize: 80, textAlign: 'center' }}>🎉</Text>
-        <Text style={{ color: C.text, fontSize: 30, fontWeight: '800', textAlign: 'center' }}>Тренировка завершена!</Text>
+        <Text style={{ color: C.text, fontSize: 18, fontFamily: PIXEL, textAlign: 'center', lineHeight: 28 }}>Тренировка завершена!</Text>
         <Card style={{ alignItems: 'center', gap: 6 }}>
           <Text style={{ color: C.warn, fontSize: 40, fontWeight: '900' }}>🔥 {streak}</Text>
           <Text style={{ color: C.sub, fontSize: 16 }}>

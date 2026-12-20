@@ -2,10 +2,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { CATEGORIES, Category, GAMES, GameId, gameById, toBrainPoints } from './games';
 import { seeded } from './random';
+import { play } from './sound';
 
 const KEY = 'brainup:v1';
 
 export type Play = { g: GameId; s: number; p: number; t: number };
+
+export type RatingKey = 'chess' | 'checkers' | 'puzzles';
+export type BoardResult = 'win' | 'loss' | 'draw';
 
 type State = {
   plays: Play[];
@@ -13,9 +17,43 @@ type State = {
   streak: number;
   lastDay: string | null;
   workoutDays: string[];
+  /** Elo ratings (start 1200) */
+  ratings: Record<RatingKey, number>;
+  ratingHist: { k: RatingKey; r: number; t: number }[];
+  board: Record<RatingKey, { w: number; l: number; d: number }>;
+  bonusXP: number;
 };
 
-const EMPTY: State = { plays: [], best: {}, streak: 0, lastDay: null, workoutDays: [] };
+const EMPTY: State = {
+  plays: [],
+  best: {},
+  streak: 0,
+  lastDay: null,
+  workoutDays: [],
+  ratings: { chess: 1200, checkers: 1200, puzzles: 1200 },
+  ratingHist: [],
+  board: { chess: { w: 0, l: 0, d: 0 }, checkers: { w: 0, l: 0, d: 0 }, puzzles: { w: 0, l: 0, d: 0 } },
+  bonusXP: 0,
+};
+
+export const RANKS = [
+  { min: 0, name: 'Новичок' },
+  { min: 1000, name: 'Любитель' },
+  { min: 1200, name: 'Разрядник' },
+  { min: 1400, name: 'Кандидат' },
+  { min: 1600, name: 'Мастер' },
+  { min: 1800, name: 'Гроссмейстер' },
+];
+export const rankOf = (r: number) => [...RANKS].reverse().find((x) => r >= x.min)!.name;
+
+/** Elo: expected score and the change after one game */
+export const eloDelta = (mine: number, theirs: number, score: number, games: number) => {
+  const k = games < 10 ? 40 : 24;
+  const expected = 1 / (1 + 10 ** ((theirs - mine) / 400));
+  return Math.round(k * (score - expected));
+};
+
+export type RateResult = { before: number; after: number; delta: number; xp: number; levelUp: boolean };
 
 export const dayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -27,6 +65,9 @@ const daysBetween = (a: string, b: string) => {
 };
 
 export type SaveResult = { points: number; isRecord: boolean; prevBest: number | undefined };
+
+const bumpStreak = (s: State, today: string) =>
+  s.lastDay === today ? s.streak : s.lastDay && daysBetween(s.lastDay, today) === 1 ? s.streak + 1 : 1;
 
 type Ctx = {
   ready: boolean;
@@ -41,6 +82,11 @@ type Ctx = {
   todayWorkout: GameId[];
   workoutDoneToday: boolean;
   save: (g: GameId, score: number) => SaveResult;
+  /** Records a rated board game / puzzle against an opponent of the given rating */
+  rate: (k: RatingKey, opponent: number, result: BoardResult, xp: number) => RateResult;
+  /** A friendly game (no rating), still counts for the streak and XP */
+  playedFriendly: (xp: number) => void;
+  petMood: 'happy' | 'ok' | 'sad' | 'sleep';
   markWorkoutDone: () => void;
   reset: () => void;
 };
@@ -56,7 +102,15 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
-        if (raw) setState({ ...EMPTY, ...JSON.parse(raw) });
+        if (raw) {
+          const saved = JSON.parse(raw);
+          setState({
+            ...EMPTY,
+            ...saved,
+            ratings: { ...EMPTY.ratings, ...saved.ratings },
+            board: { ...EMPTY.board, ...saved.board },
+          });
+        }
       })
       .catch(() => {})
       .finally(() => setReady(true));
@@ -73,10 +127,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       const isRecord = prevBest === undefined ? score > 0 : score > prevBest;
       const today = dayKey();
       setState((s) => {
-        let streak = s.streak;
-        if (s.lastDay !== today) {
-          streak = s.lastDay && daysBetween(s.lastDay, today) === 1 ? s.streak + 1 : 1;
-        }
+        const streak = bumpStreak(s, today);
         const best = { ...s.best };
         if (best[g] === undefined || score > (best[g] as number)) best[g] = score;
         const plays = [...s.plays, { g, s: score, p: points, t: Date.now() }].slice(-500);
@@ -87,6 +138,41 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     [state.best],
   );
 
+  const totalXPNow = state.plays.reduce((a, p) => a + p.p, 0) + state.bonusXP;
+
+  const rate = useCallback(
+    (k: RatingKey, opponent: number, result: BoardResult, xp: number): RateResult => {
+      const before = state.ratings[k];
+      const games = state.board[k].w + state.board[k].l + state.board[k].d;
+      const delta = eloDelta(before, opponent, result === 'win' ? 1 : result === 'draw' ? 0.5 : 0, games);
+      const after = Math.max(100, before + delta);
+      const levelUp = Math.floor((totalXPNow + xp) / XP_PER_LEVEL) > Math.floor(totalXPNow / XP_PER_LEVEL);
+      const today = dayKey();
+      setState((s) => {
+        const rec = { ...s.board[k] };
+        if (result === 'win') rec.w++;
+        else if (result === 'loss') rec.l++;
+        else rec.d++;
+        return {
+          ...s,
+          ratings: { ...s.ratings, [k]: Math.max(100, s.ratings[k] + delta) },
+          ratingHist: [...s.ratingHist, { k, r: after, t: Date.now() }].slice(-600),
+          board: { ...s.board, [k]: rec },
+          bonusXP: s.bonusXP + xp,
+          streak: bumpStreak(s, today),
+          lastDay: today,
+        };
+      });
+      return { before, after, delta, xp, levelUp };
+    },
+    [state.ratings, state.board, totalXPNow],
+  );
+
+  const playedFriendly = useCallback((xp: number) => {
+    const today = dayKey();
+    setState((s) => ({ ...s, bonusXP: s.bonusXP + xp, streak: bumpStreak(s, today), lastDay: today }));
+  }, []);
+
   const markWorkoutDone = useCallback(() => {
     const today = dayKey();
     setState((s) => (s.workoutDays.includes(today) ? s : { ...s, workoutDays: [...s.workoutDays, today].slice(-400) }));
@@ -94,11 +180,24 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
 
   const reset = useCallback(() => setState(EMPTY), []);
 
+  // 8-bit fanfare when the pet reaches a new level (not on first load or after a reset)
+  const levelNow = Math.floor(totalXPNow / XP_PER_LEVEL) + 1;
+  const prevLevel = React.useRef<number | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    if (prevLevel.current !== null && levelNow > prevLevel.current) {
+      const t = setTimeout(() => play('levelup'), 700);
+      prevLevel.current = levelNow;
+      return () => clearTimeout(t);
+    }
+    prevLevel.current = levelNow;
+  }, [levelNow, ready]);
+
   const value = useMemo<Ctx>(() => {
     const today = dayKey();
     const streak =
       state.lastDay && (state.lastDay === today || daysBetween(state.lastDay, today) === 1) ? state.streak : 0;
-    const totalXP = state.plays.reduce((a, p) => a + p.p, 0);
+    const totalXP = totalXPNow;
     const level = Math.floor(totalXP / XP_PER_LEVEL) + 1;
     const levelProgress = (totalXP % XP_PER_LEVEL) / XP_PER_LEVEL;
 
@@ -116,9 +215,16 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     const cats = [...byCat].sort(() => rnd() - 0.5).slice(0, 3);
     const todayWorkout = cats.map((list) => list[Math.floor(rnd() * list.length)].id);
 
+    const hour = new Date().getHours();
+    const petMood: Ctx['petMood'] =
+      hour < 6 ? 'sleep' : state.lastDay === today ? 'happy' : streak > 0 || !state.lastDay ? 'ok' : 'sad';
+
     return {
       ready,
       state,
+      rate,
+      playedFriendly,
+      petMood,
       streak,
       totalXP,
       level,
@@ -131,7 +237,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       markWorkoutDone,
       reset,
     };
-  }, [state, ready, save, markWorkoutDone, reset]);
+  }, [state, ready, save, markWorkoutDone, reset, rate, playedFriendly, totalXPNow]);
 
   return <ProgressCtx.Provider value={value}>{children}</ProgressCtx.Provider>;
 }

@@ -2,7 +2,7 @@
   "expo": {
     "name": "BrainUp",
     "slug": "brainup",
-    "version": "2.0.0",
+    "version": "3.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -15,7 +15,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0B0D17",
+        "backgroundColor": "#1b1f3a",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -28,8 +28,8 @@
       "output": "single",
       "name": "BrainUp",
       "shortName": "BrainUp",
-      "themeColor": "#0B0D17",
-      "backgroundColor": "#0B0D17",
+      "themeColor": "#1b1f3a",
+      "backgroundColor": "#1b1f3a",
       "lang": "ru"
     },
     "plugins": [
@@ -39,9 +39,10 @@
           "asyncRoutes": false
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      "expo-font"
     ],
     "scheme": "brainup",
-    "backgroundColor": "#0B0D17"
+    "backgroundColor": "#1b1f3a"
   }
 }

@@ -2,8 +2,14 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, ProgressBar, Screen } from '../components/ui';
 import { CATEGORIES, Category, GAMES } from '../lib/games';
 import { useNav } from '../lib/nav';
-import { dayKey, useProgress } from '../lib/progress';
-import { C } from '../lib/theme';
+import { RatingKey, dayKey, rankOf, useProgress } from '../lib/progress';
+import { C, PIXEL } from '../lib/theme';
+
+const RATED: { k: RatingKey; name: string; icon: string }[] = [
+  { k: 'chess', name: 'Шахматы', icon: '♞' },
+  { k: 'checkers', name: 'Шашки', icon: '⛀' },
+  { k: 'puzzles', name: 'Задачи', icon: '🧩' },
+];
 
 const WEEK = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
@@ -47,6 +53,36 @@ export default function Stats() {
           <Tile v={level} l="Уровень" />
           <Tile v={`🔥${streak}`} l="Серия" color={C.warn} />
         </View>
+
+        <Card style={{ gap: 14 }}>
+          <Text style={s.h}>Рейтинг</Text>
+          {RATED.map(({ k, name, icon }) => {
+            const r = state.ratings[k];
+            const b = state.board[k];
+            const hist = [1200, ...state.ratingHist.filter((h) => h.k === k).map((h) => h.r)].slice(-20);
+            const lo = Math.min(...hist) - 20;
+            const hi = Math.max(...hist) + 20;
+            return (
+              <View key={k} style={{ gap: 6 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={s.row}>{icon} {name}</Text>
+                  <Text style={{ color: C.warn, fontFamily: PIXEL, fontSize: 12 }}>{r}</Text>
+                </View>
+                <Text style={s.note}>
+                  {rankOf(r)} · побед {b.w} · поражений {b.l}{k === 'puzzles' ? '' : ` · ничьих ${b.d}`}
+                </Text>
+                {hist.length > 1 && (
+                  <View style={s.spark}>
+                    {hist.map((v, i) => (
+                      <View key={i} style={{ flex: 1, height: 4 + ((v - lo) / (hi - lo)) * 32, backgroundColor: i === hist.length - 1 ? C.warn : C.frame }} />
+                    ))}
+                  </View>
+                )}
+              </View>
+            );
+          })}
+          <Text style={s.note}>Рейтинг Эло, старт 1200: обыграл сильного соперника — получишь больше</Text>
+        </Card>
 
         <Card style={{ gap: 14 }}>
           <Text style={s.h}>Навыки</Text>
@@ -116,11 +152,12 @@ function Tile({ v, l, color = C.text }: { v: string | number; l: string; color?:
 }
 
 const s = StyleSheet.create({
+  spark: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 36 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, marginTop: 4 },
-  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
-  title: { color: C.text, fontSize: 20, fontWeight: '800' },
+  back: { width: 40, height: 40, borderRadius: 4, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  title: { color: C.text, fontSize: 14, fontFamily: PIXEL },
   tiles: { flexDirection: 'row', gap: 10 },
-  h: { color: C.text, fontSize: 18, fontWeight: '800' },
+  h: { color: C.text, fontSize: 11, fontFamily: PIXEL },
   row: { color: C.text, fontSize: 15 },
   note: { color: C.sub, fontSize: 13 },
   chart: { flexDirection: 'row', height: 140, gap: 8 },
@@ -130,7 +167,7 @@ const s = StyleSheet.create({
   bar: { width: '100%', borderRadius: 8 },
   barLbl: { color: C.sub, fontSize: 12 },
   ach: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
-  achItem: { width: '48.5%', backgroundColor: C.card, borderRadius: 18, padding: 14, gap: 4, borderWidth: 1, borderColor: C.border },
+  achItem: { width: '48.5%', backgroundColor: C.card, borderRadius: 4, padding: 14, gap: 4, borderWidth: 1, borderColor: C.border },
   achT: { color: C.text, fontSize: 15, fontWeight: '800' },
   achD: { color: C.sub, fontSize: 12 },
 });

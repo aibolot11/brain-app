@@ -115,5 +115,5 @@ const styles = StyleSheet.create({
   label: { color: C.text, fontSize: 22, fontWeight: '700', textAlign: 'center', marginTop: 24 },
   gridWrap: { flex: 1, justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, aspectRatio: 1, width: '100%', alignContent: 'space-between' },
-  cell: { aspectRatio: 1, backgroundColor: C.card, borderRadius: 16, borderWidth: 1.5, borderColor: C.border },
+  cell: { aspectRatio: 1, backgroundColor: C.card, borderRadius: 4, borderWidth: 3, borderColor: C.border },
 });

@@ -1,98 +1,101 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Card, ProgressBar, Screen } from '../components/ui';
-import { CATEGORIES, GAMES, gameById } from '../lib/games';
+import { Pet } from '../components/Pet';
+import { Card, PixelText, ProgressBar, Screen } from '../components/ui';
+import { CATEGORIES, Category, GAMES, gameById } from '../lib/games';
 import { useNav } from '../lib/nav';
-import { useProgress } from '../lib/progress';
+import { XP_PER_LEVEL, rankOf, useProgress } from '../lib/progress';
 import { C } from '../lib/theme';
-
-const greeting = () => {
-  const h = new Date().getHours();
-  if (h < 6) return 'Доброй ночи';
-  if (h < 12) return 'Доброе утро';
-  if (h < 18) return 'Добрый день';
-  return 'Добрый вечер';
-};
 
 export default function Home() {
   const router = useNav();
-  const { streak, level, levelProgress, brainScore, todayWorkout, workoutDoneToday, state, ready } = useProgress();
+  const { streak, level, levelProgress, brainScore, categoryScore, todayWorkout, workoutDoneToday, state, ready, petMood } = useProgress();
   if (!ready) return <Screen>{null}</Screen>;
 
   return (
     <Screen>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32, gap: 18 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32, gap: 16 }}>
         <View style={s.top}>
-          <View>
-            <Text style={s.hello}>{greeting()} 👋</Text>
-            <Text style={s.logo}>
-              Brain<Text style={{ color: C.accent }}>Up</Text>
+          <PixelText size={9} color={C.sub}>ДЕНЬ {Math.max(streak, 0)} 🔥</PixelText>
+          <PixelText size={9} color={C.accent}>{'♥'.repeat(Math.min(3, Math.max(1, streak)))}</PixelText>
+          <PixelText size={9} color={C.sub}>LV {level}</PixelText>
+          <Pressable onPress={() => router.push('/settings')} hitSlop={8} style={s.gear} accessibilityLabel="Настройки">
+            <PixelText size={10}>⚙</PixelText>
+          </Pressable>
+        </View>
+
+        <Pet mood={petMood} level={level} />
+        <View style={{ alignItems: 'center', gap: 8, marginTop: -4 }}>
+          <PixelText size={13}>НЕЙРОНЧИК</PixelText>
+          <View style={{ alignSelf: 'stretch', gap: 6 }}>
+            <ProgressBar value={levelProgress} color={C.warn} height={10} />
+            <Text style={s.small}>
+              Ещё {Math.round((1 - levelProgress) * XP_PER_LEVEL)} XP до уровня {level + 1}
             </Text>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable onPress={() => router.push('/stats')} style={s.streak}>
-              <Text style={{ fontSize: 18 }}>🔥</Text>
-              <Text style={s.streakNum}>{streak}</Text>
-            </Pressable>
-            <Pressable onPress={() => router.push('/settings')} style={s.gear} hitSlop={6}>
-              <Text style={{ fontSize: 18 }}>⚙️</Text>
-            </Pressable>
           </View>
         </View>
 
         <Pressable onPress={() => router.push('/stats')}>
-          <Card style={{ gap: 12 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-              <View>
-                <Text style={s.label}>Индекс мозга</Text>
-                <Text style={s.score}>{brainScore}</Text>
+          <Card style={{ gap: 9 }}>
+            {(Object.keys(CATEGORIES) as Category[]).map((c) => (
+              <View key={c} style={s.bar}>
+                <PixelText size={8} style={{ width: 92 }}>{CATEGORIES[c].name.toUpperCase()}</PixelText>
+                <View style={{ flex: 1 }}>
+                  <ProgressBar value={categoryScore[c] / 100} color={CATEGORIES[c].color} height={10} />
+                </View>
               </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={s.label}>Уровень</Text>
-                <Text style={s.level}>{level}</Text>
-              </View>
-            </View>
-            <ProgressBar value={levelProgress} />
-            <Text style={s.small}>Ещё {Math.round((1 - levelProgress) * 300)} XP до уровня {level + 1} · Статистика →</Text>
+            ))}
+            <Text style={s.small}>Индекс мозга {brainScore} · подробнее →</Text>
           </Card>
         </Pressable>
 
-        <Pressable onPress={() => router.push('/workout')} style={({ pressed }) => [s.workout, pressed && { opacity: 0.9 }]}>
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text style={s.wTag}>{workoutDoneToday ? '✅ ВЫПОЛНЕНО' : 'ТРЕНИРОВКА ДНЯ'}</Text>
-            <Text style={s.wTitle}>{workoutDoneToday ? 'Пройти ещё раз' : '3 игры · ~3 минуты'}</Text>
-            <View style={{ flexDirection: 'row', gap: 6, marginTop: 6 }}>
-              {todayWorkout.map((id) => (
-                <View key={id} style={s.wChip}>
-                  <Text style={{ fontSize: 16 }}>{gameById(id)?.emoji}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-          <View style={s.play}>
-            <Text style={{ fontSize: 26, color: C.accent, marginLeft: 4 }}>▶</Text>
-          </View>
-        </Pressable>
+        <View style={s.btns}>
+          <Pressable onPress={() => router.push('/workout')} style={({ pressed }) => [s.big, { backgroundColor: C.accent, borderBottomColor: C.accentDark }, pressed && s.pressed]}>
+            <PixelText size={11} color="#fff">▶ ИГРАТЬ</PixelText>
+            <Text style={s.bigSub}>
+              {workoutDoneToday ? 'Тренировка пройдена ✓' : 'Тренировка дня · '}
+              {!workoutDoneToday && todayWorkout.map((id) => gameById(id)?.emoji).join(' ')}
+            </Text>
+          </Pressable>
+          <Pressable onPress={() => router.push('/chess')} style={({ pressed }) => [s.big, { backgroundColor: C.good, borderBottomColor: C.goodDark }, pressed && s.pressed]}>
+            <PixelText size={11} color={C.bg}>♞ ДУЭЛЬ</PixelText>
+            <Text style={[s.bigSub, { color: C.bg }]}>Шахматы и шашки</Text>
+          </Pressable>
+        </View>
 
-        <Text style={s.section}>Все тренажёры</Text>
+        <PixelText size={12} style={{ marginTop: 4 }}>ИГРОВАЯ</PixelText>
+        <View style={s.grid}>
+          <Pressable onPress={() => router.push('/chess')} style={({ pressed }) => [s.tile, pressed && { backgroundColor: C.cardHi }]}>
+            <Text style={s.tileIcon}>♞</Text>
+            <PixelText size={10}>ШАХМАТЫ</PixelText>
+            <Text style={s.tileSub}>
+              {state.ratings.chess} · {rankOf(state.ratings.chess)}
+            </Text>
+          </Pressable>
+          <Pressable onPress={() => router.push('/checkers')} style={({ pressed }) => [s.tile, pressed && { backgroundColor: C.cardHi }]}>
+            <Text style={s.tileIcon}>⛀</Text>
+            <PixelText size={10}>ШАШКИ</PixelText>
+            <Text style={s.tileSub}>
+              {state.ratings.checkers} · {rankOf(state.ratings.checkers)}
+            </Text>
+          </Pressable>
+        </View>
+
+        <PixelText size={12} style={{ marginTop: 4 }}>ТРЕНАЖЁРЫ</PixelText>
         <View style={s.grid}>
           {GAMES.map((g) => {
             const cat = CATEGORIES[g.category];
             const best = state.best[g.id];
             return (
-              <Pressable
-                key={g.id}
-                onPress={() => router.push(`/game/${g.id}`)}
-                style={({ pressed }) => [s.game, pressed && { backgroundColor: C.cardHi }]}
-              >
-                <View style={[s.gIcon, { backgroundColor: cat.color + '22' }]}>
-                  <Text style={{ fontSize: 26 }}>{g.emoji}</Text>
+              <Pressable key={g.id} onPress={() => router.push(`/game/${g.id}`)} style={({ pressed }) => [s.tile, pressed && { backgroundColor: C.cardHi }]}>
+                <View style={[s.icon, { borderColor: cat.color }]}>
+                  <Text style={{ fontSize: 22 }}>{g.emoji}</Text>
                 </View>
                 <Text style={s.gTitle}>{g.title}</Text>
-                <Text style={s.gShort}>{g.short}</Text>
-                <Text style={[s.gCat, { color: cat.color }]}>
-                  {cat.name}
-                  {best !== undefined ? ` · 🏆 ${best}` : ''}
-                </Text>
+                <Text style={s.tileSub}>{g.short}</Text>
+                <PixelText size={7} color={cat.color} style={{ marginTop: 4 }}>
+                  {cat.name.toUpperCase()}
+                  {best !== undefined ? ` · ${best}` : ''}
+                </PixelText>
               </Pressable>
             );
           })}
@@ -104,25 +107,17 @@ export default function Home() {
 
 const s = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
-  hello: { color: C.sub, fontSize: 15 },
-  logo: { color: C.text, fontSize: 32, fontWeight: '900', letterSpacing: -0.5 },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.card, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: C.border },
-  gear: { width: 42, height: 42, borderRadius: 21, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
-  streakNum: { color: C.warn, fontSize: 18, fontWeight: '800' },
-  label: { color: C.sub, fontSize: 13, fontWeight: '600' },
-  score: { color: C.text, fontSize: 44, fontWeight: '900', letterSpacing: -1 },
-  level: { color: C.accent, fontSize: 28, fontWeight: '900' },
-  small: { color: C.sub, fontSize: 13 },
-  workout: { backgroundColor: C.accent, borderRadius: 24, padding: 20, flexDirection: 'row', alignItems: 'center' },
-  wTag: { color: 'rgba(255,255,255,0.75)', fontSize: 12, fontWeight: '800', letterSpacing: 1 },
-  wTitle: { color: '#fff', fontSize: 22, fontWeight: '800' },
-  wChip: { width: 34, height: 34, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
-  play: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  section: { color: C.text, fontSize: 20, fontWeight: '800', marginTop: 4 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
-  game: { width: '48.5%', backgroundColor: C.card, borderRadius: 20, padding: 14, gap: 4, borderWidth: 1, borderColor: C.border },
-  gIcon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  gTitle: { color: C.text, fontSize: 16, fontWeight: '800' },
-  gShort: { color: C.sub, fontSize: 13 },
-  gCat: { fontSize: 12, fontWeight: '700', marginTop: 4 },
+  gear: { width: 36, height: 36, borderWidth: 3, borderColor: C.border, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  small: { color: C.sub, fontSize: 12, textAlign: 'center' },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  btns: { flexDirection: 'row', gap: 10 },
+  big: { flex: 1, paddingVertical: 14, paddingHorizontal: 10, borderBottomWidth: 6, alignItems: 'center', gap: 6 },
+  pressed: { borderBottomWidth: 2, marginTop: 4 },
+  bigSub: { color: '#fff', fontSize: 11, textAlign: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  tile: { width: '48.5%', backgroundColor: C.card, borderWidth: 3, borderColor: C.border, padding: 12, gap: 4 },
+  tileIcon: { fontSize: 34, color: C.text, lineHeight: 40 },
+  icon: { width: 44, height: 44, borderWidth: 3, alignItems: 'center', justifyContent: 'center', marginBottom: 4, backgroundColor: C.bg },
+  gTitle: { color: C.text, fontSize: 15, fontWeight: '800' },
+  tileSub: { color: C.sub, fontSize: 12 },
 });

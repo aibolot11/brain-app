@@ -5,7 +5,7 @@ import { tapLight } from '../lib/haptics';
 import { useNav } from '../lib/nav';
 import { useProgress } from '../lib/progress';
 import { setSetting, useSettings } from '../lib/settings';
-import { C } from '../lib/theme';
+import { C, PIXEL } from '../lib/theme';
 
 export default function Settings() {
   const nav = useNav();
@@ -84,13 +84,13 @@ function Row({ emoji, label, sub, value, onChange }: { emoji: string; label: str
 
 const st = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, marginTop: 4 },
-  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
-  title: { color: C.text, fontSize: 20, fontWeight: '800' },
+  back: { width: 40, height: 40, borderWidth: 3, borderColor: C.border, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  title: { color: C.text, fontSize: 14, fontFamily: PIXEL },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
   sep: { height: 1, backgroundColor: C.border },
   label: { color: C.text, fontSize: 17, fontWeight: '700' },
   small: { color: C.sub, fontSize: 13, marginTop: 2 },
-  h: { color: C.text, fontSize: 18, fontWeight: '800' },
+  h: { color: C.text, fontSize: 11, fontFamily: PIXEL },
   sub: { color: C.sub, fontSize: 15, lineHeight: 21 },
   danger: { alignSelf: 'center', padding: 14 },
 });

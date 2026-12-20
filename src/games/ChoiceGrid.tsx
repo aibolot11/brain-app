@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
     width: '48.5%',
     height: 84,
     backgroundColor: C.card,
-    borderRadius: 18,
+    borderRadius: 4,
     borderWidth: 1.5,
     borderColor: C.border,
     alignItems: 'center',

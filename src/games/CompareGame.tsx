@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 180,
     backgroundColor: C.card,
-    borderRadius: 22,
+    borderRadius: 4,
     borderWidth: 1.5,
     borderColor: C.border,
     alignItems: 'center',
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   eq: {
     height: 64,
     backgroundColor: C.card,
-    borderRadius: 18,
+    borderRadius: 4,
     borderWidth: 1.5,
     borderColor: C.border,
     alignItems: 'center',

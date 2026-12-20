@@ -76,5 +76,5 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', width: '100%', aspectRatio: 1 },
   cell: { aspectRatio: 1, padding: 3 },
-  inner: { flex: 1, backgroundColor: C.card, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  inner: { flex: 1, backgroundColor: C.card, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
 });

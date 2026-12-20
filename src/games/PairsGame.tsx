@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cellWrap: { aspectRatio: 1, padding: 4 },
-  card: { flex: 1, borderRadius: 14, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  card: { flex: 1, borderRadius: 4, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   cardOpen: { backgroundColor: C.card, borderColor: C.border },
   face: { fontSize: 34 },
 });

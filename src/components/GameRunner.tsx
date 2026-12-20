@@ -4,7 +4,7 @@ import { GAME_COMPONENTS } from '../games';
 import { CATEGORIES, GameMeta } from '../lib/games';
 import { soundFinish, soundStart } from '../lib/haptics';
 import { SaveResult, useProgress } from '../lib/progress';
-import { C } from '../lib/theme';
+import { C, PIXEL } from '../lib/theme';
 import { Button, Card, ProgressBar, Screen } from './ui';
 
 type Phase = 'intro' | 'play' | 'result';
@@ -119,11 +119,11 @@ function Row({ label, value, color = C.text }: { label: string; value: string; c
 }
 
 const styles = StyleSheet.create({
-  step: { color: C.sub, textAlign: 'center', fontSize: 14, fontWeight: '600', letterSpacing: 1, textTransform: 'uppercase' },
+  step: { color: C.sub, textAlign: 'center', fontFamily: PIXEL, fontSize: 10 },
   emoji: { fontSize: 72, textAlign: 'center' },
-  title: { color: C.text, fontSize: 30, fontWeight: '800', textAlign: 'center' },
+  title: { color: C.text, fontSize: 20, fontFamily: PIXEL, textAlign: 'center', lineHeight: 30 },
   cat: { textAlign: 'center', fontSize: 16, fontWeight: '700', marginTop: -8 },
-  badge: { width: 110, height: 110, borderRadius: 32, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
+  badge: { width: 110, height: 110, borderRadius: 4, borderWidth: 3, borderColor: C.border, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
   rules: { color: C.text, fontSize: 17, lineHeight: 25 },
   best: { color: C.sub, textAlign: 'center', fontSize: 15 },
 });
