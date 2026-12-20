@@ -8,6 +8,7 @@ import { gameById, GameId } from '../lib/games';
 import { useNav } from '../lib/nav';
 import { useProgress } from '../lib/progress';
 import { C, PIXEL } from '../lib/theme';
+import { t, tn } from '../lib/i18n';
 
 export default function Workout() {
   const { todayWorkout, markWorkoutDone, streak } = useProgress();
@@ -28,7 +29,7 @@ export default function Workout() {
         <PopIn style={{ alignSelf: 'center' }} from={0.2} sound="win">
           <Icon name="party" size={96} />
         </PopIn>
-        <Text style={{ color: C.text, fontSize: 18, fontFamily: PIXEL, textAlign: 'center', lineHeight: 28 }}>Тренировка завершена!</Text>
+        <Text style={{ color: C.text, fontSize: 18, fontFamily: PIXEL, textAlign: 'center', lineHeight: 28 }}>{t('wk.done')}</Text>
         <Card style={{ alignItems: 'center', gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Pulse>
@@ -37,13 +38,13 @@ export default function Workout() {
             <CountUp from={Math.max(0, streak - 1)} to={streak} delay={700} duration={300} style={{ color: C.warn, fontSize: 40, fontWeight: '900' }} />
           </View>
           <Text style={{ color: C.sub, fontSize: 16 }}>
-            {streak === 1 ? 'день подряд' : 'дней подряд'} — так держать!
+            {tn('u.days', streak).replace(/^\d+ /, '')} {t('wk.keep')}
           </Text>
         </Card>
-        <Text style={{ color: C.sub, fontSize: 15, textAlign: 'center' }}>Возвращайся завтра за новой тренировкой</Text>
+        <Text style={{ color: C.sub, fontSize: 15, textAlign: 'center' }}>{t('wk.tomorrow')}</Text>
         <View style={{ gap: 10 }}>
-          <Button title="На главную" onPress={exit} />
-          <Button title="Мой прогресс" variant="ghost" onPress={() => nav.replace('/stats')} />
+          <Button title={t('c.home')} onPress={exit} />
+          <Button title={t('wk.progress')} variant="ghost" onPress={() => nav.replace('/stats')} />
         </View>
       </Screen>
     );
@@ -54,9 +55,9 @@ export default function Workout() {
     <GameRunner
       key={step}
       meta={meta}
-      stepLabel={`Тренировка · ${step + 1} из ${plan.length}`}
+      stepLabel={t('wk.step', { a: step + 1, b: plan.length })}
       onNext={() => setStep((s) => s + 1)}
-      nextLabel={step + 1 === plan.length ? 'Завершить' : 'Следующая игра →'}
+      nextLabel={step + 1 === plan.length ? t('wk.finish') : t('wk.nextGame')}
       onExit={exit}
     />
   );

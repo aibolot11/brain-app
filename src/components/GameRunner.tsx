@@ -3,11 +3,12 @@ import { Confetti, CountUp, FadeUp, PopIn } from './anim';
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { GAME_COMPONENTS } from '../games';
-import { CATEGORIES, GameMeta } from '../lib/games';
+import { CATEGORIES, fmtScore, GameMeta } from '../lib/games';
 import { soundFinish, soundStart } from '../lib/haptics';
 import { SaveResult, useProgress } from '../lib/progress';
 import { C, PIXEL } from '../lib/theme';
 import { Button, Card, ProgressBar, Screen } from './ui';
+import { t } from '../lib/i18n';
 
 type Phase = 'intro' | 'play' | 'result';
 
@@ -57,11 +58,11 @@ export function GameRunner({
         <PopIn style={{ alignSelf: 'center' }} delay={150} from={0.2}>
           <Icon name={res.isRecord ? 'trophy' : res.points >= 60 ? 'fire' : 'star'} size={84} />
         </PopIn>
-        <Text style={styles.title}>{res.isRecord ? 'Новый рекорд!' : res.points >= 60 ? 'Отлично!' : 'Хорошая тренировка'}</Text>
+        <Text style={styles.title}>{res.isRecord ? t('run.record') : res.points >= 60 ? t('run.great') : t('run.good')}</Text>
         <FadeUp delay={250}>
         <Card style={{ gap: 14 }}>
-          <Row label="Результат" value={`${score} ${meta.unit}`} />
-          <Row label="Рекорд" value={`${Math.max(score, res.prevBest ?? 0)} ${meta.unit}`} />
+          <Row label={t('run.result')} value={fmtScore(meta, score)} />
+          <Row label={t('run.best')} value={fmtScore(meta, Math.max(score, res.prevBest ?? 0))} />
           <View style={{ gap: 8 }}>
             <Row icon={cat.icon} label={cat.name} value={<CountUp prefix="+" suffix=" XP" to={res.points} delay={600} style={{ color: cat.color, fontSize: 16, fontWeight: '700' }} />} color={cat.color} />
             <ProgressBar value={res.points / 100} color={cat.color} />
@@ -70,10 +71,10 @@ export function GameRunner({
         </FadeUp>
         <View style={{ gap: 10, marginTop: 8 }}>
           {onNext ? (
-            <Button title={nextLabel ?? 'Дальше →'} onPress={onNext} color={cat.color} />
+            <Button title={nextLabel ?? t('run.next')} onPress={onNext} color={cat.color} />
           ) : (
             <Button
-              title="Ещё раз"
+              title={t('c.again')}
               color={cat.color}
               onPress={() => {
                 soundStart();
@@ -82,7 +83,7 @@ export function GameRunner({
               }}
             />
           )}
-          <Button title={onNext ? 'Закончить' : 'На главную'} variant="ghost" onPress={onExit} />
+          <Button title={onNext ? t('run.finish') : t('c.home')} variant="ghost" onPress={onExit} />
         </View>
       </Screen>
     );
@@ -103,17 +104,17 @@ export function GameRunner({
       <Card>
         <Text style={styles.rules}>{meta.rules}</Text>
       </Card>
-      {best !== undefined && <Text style={styles.best}>Твой рекорд: {best} {meta.unit}</Text>}
+      {best !== undefined && <Text style={styles.best}>{t('run.yourBest', { v: fmtScore(meta, best) })}</Text>}
       <View style={{ gap: 10, marginTop: 8 }}>
         <Button
-          title="Начать"
+          title={t('run.start')}
           color={cat.color}
           onPress={() => {
             soundStart();
             setPhase('play');
           }}
         />
-        <Button title="Назад" variant="ghost" onPress={onExit} />
+        <Button title={t('c.back')} variant="ghost" onPress={onExit} />
       </View>
     </Screen>
   );

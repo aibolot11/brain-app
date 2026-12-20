@@ -3,21 +3,13 @@ import { Animated, Easing, StyleSheet, Text, useWindowDimensions, View } from 'r
 import { C, PIXEL } from '../lib/theme';
 import { PET_PALETTE, petSprite } from './Pet';
 import { PixelSprite } from './PixelSprite';
+import { t, tl } from '../lib/i18n';
 
 const TITLE = 'BRAINUP';
 const TITLE_COLORS = ['#ff5c8a', '#ff8a3d', '#ffcf3f', '#3ddc97', '#4dc3ff', '#b48cff', '#ff5c8a'];
 const BLOCKS = 14;
 const STAR = ['.y.', 'yyy', '.y.'];
 
-const FACTS = [
-  'Мозг весит около 1,4 кг, но тратит пятую часть всей энергии тела',
-  'Новые навыки создают новые связи между нейронами — в любом возрасте',
-  'Сон помогает мозгу закрепить то, что ты выучил за день',
-  'Короткие тренировки каждый день полезнее одной длинной раз в неделю',
-  'В мозге около 86 миллиардов нейронов',
-  'Шахматы тренируют память, внимание и умение планировать',
-  'Сигнал по нервам может мчаться быстрее 100 метров в секунду',
-];
 
 /**
  * Animated start screen: twinkling stars, the pet hopping in, the title dropping
@@ -26,7 +18,10 @@ const FACTS = [
 export function Loading({ onDone, duration = 2200 }: { onDone: () => void; duration?: number }) {
   const { width, height } = useWindowDimensions();
   const rows = useMemo(() => petSprite('happy', 3), []);
-  const fact = useMemo(() => FACTS[Math.floor(Math.random() * FACTS.length)], []);
+  const fact = useMemo(() => {
+    const facts = tl('load.facts');
+    return facts[Math.floor(Math.random() * facts.length)];
+  }, []);
   const stars = useMemo(
     () =>
       Array.from({ length: 16 }, (_, i) => ({
@@ -113,17 +108,17 @@ export function Loading({ onDone, duration = 2200 }: { onDone: () => void; durat
           </Animated.View>
         ))}
       </View>
-      <Text style={st.sub}>ТРЕНИРОВКА ДЛЯ МОЗГА</Text>
+      <Text style={st.sub}>{t('load.tagline')}</Text>
 
       <View style={st.bar}>
         {Array.from({ length: BLOCKS }, (_, i) => (
           <View key={i} style={[st.block, i < filled && { backgroundColor: i < BLOCKS / 2 ? C.accent : C.warn }]} />
         ))}
       </View>
-      <Text style={st.pct}>ЗАГРУЗКА {Math.round((filled / BLOCKS) * 100)}%</Text>
+      <Text style={st.pct}>{t('load.loading', { p: Math.round((filled / BLOCKS) * 100) })}</Text>
 
       <View style={st.factBox}>
-        <Text style={st.factHead}>А ТЫ ЗНАЛ?</Text>
+        <Text style={st.factHead}>{t('load.didYouKnow')}</Text>
         <Text style={st.fact}>{fact}</Text>
       </View>
     </Animated.View>

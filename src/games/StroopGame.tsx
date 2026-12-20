@@ -7,15 +7,15 @@ import { pick, shuffle } from '../lib/random';
 import { useCountdown } from '../lib/useCountdown';
 import { C } from '../lib/theme';
 import { GameProps } from './types';
+import { t, tl } from '../lib/i18n';
 
 const TOTAL = 45;
-const COLORS = [
-  { name: 'КРАСНЫЙ', hex: '#FF4D5E' },
-  { name: 'СИНИЙ', hex: '#3D8BFF' },
-  { name: 'ЗЕЛЁНЫЙ', hex: '#2ED47A' },
-  { name: 'ЖЁЛТЫЙ', hex: '#FFD23F' },
-  { name: 'ФИОЛЕТОВЫЙ', hex: '#B36BFF' },
-];
+const COLORS = ['#FF4D5E', '#3D8BFF', '#2ED47A', '#FFD23F', '#B36BFF'].map((hex, i) => ({
+  hex,
+  get name() {
+    return tl('stroop.colors')[i];
+  },
+}));
 
 const make = (n: number) => {
   const palette = shuffle(COLORS).slice(0, n < 8 ? 4 : 5);
@@ -47,7 +47,7 @@ export default function StroopGame({ meta, onFinish, onQuit }: GameProps) {
   return (
     <View style={{ flex: 1 }}>
       <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={score} color={color} />
-      <Text style={styles.hint}>Какого ЦВЕТА слово?</Text>
+      <Text style={styles.hint}>{t('stroop.hint')}</Text>
       <View style={styles.center}>
         <Text
           style={[styles.word, { color: q.ink.hex, fontSize: q.word.length > 8 ? 34 : 46 }]}

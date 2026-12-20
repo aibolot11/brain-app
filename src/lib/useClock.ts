@@ -1,16 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { play } from './sound';
+import { t } from './i18n';
 
 export type Side = 'w' | 'b';
 /** Time control: minutes per side and seconds added after each move */
 export type TC = { min: number; inc: number };
 
+const tcOpt = (tc: TC | null) => ({
+  tc,
+  /** "Без часов", "5 мин", "3+2" */
+  get label() {
+    return !tc ? t('tc.none') : tc.inc ? `${tc.min}+${tc.inc}` : `${tc.min} ${t('tc.min')}`;
+  },
+});
+
 export const TIME_CONTROLS: { label: string; tc: TC | null }[] = [
-  { label: 'Без часов', tc: null },
-  { label: '1 мин', tc: { min: 1, inc: 0 } },
-  { label: '3+2', tc: { min: 3, inc: 2 } },
-  { label: '5 мин', tc: { min: 5, inc: 0 } },
-  { label: '10 мин', tc: { min: 10, inc: 0 } },
+  tcOpt(null),
+  tcOpt({ min: 1, inc: 0 }),
+  tcOpt({ min: 3, inc: 2 }),
+  tcOpt({ min: 5, inc: 0 }),
+  tcOpt({ min: 10, inc: 0 }),
 ];
 
 /**

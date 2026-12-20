@@ -8,6 +8,7 @@ import { useCountdown } from '../lib/useCountdown';
 import { C } from '../lib/theme';
 import { GameProps } from './types';
 import { ChoiceGrid } from './ChoiceGrid';
+import { t } from '../lib/i18n';
 
 const TOTAL = 60;
 
@@ -53,10 +54,10 @@ export default function MathGame({ meta, onFinish, onQuit }: GameProps) {
 
   return (
     <View style={{ flex: 1 }}>
-      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={correct} scoreLabel="Верно" color={color} />
+      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={correct} scoreLabel={t('seq.label')} color={color} />
       <View style={styles.center}>
         <Text style={styles.problem}>{p.text}</Text>
-        <Text style={[styles.penalty, { opacity: penalty ? 1 : 0 }]}>−3 сек</Text>
+        <Text style={[styles.penalty, { opacity: penalty ? 1 : 0 }]}>{t('c.sec', { n: 3 })}</Text>
       </View>
       <View style={{ marginBottom: 16 }}>
         <ChoiceGrid options={p.options} onPick={onPick} flash={flash} />

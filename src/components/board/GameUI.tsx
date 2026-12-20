@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { RateResult, rankOf } from '../../lib/progress';
 import { C, PIXEL } from '../../lib/theme';
 import { Button, PixelText } from '../ui';
+import { t, tx } from '../../lib/i18n';
 
 export function PlayerRow({
   name,
@@ -37,7 +38,7 @@ export function PlayerRow({
           </View>
         </Pulse>
       ) : (
-        active && <PixelText size={8} color={C.warn}>ХОДИТ</PixelText>
+        active && <PixelText size={8} color={C.warn}>{t('b.moving')}</PixelText>
       )}
     </View>
   );
@@ -50,7 +51,7 @@ export function ResultOverlay({
   rated,
   onAgain,
   onMenu,
-  againLabel = 'Ещё партия',
+  againLabel,
 }: {
   title: string;
   reason: string;
@@ -68,10 +69,10 @@ export function ResultOverlay({
           <Icon name={win === true ? 'trophy' : win === false ? 'heartEmpty' : 'scales'} size={56} outline={win !== false} />
         </PopIn>
         <Text style={[st.title, { color: win === true ? C.good : win === false ? C.bad : C.warn }]}>{title}</Text>
-        <Text style={st.reason}>{reason}</Text>
+        <Text style={st.reason}>{tx(reason)}</Text>
         {rated && (
           <View style={st.rating}>
-            <PixelText size={9} color={C.sub}>РЕЙТИНГ</PixelText>
+            <PixelText size={9} color={C.sub}>{t('c.rating')}</PixelText>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <PixelText size={16}>{rated.before} →</PixelText>
               <CountUp from={rated.before} to={rated.after} delay={500} style={st.rnum} />
@@ -83,12 +84,12 @@ export function ResultOverlay({
               </PixelText>
             </PopIn>
             <Text style={st.sub}>{rankOf(rated.after)} · +{rated.xp} XP</Text>
-            {rated.levelUp && <PixelText size={10} color={C.warn} style={{ marginTop: 6 }}>НОВЫЙ УРОВЕНЬ!</PixelText>}
+            {rated.levelUp && <PixelText size={10} color={C.warn} style={{ marginTop: 6 }}>{t('c.newLevel')}</PixelText>}
           </View>
         )}
         <View style={{ gap: 10, alignSelf: 'stretch', marginTop: 14 }}>
-          <Button title={againLabel} color={C.good} onPress={onAgain} />
-          <Button title="В меню" variant="ghost" onPress={onMenu} />
+          <Button title={againLabel ?? t('b.anotherGame')} color={C.good} onPress={onAgain} />
+          <Button title={t('c.menu')} variant="ghost" onPress={onMenu} />
         </View>
       </PopIn>
     </View>

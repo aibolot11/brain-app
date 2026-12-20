@@ -8,6 +8,7 @@ import { CATEGORIES, Category, GAMES, gameById } from '../lib/games';
 import { useNav } from '../lib/nav';
 import { XP_PER_LEVEL, rankOf, useProgress } from '../lib/progress';
 import { C } from '../lib/theme';
+import { t } from '../lib/i18n';
 
 export default function Home() {
   const router = useNav();
@@ -20,7 +21,7 @@ export default function Home() {
         <View style={s.top}>
           <View style={s.row}>
             <Icon name="fire" size={16} />
-            <PixelText size={9} color={C.sub}>ДЕНЬ {Math.max(streak, 0)}</PixelText>
+            <PixelText size={9} color={C.sub}>{t('home.day', { n: Math.max(streak, 0) })}</PixelText>
           </View>
           <View style={s.row}>
             {[0, 1, 2].map((i) => (
@@ -28,18 +29,18 @@ export default function Home() {
             ))}
           </View>
           <PixelText size={9} color={C.sub}>LV {level}</PixelText>
-          <Pressable onPress={() => router.push('/settings')} hitSlop={8} style={s.gear} accessibilityLabel="Настройки">
+          <Pressable onPress={() => router.push('/settings')} hitSlop={8} style={s.gear} accessibilityLabel={t('home.settings')}>
             <Icon name="gear" size={22} />
           </Pressable>
         </View>
 
         <Pet mood={petMood} level={level} />
         <View style={{ alignItems: 'center', gap: 8, marginTop: -4 }}>
-          <PixelText size={13}>НЕЙРОНЧИК</PixelText>
+          <PixelText size={13}>{t('pet.name').toUpperCase()}</PixelText>
           <View style={{ alignSelf: 'stretch', gap: 6 }}>
             <ProgressBar value={levelProgress} color={C.warn} height={10} />
             <Text style={s.small}>
-              Ещё {Math.round((1 - levelProgress) * XP_PER_LEVEL)} XP до уровня {level + 1}
+              {t('home.toLevel', { xp: Math.round((1 - levelProgress) * XP_PER_LEVEL), level: level + 1 })}
             </Text>
           </View>
         </View>
@@ -55,7 +56,7 @@ export default function Home() {
                 </View>
               </View>
             ))}
-            <Text style={s.small}>Индекс мозга {brainScore} · подробнее →</Text>
+            <Text style={s.small}>{t('home.brainIndex', { n: brainScore })}</Text>
           </Card>
         </Pressable>
         </FadeUp>
@@ -65,13 +66,13 @@ export default function Home() {
           <Pressable onPress={() => router.push('/workout')} style={({ pressed }) => [s.big, { backgroundColor: C.accent, borderBottomColor: C.accentDark }, pressed && s.pressed]}>
             <View style={s.row}>
               <Icon name="play" size={14} />
-              <PixelText size={11} color="#fff">ИГРАТЬ</PixelText>
+              <PixelText size={11} color="#fff">{t('home.play')}</PixelText>
             </View>
             {workoutDoneToday ? (
-              <Text style={s.bigSub}>Тренировка пройдена ✓</Text>
+              <Text style={s.bigSub}>{t('home.workoutDone')}</Text>
             ) : (
               <View style={s.row}>
-                <Text style={s.bigSub}>Тренировка дня</Text>
+                <Text style={s.bigSub}>{t('home.workout')}</Text>
                 {todayWorkout.map((id) => {
                   const g = gameById(id);
                   return g ? <Icon key={id} name={g.icon} size={16} /> : null;
@@ -82,19 +83,19 @@ export default function Home() {
           <Pressable onPress={() => router.push('/chess')} style={({ pressed }) => [s.big, { backgroundColor: C.good, borderBottomColor: C.goodDark }, pressed && s.pressed]}>
             <View style={s.row}>
               <Icon name="swords" size={16} />
-              <PixelText size={11} color={C.bg}>ДУЭЛЬ</PixelText>
+              <PixelText size={11} color={C.bg}>{t('home.duel')}</PixelText>
             </View>
-            <Text style={[s.bigSub, { color: C.bg }]}>Шахматы и шашки</Text>
+            <Text style={[s.bigSub, { color: C.bg }]}>{t('home.duelSub')}</Text>
           </Pressable>
         </View>
         </FadeUp>
 
         <FadeUp delay={240} style={{ gap: 16 }}>
-        <PixelText size={12} style={{ marginTop: 4 }}>ИГРОВАЯ</PixelText>
+        <PixelText size={12} style={{ marginTop: 4 }}>{t('home.arena')}</PixelText>
         <View style={s.grid}>
           <Pressable onPress={() => router.push('/chess')} style={({ pressed }) => [s.tile, pressed && s.tileOn]}>
             <ChessPiece piece="N" size={44} />
-            <PixelText size={10}>ШАХМАТЫ</PixelText>
+            <PixelText size={10}>{t('b.chess')}</PixelText>
             <Text style={s.tileSub}>
               {state.ratings.chess} · {rankOf(state.ratings.chess)}
             </Text>
@@ -103,7 +104,7 @@ export default function Home() {
             <View style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
               <CheckerPiece piece="W" size={44} />
             </View>
-            <PixelText size={10}>ШАШКИ</PixelText>
+            <PixelText size={10}>{t('b.checkers')}</PixelText>
             <Text style={s.tileSub}>
               {state.ratings.checkers} · {rankOf(state.ratings.checkers)}
             </Text>
@@ -112,15 +113,15 @@ export default function Home() {
           <Pressable onPress={() => router.push('/online/chess')} style={({ pressed }) => [s.online, pressed && s.tileOn]}>
             <Icon name="swords" size={34} />
             <View style={{ flex: 1, gap: 4 }}>
-              <PixelText size={11}>ОНЛАЙН</PixelText>
-              <Text style={s.tileSub}>Играй с людьми · таблица лучших</Text>
+              <PixelText size={11}>{t('home.online')}</PixelText>
+              <Text style={s.tileSub}>{t('home.onlineSub')}</Text>
             </View>
             <PixelText size={14} color={C.good}>▸</PixelText>
           </Pressable>
         </FadeUp>
 
         <FadeUp delay={320} style={{ gap: 16 }}>
-        <PixelText size={12} style={{ marginTop: 4 }}>ТРЕНАЖЁРЫ</PixelText>
+        <PixelText size={12} style={{ marginTop: 4 }}>{t('home.trainers')}</PixelText>
         <View style={s.grid}>
           {GAMES.map((g) => {
             const cat = CATEGORIES[g.category];

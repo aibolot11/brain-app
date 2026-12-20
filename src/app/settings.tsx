@@ -3,10 +3,12 @@ import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View 
 import { Card, Screen } from '../components/ui';
 import { APP_VERSION, GAMES } from '../lib/games';
 import { tapLight } from '../lib/haptics';
+import { play } from '../lib/sound';
 import { useNav } from '../lib/nav';
 import { useProgress } from '../lib/progress';
 import { setSetting, useSettings } from '../lib/settings';
 import { C, PIXEL } from '../lib/theme';
+import { LANGS, setLang, t } from '../lib/i18n';
 
 export default function Settings() {
   const nav = useNav();
@@ -15,14 +17,14 @@ export default function Settings() {
   const native = Platform.OS !== 'web';
 
   const confirmReset = () => {
-    const msg = 'Сбросить весь прогресс? Рекорды, серия и достижения удалятся. Это нельзя отменить.';
+    const msg = t('set.resetMsg');
     if (Platform.OS === 'web') {
       // eslint-disable-next-line no-alert
       if (globalThis.confirm?.(msg)) reset();
     } else {
-      Alert.alert('Сброс', msg, [
-        { text: 'Отмена', style: 'cancel' },
-        { text: 'Сбросить', style: 'destructive', onPress: reset },
+      Alert.alert(t('set.resetTitle'), msg, [
+        { text: t('c.cancel'), style: 'cancel' },
+        { text: t('set.resetOk'), style: 'destructive', onPress: reset },
       ]);
     }
   };
@@ -33,15 +35,15 @@ export default function Settings() {
         <Pressable onPress={nav.back} style={st.back} hitSlop={10}>
           <Text style={{ color: C.text, fontSize: 20 }}>‹</Text>
         </Pressable>
-        <Text style={st.title}>Настройки</Text>
+        <Text style={st.title}>{t('set.title')}</Text>
         <View style={{ width: 40 }} />
       </View>
       <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 32 }}>
         <Card style={{ gap: 4, paddingVertical: 6 }}>
           <Row
             icon="speaker"
-            label="Звуки"
-            sub="В беззвучном режиме iPhone звуков не будет"
+            label={t('set.sound')}
+            sub={t('set.soundSub')}
             value={s.sound}
             onChange={(v) => {
               setSetting('sound', v);
@@ -51,19 +53,40 @@ export default function Settings() {
           {native && (
             <>
               <View style={st.sep} />
-              <Row icon="phone" label="Вибрация" value={s.haptics} onChange={(v) => setSetting('haptics', v)} />
+              <Row icon="phone" label={t('set.haptics')} value={s.haptics} onChange={(v) => setSetting('haptics', v)} />
             </>
           )}
         </Card>
 
+        <Card style={{ gap: 10 }}>
+          <Text style={st.h}>{t('set.language')}</Text>
+          <View style={st.langs}>
+            {[{ id: null, name: t('set.auto') }, ...LANGS].map((l) => {
+              const on = s.lang === l.id || (l.id === null && !s.lang);
+              return (
+                <Pressable
+                  key={l.id ?? 'auto'}
+                  onPress={() => {
+                    play('select');
+                    setLang(l.id);
+                  }}
+                  style={[st.lang, on && st.langOn, l.id === null && { width: '100%' }]}
+                >
+                  <Text style={[st.langTxt, on && { color: C.bg }]}>{l.name}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Card>
+
         <Card style={{ gap: 6 }}>
-          <Text style={st.h}>О приложении</Text>
-          <Text style={st.sub}>BrainUp · версия {APP_VERSION}</Text>
-          <Text style={st.sub}>{GAMES.length} тренажёров: память, скорость, логика и внимание. Прогресс хранится только на этом устройстве.</Text>
+          <Text style={st.h}>{t('set.about')}</Text>
+          <Text style={st.sub}>{t('set.version', { v: APP_VERSION })}</Text>
+          <Text style={st.sub}>{t('set.aboutText', { n: GAMES.length })}</Text>
         </Card>
 
         <Pressable onPress={confirmReset} style={({ pressed }) => [st.danger, pressed && { opacity: 0.7 }]}>
-          <Text style={{ color: C.bad, fontSize: 16, fontWeight: '700' }}>Сбросить прогресс</Text>
+          <Text style={{ color: C.bad, fontSize: 16, fontWeight: '700' }}>{t('set.reset')}</Text>
         </Pressable>
       </ScrollView>
     </Screen>
@@ -94,4 +117,8 @@ const st = StyleSheet.create({
   h: { color: C.text, fontSize: 11, fontFamily: PIXEL },
   sub: { color: C.sub, fontSize: 15, lineHeight: 21 },
   danger: { alignSelf: 'center', padding: 14 },
+  langs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  lang: { width: '48%', flexGrow: 1, paddingVertical: 11, alignItems: 'center', backgroundColor: C.bg, borderWidth: 3, borderColor: C.border },
+  langOn: { backgroundColor: C.warn, borderColor: C.warn },
+  langTxt: { color: C.text, fontSize: 15, fontWeight: '600' },
 });

@@ -4,6 +4,7 @@ import { GameHeader } from '../components/ui';
 import { tapBad, tapOk } from '../lib/haptics';
 import { C } from '../lib/theme';
 import { GameProps } from './types';
+import { t } from '../lib/i18n';
 
 const TRIES = 5;
 type Phase = 'idle' | 'wait' | 'go' | 'result' | 'early';
@@ -13,15 +14,15 @@ export default function ReactionGame({ onFinish, onQuit }: GameProps) {
   const [times, setTimes] = useState<number[]>([]);
   const [last, setLast] = useState(0);
   const goAt = useRef(0);
-  const t = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => {
-    if (t.current) clearTimeout(t.current);
+    if (timer.current) clearTimeout(timer.current);
   }, []);
 
   const startWait = () => {
     setPhase('wait');
-    t.current = setTimeout(() => {
+    timer.current = setTimeout(() => {
       goAt.current = Date.now();
       setPhase('go');
     }, 1200 + Math.random() * 2800);
@@ -38,7 +39,7 @@ export default function ReactionGame({ onFinish, onQuit }: GameProps) {
       return startWait();
     }
     if (phase === 'wait') {
-      if (t.current) clearTimeout(t.current);
+      if (timer.current) clearTimeout(timer.current);
       tapBad();
       // penalty: counts as a slow try
       const next = [...times, 700];
@@ -61,18 +62,18 @@ export default function ReactionGame({ onFinish, onQuit }: GameProps) {
   const avg = times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 0;
   const done = times.length >= TRIES;
 
-  let big = 'Нажми, чтобы начать';
-  let small = `Попыток: ${TRIES}`;
-  if (phase === 'wait') (big = 'Жди зелёного…'), (small = 'Не торопись');
-  if (phase === 'go') (big = 'ЖМИ!'), (small = '');
-  if (phase === 'result') (big = `${last} мс`), (small = done ? 'Нажми, чтобы увидеть итог' : 'Нажми для следующей попытки');
-  if (phase === 'early') (big = 'Рано!'), (small = done ? 'Нажми, чтобы увидеть итог' : 'Штраф. Нажми, чтобы продолжить');
+  let big = t('react.start');
+  let small = t('react.tries', { n: TRIES });
+  if (phase === 'wait') (big = t('react.wait')), (small = t('react.calm'));
+  if (phase === 'go') (big = t('react.go')), (small = '');
+  if (phase === 'result') (big = t('c.ms', { n: last })), (small = done ? t('react.seeResult') : t('react.next'));
+  if (phase === 'early') (big = t('react.early')), (small = done ? t('react.seeResult') : t('react.penalty'));
 
   return (
     <View style={{ flex: 1 }}>
-      <GameHeader onClose={onQuit} score={avg ? `${avg} мс` : '—'} scoreLabel="Среднее" />
+      <GameHeader onClose={onQuit} score={avg ? t('c.ms', { n: avg }) : '—'} scoreLabel={t('react.avg')} />
       <Text style={styles.count}>
-        Попытка {Math.min(times.length + (phase === 'wait' || phase === 'go' ? 1 : 0), TRIES) || 1} из {TRIES}
+        {t('react.attempt', { a: Math.min(times.length + (phase === 'wait' || phase === 'go' ? 1 : 0), TRIES) || 1, b: TRIES })}
       </Text>
       {Platform.OS === 'web' ? (
         // On web, react to the very first pointer contact (Pressable delays onPressIn on quick clicks)

@@ -3,6 +3,7 @@ import { Animated, Easing, Pressable, StyleSheet, Text, TextStyle, View, ViewSty
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { play } from '../lib/sound';
 import { C, PIXEL, R } from '../lib/theme';
+import { t } from '../lib/i18n';
 
 /** darker shade of a #rrggbb color, for pixel-button bottoms */
 export const shade = (hex: string, k = 0.6) => {
@@ -87,7 +88,7 @@ export function GameHeader({
   timeLeft,
   total,
   score,
-  scoreLabel = 'Очки',
+  scoreLabel,
   color = C.accent,
 }: {
   onClose: () => void;
@@ -107,7 +108,7 @@ export function GameHeader({
           <Text style={[styles.timer, timeLeft <= 5 && { color: C.bad }]}>{Math.ceil(timeLeft)}</Text>
         )}
         <View style={{ alignItems: 'flex-end' }}>
-          <Text style={{ color: C.sub, fontSize: 12 }}>{scoreLabel}</Text>
+          <Text style={{ color: C.sub, fontSize: 12 }}>{scoreLabel ?? t('c.score')}</Text>
           <Text style={{ color: C.text, fontSize: 16, fontFamily: PIXEL, marginTop: 4 }}>{score}</Text>
         </View>
       </View>
@@ -134,7 +135,7 @@ export const styles = StyleSheet.create({
 export function TopBar({ title, onBack, right }: { title: string; onBack: () => void; right?: React.ReactNode }) {
   return (
     <View style={[styles.headerRow, { marginBottom: 12, marginTop: 4 }]}>
-      <Pressable onPress={onBack} hitSlop={10} style={styles.close} accessibilityLabel="Назад">
+      <Pressable onPress={onBack} hitSlop={10} style={styles.close} accessibilityLabel={t('c.back')}>
         <Text style={{ color: C.text, fontFamily: PIXEL, fontSize: 12 }}>{'<'}</Text>
       </Pressable>
       <Text style={styles.h2}>{title}</Text>

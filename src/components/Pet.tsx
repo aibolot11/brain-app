@@ -3,6 +3,7 @@ import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-nativ
 import { play } from '../lib/sound';
 import { C, PIXEL } from '../lib/theme';
 import { PixelSprite } from './PixelSprite';
+import { Key, t, tl } from '../lib/i18n';
 
 export type Mood = 'happy' | 'ok' | 'sad' | 'sleep';
 
@@ -65,12 +66,7 @@ export function petSprite(mood: Mood, level: number): string[] {
   return [...top, ...body];
 }
 
-const LINES: Record<Mood, string[]> = {
-  happy: ['ВОТ ЭТО МОЗГ!', 'ЕЩЁ ПАРТИЮ?', 'Я РАСТУ!', 'ТЫ МОЛОДЕЦ!', 'ЛЮБЛЮ ЗАДАЧКИ'],
-  ok: ['ПОТРЕНИРУЕМСЯ?', 'ЕЩЁ БЫ ПАРУ ПРИМЕРОВ…', 'ДАВАЙ В ШАХМАТЫ?', 'Я ГОЛОДЕН ДО ЗНАНИЙ'],
-  sad: ['ТЫ МЕНЯ ЗАБЫЛ…', 'МНЕ СКУЧНО…', 'ХОТЬ ОДНУ ИГРУ?'],
-  sleep: ['Z-z-z…', 'СПЛЮ… ЗАВТРА ИГРАЕМ', 'Z-z… ШАХ… z-z'],
-};
+const LINES = new Proxy({} as Record<Mood, string[]>, { get: (_, mood) => tl(`pet.${String(mood)}` as Key) });
 
 export function Pet({ mood, level, size = 132 }: { mood: Mood; level: number; size?: number }) {
   const rows = useMemo(() => petSprite(mood, level), [mood, level]);
@@ -103,7 +99,7 @@ export function Pet({ mood, level, size = 132 }: { mood: Mood; level: number; si
   };
 
   return (
-    <Pressable onPress={poke} style={st.box} accessibilityLabel="Нейрончик">
+    <Pressable onPress={poke} style={st.box} accessibilityLabel={t('pet.name')}>
       <View style={st.bubble}>
         <Text style={st.bubbleTxt}>{line}</Text>
       </View>

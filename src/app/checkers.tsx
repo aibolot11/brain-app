@@ -12,6 +12,7 @@ import { RateResult, rankOf, useProgress } from '../lib/progress';
 import { TC, TIME_CONTROLS, useClock } from '../lib/useClock';
 import { play } from '../lib/sound';
 import { C, PIXEL } from '../lib/theme';
+import { t } from '../lib/i18n';
 
 type Mode = { kind: 'menu' } | { kind: 'bot'; level: 1 | 2 | 3; you: Side; tc: TC | null } | { kind: 'friend'; tc: TC | null };
 
@@ -23,7 +24,6 @@ export default function CheckersScreen() {
   return <Game key={JSON.stringify(mode) + round} mode={mode} onMenu={() => setMode({ kind: 'menu' })} onAgain={() => setRound((r) => r + 1)} />;
 }
 
-const RULES = 'Русские шашки: бить обязательно, бить можно назад, дамка ходит на любое расстояние. Шашка, дошедшая до края во время взятия, сразу бьёт дальше как дамка.';
 
 function Menu({ onBack, onPick }: { onBack: () => void; onPick: (m: Mode) => void }) {
   const nav = useNav();
@@ -32,14 +32,14 @@ function Menu({ onBack, onPick }: { onBack: () => void; onPick: (m: Mode) => voi
   const r = state.ratings.checkers;
   return (
     <ModeMenu
-      title="ШАШКИ"
+      title={t('b.checkers')}
       rating={r}
       rank={rankOf(r)}
       rec={state.board.checkers}
       defaultTc={0}
       piece={(side, kind, size) => <CheckerPiece piece={kind === 'n' ? side.toUpperCase() : side} size={size} />}
-      fourth={{ label: 'ПРАВИЛА', color: C.accent, icon: <PixelText size={26} color={C.accent}>?</PixelText>, onPress: () => setRules((v) => !v) }}
-      note={rules ? RULES : undefined}
+      fourth={{ label: t('b.rules'), color: C.accent, icon: <PixelText size={26} color={C.accent}>?</PixelText>, onPress: () => setRules((v) => !v) }}
+      note={rules ? t('b.checkersRules') : undefined}
       onBack={onBack}
       onBot={(level, you, tc) => onPick({ kind: 'bot', level, you, tc })}
       onFriend={(tc) => onPick({ kind: 'friend', tc })}
@@ -163,26 +163,26 @@ function Game({ mode, onMenu, onAgain }: { mode: Extract<Mode, { kind: 'bot' } |
   const label = (c: Side) =>
     bot
       ? c === bot.you
-        ? { name: 'ТЫ', sub: `${state.ratings.checkers} · шашек: ${count(c)}` }
-        : { name: `БОТ · ${botInfo!.name.toUpperCase()}`, sub: thinking ? 'думает…' : `рейтинг ${botInfo!.rating} · шашек: ${count(c)}` }
-      : { name: c === 'w' ? 'ИГРОК 1' : 'ИГРОК 2', sub: `${c === 'w' ? 'белые' : 'чёрные'} · шашек: ${count(c)}` };
+        ? { name: t('c.youUp'), sub: `${state.ratings.checkers} · ${t('b.pieces', { n: count(c) })}` }
+        : { name: t('b.bot', { name: botInfo!.name.toUpperCase() }), sub: thinking ? t('b.thinking') : `${t('b.botRating', { r: botInfo!.rating })} · ${t('b.pieces', { n: count(c) })}` }
+      : { name: c === 'w' ? t('b.player1') : t('b.player2'), sub: `${c === 'w' ? t('b.white') : t('b.black')} · ${t('b.pieces', { n: count(c) })}` };
 
   let title = '';
   let win: boolean | null = null;
   if (st8.over) {
-    if (st8.result === 'draw') title = 'НИЧЬЯ';
+    if (st8.result === 'draw') title = t('b.draw');
     else if (bot) {
       win = st8.result === bot.you;
-      title = win ? 'ПОБЕДА!' : 'ПОРАЖЕНИЕ';
+      title = win ? t('b.win') : t('b.loss');
     } else {
       win = true;
-      title = st8.result === 'w' ? 'БЕЛЫЕ ПОБЕДИЛИ' : 'ЧЁРНЫЕ ПОБЕДИЛИ';
+      title = st8.result === 'w' ? t('b.whiteWon') : t('b.blackWon');
     }
   }
 
   return (
     <Screen>
-      <TopBar title={bot ? 'ПАРТИЯ' : 'ВДВОЁМ'} onBack={onMenu} />
+      <TopBar title={bot ? t('b.game') : t('b.together')} onBack={onMenu} />
       <View style={{ gap: 10 }}>
         <PlayerRow {...label(top)} color={top === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === top} clock={clock?.[top]} />
         <Board
@@ -195,10 +195,10 @@ function Game({ mode, onMenu, onAgain }: { mode: Extract<Mode, { kind: 'bot' } |
           renderPiece={(i, cell) => (pos.b[i] ? <CheckerPiece piece={pos.b[i]} size={cell * 0.86} /> : null)}
         />
         <PlayerRow {...label(bottom)} color={bottom === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === bottom} clock={clock?.[bottom]} />
-        {mustCapture && <PixelText size={10} color={C.warn} style={{ textAlign: 'center' }}>НУЖНО БИТЬ!</PixelText>}
+        {mustCapture && <PixelText size={10} color={C.warn} style={{ textAlign: 'center' }}>{t('b.mustCapture')}</PixelText>}
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {!bot && <Button title="Отменить" variant="ghost" onPress={undo} style={{ flex: 1 }} />}
-          <Button title="Сдаться" variant="ghost" onPress={resign} style={{ flex: 1 }} />
+          {!bot && <Button title={t('b.undo')} variant="ghost" onPress={undo} style={{ flex: 1 }} />}
+          <Button title={t('b.resign')} variant="ghost" onPress={resign} style={{ flex: 1 }} />
         </View>
       </View>
       {st8.over && (

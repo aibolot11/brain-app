@@ -4,6 +4,7 @@ import { Button, Screen } from '../../components/ui';
 import { gameById } from '../../lib/games';
 import { useNav } from '../../lib/nav';
 import { C } from '../../lib/theme';
+import { t } from '../../lib/i18n';
 
 export default function GameScreen() {
   const nav = useNav();
@@ -14,8 +15,8 @@ export default function GameScreen() {
   if (!meta) {
     return (
       <Screen style={{ justifyContent: 'center', gap: 16 }}>
-        <Text style={{ color: C.text, fontSize: 20, textAlign: 'center' }}>Игра не найдена</Text>
-        <Button title="На главную" onPress={() => nav.replace('/')} />
+        <Text style={{ color: C.text, fontSize: 20, textAlign: 'center' }}>{t('g.notFound')}</Text>
+        <Button title={t('c.home')} onPress={() => nav.replace('/')} />
       </Screen>
     );
   }

@@ -8,6 +8,7 @@ import { shuffle } from '../lib/random';
 import { useCountdown } from '../lib/useCountdown';
 import { C } from '../lib/theme';
 import { GameProps } from './types';
+import { t } from '../lib/i18n';
 
 const TOTAL = 75;
 
@@ -76,8 +77,8 @@ export default function PairsGame({ meta, onFinish, onQuit }: GameProps) {
 
   return (
     <View style={{ flex: 1 }}>
-      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={found} scoreLabel="Пар" color={color} />
-      <Text style={styles.hint}>{preview ? 'Запоминай, где что лежит…' : 'Открывай по две и находи пары'}</Text>
+      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={found} scoreLabel={t('pairs.label')} color={color} />
+      <Text style={styles.hint}>{preview ? t('pairs.preview') : t('pairs.hint')}</Text>
       <View style={styles.center}>
         <View style={styles.grid}>
           {board.cards.map((face, i) => {

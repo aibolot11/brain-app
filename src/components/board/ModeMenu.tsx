@@ -6,6 +6,7 @@ import { C, PIXEL } from '../../lib/theme';
 import { TC, TIME_CONTROLS } from '../../lib/useClock';
 import { FadeUp } from '../anim';
 import { Button, PixelText, Screen, TopBar } from '../ui';
+import { t } from '../../lib/i18n';
 
 type Side = 'w' | 'b';
 type Tile = { key: string; label: string; icon: React.ReactNode; color: string; onPress?: () => void; live?: boolean };
@@ -53,10 +54,10 @@ export function ModeMenu({
   };
 
   const tiles: Tile[] = [
-    { key: 'bot', label: 'КОМПЬЮТЕР', color: C.warn, icon: piece('w', 'k', 38) },
+    { key: 'bot', label: t('b.computer'), color: C.warn, icon: piece('w', 'k', 38) },
     {
       key: 'friend',
-      label: 'ВДВОЁМ',
+      label: t('b.together'),
       color: '#6bc5ff',
       icon: (
         <View style={{ flexDirection: 'row' }}>
@@ -65,7 +66,7 @@ export function ModeMenu({
         </View>
       ),
     },
-    { key: 'online', label: 'ОНЛАЙН', color: C.good, icon: piece('w', 'n', 38), onPress: onOnline, live: true },
+    { key: 'online', label: t('b.online'), color: C.good, icon: piece('w', 'n', 38), onPress: onOnline, live: true },
     { key: 'fourth', label: fourth.label, color: fourth.color, icon: fourth.icon, onPress: fourth.onPress },
   ];
 
@@ -76,26 +77,26 @@ export function ModeMenu({
         <FadeUp>
           <View style={s.rate}>
             <View>
-              <PixelText size={7} color={C.sub}>РЕЙТИНГ</PixelText>
+              <PixelText size={7} color={C.sub}>{t('c.rating')}</PixelText>
               <PixelText size={20} color={C.warn} style={{ marginTop: 6 }}>{rating}</PixelText>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
               <PixelText size={8}>{rank.toUpperCase()}</PixelText>
               <Text style={s.rec}>
-                {rec.w} поб · {rec.l} пор · {rec.d} нич
+                {t('b.record', rec)}
               </Text>
             </View>
           </View>
         </FadeUp>
 
         <FadeUp delay={60}>
-          <PixelText size={8} color={C.sub} style={s.h}>ВРЕМЯ</PixelText>
+          <PixelText size={8} color={C.sub} style={s.h}>{t('c.time')}</PixelText>
           <View style={s.chips}>
-            {TIME_CONTROLS.map((t, i) => {
+            {TIME_CONTROLS.map((o, i) => {
               const on = tci === i;
-              const [main, unit] = t.tc ? t.label.split(' ') : ['∞'];
+              const [main, unit] = o.tc ? o.label.split(' ') : ['∞'];
               return (
-                <Pressable key={t.label} onPress={select(() => setTci(i))} style={[s.chip, on && s.chipOn]}>
+                <Pressable key={i} onPress={select(() => setTci(i))} style={[s.chip, on && s.chipOn]}>
                   <Text style={[s.chipTxt, on && { color: C.bg }]}>{main}</Text>
                   {unit ? <Text style={[s.chipUnit, on && { color: C.bg }]}>{unit}</Text> : null}
                 </Pressable>
@@ -105,17 +106,17 @@ export function ModeMenu({
         </FadeUp>
 
         <FadeUp delay={120} style={s.grid}>
-          {tiles.map((t) => {
-            const on = t.key === mode;
+          {tiles.map((tile) => {
+            const on = tile.key === mode;
             return (
               <Pressable
-                key={t.key}
-                onPress={t.onPress ? () => (play('tap'), t.onPress!()) : select(() => setMode(t.key as 'bot' | 'friend'))}
-                style={({ pressed }) => [s.tile, { borderBottomColor: t.color }, on && { borderColor: t.color, backgroundColor: C.cardHi }, pressed && { transform: [{ scale: 0.96 }] }]}
+                key={tile.key}
+                onPress={tile.onPress ? () => (play('tap'), tile.onPress!()) : select(() => setMode(tile.key as 'bot' | 'friend'))}
+                style={({ pressed }) => [s.tile, { borderBottomColor: tile.color }, on && { borderColor: tile.color, backgroundColor: C.cardHi }, pressed && { transform: [{ scale: 0.96 }] }]}
               >
-                {t.icon}
-                <PixelText size={8}>{t.label}</PixelText>
-                {t.live && <View style={s.live} />}
+                {tile.icon}
+                <PixelText size={8}>{tile.label}</PixelText>
+                {tile.live && <View style={s.live} />}
               </Pressable>
             );
           })}
@@ -124,7 +125,7 @@ export function ModeMenu({
         <FadeUp delay={180}>
           {mode === 'bot' ? (
             <>
-              <PixelText size={8} color={C.sub} style={s.h}>СЛОЖНОСТЬ И ЦВЕТ</PixelText>
+              <PixelText size={8} color={C.sub} style={s.h}>{t('b.levelColor')}</PixelText>
               <View style={s.chips}>
                 {BOTS.map((b) => (
                   <Pressable key={b.level} onPress={select(() => setLevel(b.level))} style={[s.chip, s.chipTall, level === b.level && s.chipOn]}>
@@ -140,11 +141,11 @@ export function ModeMenu({
               </View>
             </>
           ) : (
-            <Text style={s.hint}>Ходите по очереди на одном телефоне. Рейтинг не меняется.</Text>
+            <Text style={s.hint}>{t('b.togetherHint')}</Text>
           )}
           {note ? <Text style={s.hint}>{note}</Text> : null}
           <Button
-            title="Играть"
+            title={t('c.play')}
             color={C.good}
             style={{ marginTop: 16 }}
             onPress={() => (mode === 'bot' ? onBot(level, you, tc) : onFriend(tc))}

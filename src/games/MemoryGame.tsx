@@ -8,6 +8,7 @@ import { play } from '../lib/sound';
 import { rand } from '../lib/random';
 import { C } from '../lib/theme';
 import { GameProps } from './types';
+import { t } from '../lib/i18n';
 
 type Phase = 'show' | 'input' | 'ok' | 'fail';
 
@@ -79,13 +80,13 @@ export default function MemoryGame({ meta, onFinish, onQuit }: GameProps) {
   };
 
   const label =
-    phase === 'show' ? 'Запоминай…' : phase === 'input' ? `Повтори: ${pos}/${seq.length}` : phase === 'ok' ? 'Отлично!' : 'Мимо!';
+    phase === 'show' ? t('mem.show') : phase === 'input' ? t('mem.input', { a: pos, b: seq.length }) : phase === 'ok' ? t('mem.ok') : t('mem.miss');
 
   return (
     <View style={{ flex: 1 }}>
       <GameHeader onClose={onQuit} score={score} color={color} />
       <View style={styles.info}>
-        <Text style={styles.round}>Раунд {round}</Text>
+        <Text style={styles.round}>{t('mem.round', { n: round })}</Text>
         <View style={{ flexDirection: 'row', gap: 6 }}>
           {[0, 1].map((i) => (
             <Icon key={i} name={i < lives ? 'heart' : 'heartEmpty'} size={20} outline={i < lives} />

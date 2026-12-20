@@ -15,6 +15,7 @@ import Online from '../app/online/[kind]';
 import { Loading } from '../components/Loading';
 import { play } from '../lib/sound';
 import { MemoryNavContext, Nav } from '../lib/nav';
+import { useLang } from '../lib/i18n';
 import { ProgressProvider } from '../lib/progress';
 import { C } from '../lib/theme';
 
@@ -33,6 +34,7 @@ const route = (path: string) => {
 
 export default function MemoryApp() {
   const [booting, setBooting] = useState(true);
+  const lang = useLang();
   const dir = useRef(1);
   const [stack, setStack] = useState<{ path: string; key: number }[]>([{ path: '/', key: 0 }]);
   const top = stack[stack.length - 1];
@@ -63,7 +65,7 @@ export default function MemoryApp() {
         <View style={{ flex: 1, backgroundColor: C.bg }}>
           <MemoryNavContext.Provider value={nav}>
             <Slide key={top.key} dir={dir.current}>
-              <Screen />
+              <Screen key={lang} />
             </Slide>
           </MemoryNavContext.Provider>
           {booting && <Loading onDone={() => setBooting(false)} />}

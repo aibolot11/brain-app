@@ -7,14 +7,14 @@ import { CATEGORIES, Category, GAMES } from '../lib/games';
 import { useNav } from '../lib/nav';
 import { RatingKey, dayKey, rankOf, useProgress } from '../lib/progress';
 import { C, PIXEL } from '../lib/theme';
+import { Key, t, tl } from '../lib/i18n';
 
-const RATED: { k: RatingKey; name: string; icon: React.ReactNode }[] = [
-  { k: 'chess', name: 'Шахматы', icon: <ChessPiece piece="N" size={24} /> },
-  { k: 'checkers', name: 'Шашки', icon: <CheckerPiece piece="w" size={24} /> },
-  { k: 'puzzles', name: 'Задачи', icon: <Icon name="target" size={20} /> },
+const RATED: { k: RatingKey; nameKey: Key; icon: React.ReactNode }[] = [
+  { k: 'chess', nameKey: 'st.chess', icon: <ChessPiece piece="N" size={24} /> },
+  { k: 'checkers', nameKey: 'st.checkers', icon: <CheckerPiece piece="w" size={24} /> },
+  { k: 'puzzles', nameKey: 'st.puzzles', icon: <Icon name="target" size={20} /> },
 ];
 
-const WEEK = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 
 export default function Stats() {
   const p = useProgress();
@@ -26,19 +26,19 @@ export default function Stats() {
     d.setDate(d.getDate() - (6 - i));
     const key = dayKey(d);
     const xp = state.plays.filter((pl) => dayKey(new Date(pl.t)) === key).reduce((a, pl) => a + pl.p, 0);
-    return { label: WEEK[d.getDay()], xp, today: i === 6 };
+    return { label: tl('st.week')[d.getDay()], xp, today: i === 6 };
   });
   const maxXP = Math.max(100, ...days.map((d) => d.xp));
 
   const achievements = [
-    { e: 'flag' as IconName, t: 'Первый шаг', d: 'Сыграй первую игру', ok: state.plays.length >= 1 },
-    { e: 'target' as IconName, t: 'Разминка', d: 'Пройди тренировку дня', ok: state.workoutDays.length >= 1 },
-    { e: 'fire' as IconName, t: 'В ритме', d: '3 дня подряд', ok: state.streak >= 3 },
-    { e: 'gem' as IconName, t: 'Неделя силы', d: '7 дней подряд', ok: state.streak >= 7 },
-    { e: 'compass' as IconName, t: 'Исследователь', d: `Попробуй все ${GAMES.length} игр`, ok: GAMES.every((g) => state.best[g.id] !== undefined) },
-    { e: 'medal' as IconName, t: 'Мастер', d: '90+ XP за одну игру', ok: state.plays.some((pl) => pl.p >= 90) },
-    { e: 'chart' as IconName, t: 'Уровень 5', d: 'Набери 1200 XP', ok: level >= 5 },
-    { e: 'brain' as IconName, t: 'Гений', d: 'Индекс мозга 800+', ok: brainScore >= 800 },
+    { e: 'flag' as IconName, t: t('ach.first'), d: t('ach.firstD'), ok: state.plays.length >= 1 },
+    { e: 'target' as IconName, t: t('ach.warm'), d: t('ach.warmD'), ok: state.workoutDays.length >= 1 },
+    { e: 'fire' as IconName, t: t('ach.rhythm'), d: t('ach.rhythmD'), ok: state.streak >= 3 },
+    { e: 'gem' as IconName, t: t('ach.week'), d: t('ach.weekD'), ok: state.streak >= 7 },
+    { e: 'compass' as IconName, t: t('ach.explorer'), d: t('ach.explorerD', { n: GAMES.length }), ok: GAMES.every((g) => state.best[g.id] !== undefined) },
+    { e: 'medal' as IconName, t: t('ach.master'), d: t('ach.masterD'), ok: state.plays.some((pl) => pl.p >= 90) },
+    { e: 'chart' as IconName, t: t('ach.lvl5'), d: t('ach.lvl5D'), ok: level >= 5 },
+    { e: 'brain' as IconName, t: t('ach.genius'), d: t('ach.geniusD'), ok: brainScore >= 800 },
   ];
 
   return (
@@ -47,19 +47,20 @@ export default function Stats() {
         <Pressable onPress={nav.back} style={s.back} hitSlop={10}>
           <Text style={{ color: C.text, fontSize: 20 }}>‹</Text>
         </Pressable>
-        <Text style={s.title}>Прогресс</Text>
+        <Text style={s.title}>{t('st.title')}</Text>
         <View style={{ width: 40 }} />
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingBottom: 32 }}>
         <View style={s.tiles}>
-          <Tile v={brainScore} l="Индекс" color={C.accent} />
-          <Tile v={level} l="Уровень" />
-          <Tile v={streak} l="Серия" color={C.warn} icon="fire" />
+          <Tile v={brainScore} l={t('st.index')} color={C.accent} />
+          <Tile v={level} l={t('st.level')} />
+          <Tile v={streak} l={t('st.streak')} color={C.warn} icon="fire" />
         </View>
 
         <Card style={{ gap: 14 }}>
-          <Text style={s.h}>Рейтинг</Text>
-          {RATED.map(({ k, name, icon }) => {
+          <Text style={s.h}>{t('st.rating')}</Text>
+          {RATED.map(({ k, nameKey, icon }) => {
+            const name = t(nameKey);
             const r = state.ratings[k];
             const b = state.board[k];
             const hist = [1200, ...state.ratingHist.filter((h) => h.k === k).map((h) => h.r)].slice(-20);
@@ -75,7 +76,7 @@ export default function Stats() {
                   <Text style={{ color: C.warn, fontFamily: PIXEL, fontSize: 12 }}>{r}</Text>
                 </View>
                 <Text style={s.note}>
-                  {rankOf(r)} · побед {b.w} · поражений {b.l}{k === 'puzzles' ? '' : ` · ничьих ${b.d}`}
+                  {t('st.record', { rank: rankOf(r), w: b.w, l: b.l })}{k === 'puzzles' ? '' : t('st.draws', { d: b.d })}
                 </Text>
                 {hist.length > 1 && (
                   <View style={s.spark}>
@@ -87,11 +88,11 @@ export default function Stats() {
               </View>
             );
           })}
-          <Text style={s.note}>Рейтинг Эло, старт 1200: обыграл сильного соперника — получишь больше</Text>
+          <Text style={s.note}>{t('st.eloNote')}</Text>
         </Card>
 
         <Card style={{ gap: 14 }}>
-          <Text style={s.h}>Навыки</Text>
+          <Text style={s.h}>{t('st.skills')}</Text>
           {(Object.keys(CATEGORIES) as Category[]).map((c) => (
             <View key={c} style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -104,13 +105,13 @@ export default function Stats() {
               <ProgressBar value={categoryScore[c] / 100} color={CATEGORIES[c].color} />
             </View>
           ))}
-          <Text style={s.note}>Среднее по последним 5 играм каждого навыка</Text>
+          <Text style={s.note}>{t('st.skillsNote')}</Text>
         </Card>
 
         <Card style={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={s.h}>Неделя</Text>
-            <Text style={s.note}>Всего {totalXP} XP</Text>
+            <Text style={s.h}>{t('st.weekTitle')}</Text>
+            <Text style={s.note}>{t('st.total', { n: totalXP })}</Text>
           </View>
           <View style={s.chart}>
             {days.map((d, i) => (
@@ -126,7 +127,7 @@ export default function Stats() {
         </Card>
 
         <Card style={{ gap: 10 }}>
-          <Text style={s.h}>Рекорды</Text>
+          <Text style={s.h}>{t('st.records')}</Text>
           {GAMES.map((g) => (
             <View key={g.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <View style={s.iconRow}>
@@ -138,7 +139,7 @@ export default function Stats() {
           ))}
         </Card>
 
-        <Text style={[s.h, { marginTop: 4 }]}>Достижения</Text>
+        <Text style={[s.h, { marginTop: 4 }]}>{t('st.achievements')}</Text>
         <View style={s.ach}>
           {achievements.map((a) => (
             <View key={a.t} style={[s.achItem, !a.ok && { opacity: 0.35 }]}>

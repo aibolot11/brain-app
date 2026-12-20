@@ -7,6 +7,7 @@ import { pick, rand } from '../lib/random';
 import { useCountdown } from '../lib/useCountdown';
 import { C } from '../lib/theme';
 import { GameProps } from './types';
+import { t } from '../lib/i18n';
 
 const TOTAL = 45;
 type Side = 'L' | 'R' | '=';
@@ -62,7 +63,7 @@ export default function CompareGame({ meta, onFinish, onQuit }: GameProps) {
   return (
     <View style={{ flex: 1 }}>
       <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={score} color={color} />
-      <Text style={styles.hint}>Нажми на то, что БОЛЬШЕ</Text>
+      <Text style={styles.hint}>{t('cmp.hint')}</Text>
       <View style={styles.center}>
         <View style={styles.row}>
           {(['L', 'R'] as const).map((s) => (
@@ -76,7 +77,7 @@ export default function CompareGame({ meta, onFinish, onQuit }: GameProps) {
         </View>
       </View>
       <Pressable onPress={() => choose('=')} style={({ pressed }) => [styles.eq, pressed && { backgroundColor: C.cardHi }, bg('=')]}>
-        <Text style={[styles.eqTxt, { color: flash?.side === '=' ? '#fff' : color }]}>Поровну  =</Text>
+        <Text style={[styles.eqTxt, { color: flash?.side === '=' ? '#fff' : color }]}>{t('cmp.equal')}</Text>
       </Pressable>
     </View>
   );

@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { C, PIXEL } from '../lib/theme';
 import { Confetti } from './anim';
 import { Icon } from './Icon';
+import { t } from '../lib/i18n';
 
 /** Banner that drops in from the top with confetti when the player reaches a new level */
 export function LevelToast({ level, onDone }: { level: number; onDone: () => void }) {
@@ -21,8 +22,8 @@ export function LevelToast({ level, onDone }: { level: number; onDone: () => voi
       <Animated.View style={[st.box, { transform: [{ translateY: ty }] }]}>
         <Icon name="crown" size={40} />
         <View style={{ flex: 1 }}>
-          <Text style={st.big}>НОВЫЙ УРОВЕНЬ!</Text>
-          <Text style={st.sub}>Нейрончик вырос до уровня {level}</Text>
+          <Text style={st.big}>{t('c.newLevel')}</Text>
+          <Text style={st.sub}>{t('pet.grew', { pet: t('pet.name'), level })}</Text>
         </View>
         <Text style={st.lv}>{level}</Text>
       </Animated.View>

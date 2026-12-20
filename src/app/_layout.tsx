@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Loading } from '../components/Loading';
 import { useAppFonts } from '../lib/fonts';
+import { useLang } from '../lib/i18n';
 import { ProgressProvider } from '../lib/progress';
 import { C } from '../lib/theme';
 
@@ -15,6 +16,8 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 export default function RootLayout() {
   const fontsReady = useAppFonts();
   const [booting, setBooting] = useState(true);
+  // A new language redraws every screen (the stack starts again from home)
+  const lang = useLang();
   useEffect(() => {
     if (fontsReady) SplashScreen.hideAsync().catch(() => {});
   }, [fontsReady]);
@@ -24,7 +27,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ProgressProvider>
         <StatusBar style="light" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'slide_from_right' }}>
+        <Stack key={lang} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'slide_from_right' }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="game/[id]" options={{ gestureEnabled: false }} />
           <Stack.Screen name="workout" options={{ gestureEnabled: false }} />

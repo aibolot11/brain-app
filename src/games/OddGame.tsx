@@ -9,6 +9,7 @@ import { pick, rand } from '../lib/random';
 import { useCountdown } from '../lib/useCountdown';
 import { C } from '../lib/theme';
 import { GameProps } from './types';
+import { t } from '../lib/i18n';
 
 const TOTAL = 60;
 // Picture pairs: different but similar icons, or the same icon mirrored ("<" suffix)
@@ -58,8 +59,8 @@ export default function OddGame({ meta, onFinish, onQuit }: GameProps) {
 
   return (
     <View style={{ flex: 1 }}>
-      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={found} scoreLabel="Найдено" color={color} />
-      <Text style={styles.hint}>Найди лишний символ · ошибка −2 сек</Text>
+      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={found} scoreLabel={t('odd.label')} color={color} />
+      <Text style={styles.hint}>{t('odd.hint')}</Text>
       <View style={styles.center}>
         <Animated.View style={[{ width: '100%' }, shaker.style]}>
         <PopIn key={ref.current} from={0.9} style={styles.grid}>

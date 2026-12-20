@@ -8,6 +8,7 @@ import { useCountdown } from '../lib/useCountdown';
 import { C } from '../lib/theme';
 import { GameProps } from './types';
 import { ChoiceGrid } from './ChoiceGrid';
+import { t } from '../lib/i18n';
 
 const TOTAL = 60;
 
@@ -61,8 +62,8 @@ export default function SequenceGame({ meta, onFinish, onQuit }: GameProps) {
 
   return (
     <View style={{ flex: 1 }}>
-      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={correct} scoreLabel="Верно" color={color} />
-      <Text style={styles.hint}>Какое число следующее?</Text>
+      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={correct} scoreLabel={t('seq.label')} color={color} />
+      <Text style={styles.hint}>{t('seq.hint')}</Text>
       <View style={styles.center}>
         <View style={styles.row}>
           {q.shown.map((n, i) => (

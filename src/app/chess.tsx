@@ -14,6 +14,7 @@ import { RateResult, rankOf, useProgress } from '../lib/progress';
 import { TC, TIME_CONTROLS, useClock } from '../lib/useClock';
 import { play } from '../lib/sound';
 import { C, PIXEL } from '../lib/theme';
+import { t } from '../lib/i18n';
 
 type Mode = { kind: 'menu' } | { kind: 'bot'; level: 1 | 2 | 3; you: Color; tc: TC | null } | { kind: 'friend'; tc: TC | null } | { kind: 'puzzles' };
 
@@ -34,13 +35,13 @@ function Menu({ onBack, onPick }: { onBack: () => void; onPick: (m: Mode) => voi
   const r = state.ratings.chess;
   return (
     <ModeMenu
-      title="ШАХМАТЫ"
+      title={t('b.chess')}
       rating={r}
       rank={rankOf(r)}
       rec={state.board.chess}
       defaultTc={3}
       piece={(side, kind, size) => <ChessPiece piece={side === 'w' ? kind.toUpperCase() : kind} size={size} />}
-      fourth={{ label: 'ЗАДАЧИ', color: C.accent, icon: <ChessPiece piece="Q" size={38} />, onPress: () => onPick({ kind: 'puzzles' }) }}
+      fourth={{ label: t('b.puzzles'), color: C.accent, icon: <ChessPiece piece="Q" size={38} />, onPress: () => onPick({ kind: 'puzzles' }) }}
       onBack={onBack}
       onBot={(level, you, tc) => onPick({ kind: 'bot', level, you, tc })}
       onFriend={(tc) => onPick({ kind: 'friend', tc })}
@@ -179,26 +180,26 @@ function Game({ mode, onMenu, onAgain }: { mode: Extract<Mode, { kind: 'bot' } |
   const label = (c: Color) =>
     bot
       ? c === bot.you
-        ? { name: 'ТЫ', sub: `${state.ratings.chess} · ${rankOf(state.ratings.chess)}` }
-        : { name: `БОТ · ${botInfo!.name.toUpperCase()}`, sub: thinking ? 'думает…' : `рейтинг ${botInfo!.rating}` }
-      : { name: c === 'w' ? 'ИГРОК 1' : 'ИГРОК 2', sub: c === 'w' ? 'белые' : 'чёрные' };
+        ? { name: t('c.youUp'), sub: `${state.ratings.chess} · ${rankOf(state.ratings.chess)}` }
+        : { name: t('b.bot', { name: botInfo!.name.toUpperCase() }), sub: thinking ? t('b.thinking') : t('b.botRating', { r: botInfo!.rating }) }
+      : { name: c === 'w' ? t('b.player1') : t('b.player2'), sub: c === 'w' ? t('b.white') : t('b.black') };
 
   let title = '';
   let win: boolean | null = null;
   if (st8.over) {
-    if (st8.result === 'draw') title = 'НИЧЬЯ';
+    if (st8.result === 'draw') title = t('b.draw');
     else if (bot) {
       win = st8.result === bot.you;
-      title = win ? 'ПОБЕДА!' : 'ПОРАЖЕНИЕ';
+      title = win ? t('b.win') : t('b.loss');
     } else {
       win = true;
-      title = st8.result === 'w' ? 'БЕЛЫЕ ПОБЕДИЛИ' : 'ЧЁРНЫЕ ПОБЕДИЛИ';
+      title = st8.result === 'w' ? t('b.whiteWon') : t('b.blackWon');
     }
   }
 
   return (
     <Screen>
-      <TopBar title={bot ? 'ПАРТИЯ' : 'ВДВОЁМ'} onBack={onMenu} />
+      <TopBar title={bot ? t('b.game') : t('b.together')} onBack={onMenu} />
       <View style={{ gap: 10 }}>
         <PlayerRow {...label(top)} color={top === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === top} clock={clock?.[top]} />
         <Board
@@ -215,18 +216,18 @@ function Game({ mode, onMenu, onAgain }: { mode: Extract<Mode, { kind: 'bot' } |
         <PlayerRow {...label(bottom)} color={bottom === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === bottom} clock={clock?.[bottom]} />
         {!st8.over && st8.check && (
           <Pulse style={{ alignSelf: 'center' }}>
-            <PixelText size={11} color={C.bad}>ШАХ!</PixelText>
+            <PixelText size={11} color={C.bad}>{t('b.check')}</PixelText>
           </Pulse>
         )}
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {!bot && <Button title="Отменить" variant="ghost" onPress={undo} style={{ flex: 1 }} />}
-          <Button title="Сдаться" variant="ghost" onPress={resign} style={{ flex: 1 }} />
+          {!bot && <Button title={t('b.undo')} variant="ghost" onPress={undo} style={{ flex: 1 }} />}
+          <Button title={t('b.resign')} variant="ghost" onPress={resign} style={{ flex: 1 }} />
         </View>
       </View>
 
       {promo && (
         <View style={st.promo}>
-          <PixelText size={10}>ВО ЧТО ПРЕВРАТИТЬ?</PixelText>
+          <PixelText size={10}>{t('b.promote')}</PixelText>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
             {PROMOS.map((t) => {
               const pc = pos.turn === 'w' ? t.toUpperCase() : t;
@@ -334,15 +335,15 @@ function Puzzles({ onBack }: { onBack: () => void }) {
 
   return (
     <Screen>
-      <TopBar title="ЗАДАЧИ" onBack={onBack} right={<PixelText size={10} color={C.warn}>{state.ratings.puzzles}</PixelText>} />
+      <TopBar title={t('b.puzzles')} onBack={onBack} right={<PixelText size={10} color={C.warn}>{state.ratings.puzzles}</PixelText>} />
       <View style={{ gap: 12 }}>
         <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <View>
-            <PixelText size={11}>{side === 'w' ? 'ХОД БЕЛЫХ' : 'ХОД ЧЁРНЫХ'}</PixelText>
-            <Text style={st.sub}>Поставь мат в 1 ход</Text>
+            <PixelText size={11}>{side === 'w' ? t('pz.whiteMove') : t('pz.blackMove')}</PixelText>
+            <Text style={st.sub}>{t('pz.task')}</Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
-            <PixelText size={8} color={C.sub}>ЗАДАЧА</PixelText>
+            <PixelText size={8} color={C.sub}>{t('pz.puzzle')}</PixelText>
             <PixelText size={11} color={C.warn}>{puz.rating}</PixelText>
           </View>
         </Card>
@@ -361,19 +362,19 @@ function Puzzles({ onBack }: { onBack: () => void }) {
         />
         </Animated.View>
         {phase === 'solve' ? (
-          <Text style={[st.sub, { textAlign: 'center' }]}>Подряд решено: {streak}</Text>
+          <Text style={[st.sub, { textAlign: 'center' }]}>{t('pz.streak', { n: streak })}</Text>
         ) : (
           <PopIn>
           <Card style={{ gap: 8, alignItems: 'center' }}>
-            <PixelText size={13} color={phase === 'right' ? C.good : C.bad}>{phase === 'right' ? 'МАТ! ВЕРНО' : 'НЕ МАТ'}</PixelText>
-            {phase === 'wrong' && <Text style={st.sub}>Правильный ход подсвечен синим</Text>}
+            <PixelText size={13} color={phase === 'right' ? C.good : C.bad}>{phase === 'right' ? t('pz.right') : t('pz.wrong')}</PixelText>
+            {phase === 'wrong' && <Text style={st.sub}>{t('pz.shown')}</Text>}
             {res && (
               <PixelText size={10} color={res.delta >= 0 ? C.good : C.bad}>
                 {res.before} → {res.after} ({res.delta >= 0 ? '+' : ''}
                 {res.delta})
               </PixelText>
             )}
-            <Button title="Следующая" color={C.good} onPress={next} style={{ alignSelf: 'stretch' }} />
+            <Button title={t('pz.next')} color={C.good} onPress={next} style={{ alignSelf: 'stretch' }} />
           </Card>
           </PopIn>
         )}

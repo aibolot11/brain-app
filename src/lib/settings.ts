@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
-export type Settings = { sound: boolean; haptics: boolean };
+/** lang: chosen language id, or null to follow the phone */
+export type Settings = { sound: boolean; haptics: boolean; lang: string | null };
 
 const KEY = 'brainup:settings';
-let current: Settings = { sound: true, haptics: true };
+let current: Settings = { sound: true, haptics: true, lang: null };
 const listeners = new Set<() => void>();
 
 AsyncStorage.getItem(KEY)

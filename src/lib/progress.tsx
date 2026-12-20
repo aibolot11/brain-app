@@ -5,6 +5,7 @@ import { seeded } from './random';
 import { play } from './sound';
 import { View } from 'react-native';
 import { LevelToast } from '../components/LevelToast';
+import { Key, t } from './i18n';
 
 const KEY = 'brainup:v1';
 
@@ -38,15 +39,8 @@ const EMPTY: State = {
   bonusXP: 0,
 };
 
-export const RANKS = [
-  { min: 0, name: 'Новичок' },
-  { min: 1000, name: 'Любитель' },
-  { min: 1200, name: 'Разрядник' },
-  { min: 1400, name: 'Кандидат' },
-  { min: 1600, name: 'Мастер' },
-  { min: 1800, name: 'Гроссмейстер' },
-];
-export const rankOf = (r: number) => [...RANKS].reverse().find((x) => r >= x.min)!.name;
+export const RANKS = [0, 1000, 1200, 1400, 1600, 1800];
+export const rankOf = (r: number) => t(`rank.${RANKS.filter((m) => r >= m).length - 1}` as Key);
 
 /** Elo: expected score and the change after one game */
 export const eloDelta = (mine: number, theirs: number, score: number, games: number) => {

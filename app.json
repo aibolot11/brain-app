@@ -11,6 +11,21 @@
       "bundleIdentifier": "com.brainup.app",
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleLocalizations": [
+          "en",
+          "ru",
+          "es",
+          "pt",
+          "de",
+          "fr",
+          "it",
+          "tr",
+          "pl",
+          "uk"
+        ],
+        "CFBundleDevelopmentRegion": "en"
       }
     },
     "android": {
@@ -49,7 +64,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#1b1f3a"
         }
-      ]
+      ],
+      "expo-localization"
     ],
     "scheme": "brainup",
     "backgroundColor": "#1b1f3a"
