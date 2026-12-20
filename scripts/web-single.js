@@ -36,7 +36,7 @@ html = html
   .replace('width=device-width, initial-scale=1, shrink-to-fit=no', 'width=device-width, initial-scale=1, viewport-fit=cover')
   .replace(
     '<title>BrainUp</title>',
-    '<title>BrainUp</title>\n    <meta name="claude:search" content="BrainUp — тренажёр для мозга на русском языке: шесть коротких игр на память, скорость реакции, устный счёт, внимание и логику. Тренировка дня, серия дней подряд, уровни, статистика и достижения. Тёмный интерфейс в стиле мобильного приложения, похож на Lumosity и Elevate." />',
+    '<title>BrainUp</title>\n    <meta name="claude:search" content="BrainUp — тренажёр для мозга на русском языке: восемь коротких игр на память, скорость реакции, устный счёт, внимание и логику, со звуками. Тренировка дня, серия дней подряд, уровни, статистика и достижения. Тёмный интерфейс в стиле мобильного приложения, похож на Lumosity и Elevate." />',
   )
   .replace('</body>', () => `${inlined}\n</body>`);
 

@@ -14,6 +14,7 @@ export default function RootLayout() {
           <Stack.Screen name="game/[id]" options={{ gestureEnabled: false }} />
           <Stack.Screen name="workout" options={{ gestureEnabled: false }} />
           <Stack.Screen name="stats" />
+          <Stack.Screen name="settings" />
         </Stack>
       </ProgressProvider>
     </SafeAreaProvider>

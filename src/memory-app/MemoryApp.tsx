@@ -8,6 +8,7 @@ import Home from '../app/index';
 import GameScreen from '../app/game/[id]';
 import Stats from '../app/stats';
 import Workout from '../app/workout';
+import Settings from '../app/settings';
 import { MemoryNavContext, Nav } from '../lib/nav';
 import { ProgressProvider } from '../lib/progress';
 import { C } from '../lib/theme';
@@ -17,6 +18,7 @@ const route = (path: string) => {
   if (game) return { Screen: GameScreen, params: { id: game[1] } };
   if (path === '/stats') return { Screen: Stats, params: {} };
   if (path === '/workout') return { Screen: Workout, params: {} };
+  if (path === '/settings') return { Screen: Settings, params: {} };
   return { Screen: Home, params: {} };
 };
 

@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GameHeader } from '../components/ui';
 import { CATEGORIES } from '../lib/games';
-import { tapBad, tapLight, tapOk } from '../lib/haptics';
+import { tapBad, tapNote, tapOk } from '../lib/haptics';
+import { play } from '../lib/sound';
 import { rand } from '../lib/random';
 import { C } from '../lib/theme';
 import { GameProps } from './types';
@@ -45,7 +46,10 @@ export default function MemoryGame({ meta, onFinish, onQuit }: GameProps) {
     setPhase('show');
     const step = Math.max(380, 650 - round * 25);
     s.forEach((cell, i) => {
-      later(() => setLit(cell), 700 + i * step);
+      later(() => {
+        setLit(cell);
+        play(`note${cell}`);
+      }, 700 + i * step);
       later(() => setLit(null), 700 + i * step + step * 0.6);
     });
     later(() => setPhase('input'), 700 + s.length * step);
@@ -55,7 +59,7 @@ export default function MemoryGame({ meta, onFinish, onQuit }: GameProps) {
   const press = (i: number) => {
     if (phase !== 'input') return;
     if (seq[pos] === i) {
-      tapLight();
+      tapNote(i);
       setLit(i);
       later(() => setLit((l) => (l === i ? null : l)), 180);
       if (pos + 1 === seq.length) {

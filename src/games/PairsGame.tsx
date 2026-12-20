@@ -1,0 +1,115 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { GameHeader } from '../components/ui';
+import { CATEGORIES } from '../lib/games';
+import { tapBad, tapLight, tapOk } from '../lib/haptics';
+import { shuffle } from '../lib/random';
+import { useCountdown } from '../lib/useCountdown';
+import { C } from '../lib/theme';
+import { GameProps } from './types';
+
+const TOTAL = 75;
+const EMOJI = ['🍎', '🚀', '🐱', '⚽', '🎸', '🌵', '🍩', '🐙', '🎈', '🦊', '🍉', '⭐', '🐢', '🎲', '🌈', '🍄'];
+
+const makeBoard = (board: number) => {
+  const pairs = board === 0 ? 6 : 8; // 3×4, then 4×4
+  const faces = shuffle(EMOJI).slice(0, pairs);
+  return { cols: board === 0 ? 3 : 4, cards: shuffle([...faces, ...faces]) };
+};
+
+export default function PairsGame({ meta, onFinish, onQuit }: GameProps) {
+  const color = CATEGORIES[meta.category].color;
+  const score = useRef(0);
+  const [found, setFound] = useState(0);
+  const [boardNo, setBoardNo] = useState(0);
+  const [board, setBoard] = useState(() => makeBoard(0));
+  const [open, setOpen] = useState<number[]>([]);
+  const [done, setDone] = useState<Set<number>>(new Set());
+  const [preview, setPreview] = useState(true);
+  const [miss, setMiss] = useState<number[]>([]);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const { left } = useCountdown(TOTAL, () => onFinish(score.current));
+
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  // show every card briefly at the start of each board
+  useEffect(() => {
+    setPreview(true);
+    timers.current.push(setTimeout(() => setPreview(false), boardNo === 0 ? 1600 : 1300));
+  }, [boardNo]);
+
+  const press = (i: number) => {
+    if (preview || done.has(i) || open.includes(i) || open.length === 2) return;
+    tapLight();
+    const next = [...open, i];
+    setOpen(next);
+    if (next.length < 2) return;
+    const [a, b] = next;
+    if (board.cards[a] === board.cards[b]) {
+      tapOk();
+      score.current += 1;
+      setFound(score.current);
+      const d = new Set(done).add(a).add(b);
+      setDone(d);
+      setOpen([]);
+      if (d.size === board.cards.length) {
+        timers.current.push(
+          setTimeout(() => {
+            const n = boardNo + 1;
+            setBoard(makeBoard(n));
+            setDone(new Set());
+            setBoardNo(n);
+          }, 500),
+        );
+      }
+    } else {
+      timers.current.push(setTimeout(tapBad, 250));
+      setMiss(next);
+      timers.current.push(
+        setTimeout(() => {
+          setOpen([]);
+          setMiss([]);
+        }, 750),
+      );
+    }
+  };
+
+  return (
+    <View style={{ flex: 1 }}>
+      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={found} scoreLabel="Пар" color={color} />
+      <Text style={styles.hint}>{preview ? 'Запоминай, где что лежит…' : 'Открывай по две и находи пары'}</Text>
+      <View style={styles.center}>
+        <View style={styles.grid}>
+          {board.cards.map((face, i) => {
+            const shown = preview || open.includes(i) || done.has(i);
+            return (
+              <Pressable key={`${boardNo}-${i}`} onPress={() => press(i)} style={[styles.cellWrap, { width: `${100 / board.cols}%` }]}>
+                <View
+                  style={[
+                    styles.card,
+                    shown && styles.cardOpen,
+                    done.has(i) && { borderColor: C.good, opacity: 0.55 },
+                    miss.includes(i) && { borderColor: C.bad },
+                    !shown && { backgroundColor: color + '33', borderColor: color + '66' },
+                  ]}
+                >
+                  <Text style={styles.face}>{shown ? face : ''}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  hint: { color: C.sub, textAlign: 'center', fontSize: 15 },
+  center: { flex: 1, justifyContent: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  cellWrap: { aspectRatio: 1, padding: 4 },
+  card: { flex: 1, borderRadius: 14, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  cardOpen: { backgroundColor: C.card, borderColor: C.border },
+  face: { fontSize: 34 },
+});

@@ -1,4 +1,4 @@
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Card, ProgressBar, Screen } from '../components/ui';
 import { CATEGORIES, Category, GAMES } from '../lib/games';
 import { useNav } from '../lib/nav';
@@ -26,24 +26,11 @@ export default function Stats() {
     { e: '🎯', t: 'Разминка', d: 'Пройди тренировку дня', ok: state.workoutDays.length >= 1 },
     { e: '🔥', t: 'В ритме', d: '3 дня подряд', ok: state.streak >= 3 },
     { e: '💎', t: 'Неделя силы', d: '7 дней подряд', ok: state.streak >= 7 },
-    { e: '🧭', t: 'Исследователь', d: 'Попробуй все 6 игр', ok: GAMES.every((g) => state.best[g.id] !== undefined) },
+    { e: '🧭', t: 'Исследователь', d: `Попробуй все ${GAMES.length} игр`, ok: GAMES.every((g) => state.best[g.id] !== undefined) },
     { e: '🏅', t: 'Мастер', d: '90+ XP за одну игру', ok: state.plays.some((pl) => pl.p >= 90) },
     { e: '📈', t: 'Уровень 5', d: 'Набери 1200 XP', ok: level >= 5 },
     { e: '🧠', t: 'Гений', d: 'Индекс мозга 800+', ok: brainScore >= 800 },
   ];
-
-  const confirmReset = () => {
-    const msg = 'Сбросить весь прогресс? Это нельзя отменить.';
-    if (Platform.OS === 'web') {
-      // eslint-disable-next-line no-alert
-      if (globalThis.confirm?.(msg)) p.reset();
-    } else {
-      Alert.alert('Сброс', msg, [
-        { text: 'Отмена', style: 'cancel' },
-        { text: 'Сбросить', style: 'destructive', onPress: p.reset },
-      ]);
-    }
-  };
 
   return (
     <Screen>
@@ -114,9 +101,6 @@ export default function Stats() {
           ))}
         </View>
 
-        <Pressable onPress={confirmReset} style={{ alignSelf: 'center', padding: 12 }}>
-          <Text style={{ color: C.sub, fontSize: 14 }}>Сбросить прогресс</Text>
-        </Pressable>
       </ScrollView>
     </Screen>
   );

@@ -7,6 +7,8 @@ import MathGame from './MathGame';
 import StroopGame from './StroopGame';
 import SequenceGame from './SequenceGame';
 import OddGame from './OddGame';
+import PairsGame from './PairsGame';
+import CompareGame from './CompareGame';
 
 export const GAME_COMPONENTS: Record<GameId, React.ComponentType<GameProps>> = {
   memory: MemoryGame,
@@ -15,4 +17,6 @@ export const GAME_COMPONENTS: Record<GameId, React.ComponentType<GameProps>> = {
   stroop: StroopGame,
   sequence: SequenceGame,
   odd: OddGame,
+  pairs: PairsGame,
+  compare: CompareGame,
 };

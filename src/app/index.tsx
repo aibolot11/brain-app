@@ -28,10 +28,15 @@ export default function Home() {
               Brain<Text style={{ color: C.accent }}>Up</Text>
             </Text>
           </View>
-          <Pressable onPress={() => router.push('/stats')} style={s.streak}>
-            <Text style={{ fontSize: 18 }}>🔥</Text>
-            <Text style={s.streakNum}>{streak}</Text>
-          </Pressable>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable onPress={() => router.push('/stats')} style={s.streak}>
+              <Text style={{ fontSize: 18 }}>🔥</Text>
+              <Text style={s.streakNum}>{streak}</Text>
+            </Pressable>
+            <Pressable onPress={() => router.push('/settings')} style={s.gear} hitSlop={6}>
+              <Text style={{ fontSize: 18 }}>⚙️</Text>
+            </Pressable>
+          </View>
         </View>
 
         <Pressable onPress={() => router.push('/stats')}>
@@ -102,6 +107,7 @@ const s = StyleSheet.create({
   hello: { color: C.sub, fontSize: 15 },
   logo: { color: C.text, fontSize: 32, fontWeight: '900', letterSpacing: -0.5 },
   streak: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.card, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: C.border },
+  gear: { width: 42, height: 42, borderRadius: 21, backgroundColor: C.card, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
   streakNum: { color: C.warn, fontSize: 18, fontWeight: '800' },
   label: { color: C.sub, fontSize: 13, fontWeight: '600' },
   score: { color: C.text, fontSize: 44, fontWeight: '900', letterSpacing: -1 },

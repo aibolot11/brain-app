@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { GAME_COMPONENTS } from '../games';
 import { CATEGORIES, GameMeta } from '../lib/games';
+import { soundFinish, soundStart } from '../lib/haptics';
 import { SaveResult, useProgress } from '../lib/progress';
 import { C } from '../lib/theme';
 import { Button, Card, ProgressBar, Screen } from './ui';
@@ -32,7 +33,9 @@ export function GameRunner({
 
   const finish = (s: number) => {
     setScore(s);
-    setRes(save(meta.id, s));
+    const r = save(meta.id, s);
+    soundFinish(r.isRecord);
+    setRes(r);
     setPhase('result');
   };
 
@@ -66,6 +69,7 @@ export function GameRunner({
               title="Ещё раз"
               color={cat.color}
               onPress={() => {
+                soundStart();
                 setRun((r) => r + 1);
                 setPhase('play');
               }}
@@ -91,7 +95,14 @@ export function GameRunner({
       </Card>
       {best !== undefined && <Text style={styles.best}>Твой рекорд: {best} {meta.unit}</Text>}
       <View style={{ gap: 10, marginTop: 8 }}>
-        <Button title="Начать" color={cat.color} onPress={() => setPhase('play')} />
+        <Button
+          title="Начать"
+          color={cat.color}
+          onPress={() => {
+            soundStart();
+            setPhase('play');
+          }}
+        />
         <Button title="Назад" variant="ghost" onPress={onExit} />
       </View>
     </Screen>

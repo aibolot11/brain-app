@@ -1,5 +1,7 @@
+export const APP_VERSION = '2.0.0';
+
 export type Category = 'memory' | 'speed' | 'logic' | 'attention';
-export type GameId = 'memory' | 'reaction' | 'math' | 'stroop' | 'sequence' | 'odd';
+export type GameId = 'memory' | 'reaction' | 'math' | 'stroop' | 'sequence' | 'odd' | 'pairs' | 'compare';
 
 export const CATEGORIES: Record<Category, { name: string; color: string; emoji: string }> = {
   memory: { name: 'Память', color: '#7C5CFF', emoji: '🧠' },
@@ -80,6 +82,26 @@ export const GAMES: GameMeta[] = [
     rules: 'Найди символ, который отличается от остальных. Поле растёт. 60 секунд.',
     maxRef: 25,
     unit: 'найдено',
+  },
+  {
+    id: 'pairs',
+    title: 'Пары',
+    emoji: '🃏',
+    category: 'memory',
+    short: 'Найди одинаковые',
+    rules: 'Сначала все карточки видны на секунду — запоминай. Потом открывай по две и находи пары. Нашёл все — новое поле. 75 секунд.',
+    maxRef: 20,
+    unit: 'пар',
+  },
+  {
+    id: 'compare',
+    title: 'Что больше?',
+    emoji: '⚖️',
+    category: 'logic',
+    short: 'Сравни выражения',
+    rules: 'Посчитай в уме и нажми на выражение, которое больше. Если они равны — жми «Поровну». Ошибка −1 очко. 45 секунд.',
+    maxRef: 25,
+    unit: 'очков',
   },
 ];
 
