@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrainUp — варианты дизайна</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Press+Start+2P&family=Unbounded:wght@400;800;900&family=Nunito:wght@600;800;900&family=Golos+Text:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#141414;color:#f2f0ea;font:16px/1.55 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+header{max-width:1240px;margin:0 auto;padding:40px 20px 8px}
+h1{font:800 clamp(32px,6vw,52px)/1.05 "Golos Text",sans-serif;margin:0 0 12px;letter-spacing:-.02em}
+.lead{color:#b9b5aa;max-width:640px;margin:0}
+.rail{display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x mandatory;padding:32px 20px 24px;max-width:1240px;margin:0 auto}
+.opt{scroll-snap-align:center;flex:0 0 auto;width:320px}
+.opt h2{font:800 24px/1.1 "Golos Text";margin:18px 0 4px}
+.opt .tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:#2a2a2a;color:#d8d4c8;margin-bottom:8px}
+.opt p{margin:6px 0;color:#c9c5ba;font-size:15px}
+.opt b{color:#fff}.opt .scr b{color:inherit}
+.phone{width:320px;height:640px;border-radius:44px;padding:10px;background:#000;box-shadow:0 30px 60px -20px #000,inset 0 0 0 2px #333}
+.scr{width:100%;height:100%;border-radius:36px;overflow:hidden;position:relative}
+.nav{display:flex;gap:10px;justify-content:center;padding:0 20px 8px}
+.nav button{font:600 15px "Golos Text";color:#f2f0ea;background:#242424;border:0;border-radius:12px;min-height:44px;padding:0 18px;cursor:pointer}
+.nav button:focus-visible{outline:2px solid #ffcf3f}
+section{max-width:1240px;margin:0 auto;padding:40px 20px}
+section h2{font:800 clamp(26px,4vw,38px)/1.1 "Golos Text";margin:0 0 20px}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.idea{background:#1e1e1e;border-radius:18px;padding:18px 20px;border:1px solid #2c2c2c}
+.idea h3{margin:0 0 6px;font-size:18px}
+.idea p{margin:0;color:#b9b5aa;font-size:15px}
+.idea .who{margin-top:10px;font-size:13px;color:#ffcf3f;font-weight:600}
+footer{max-width:1240px;margin:0 auto;padding:10px 20px 60px;color:#8d897f}
+
+/* ===== A. Тетрадь ===== */
+.a{background:#fbf8ef;background-image:linear-gradient(#dfe7f1 1px,transparent 1px),linear-gradient(90deg,#dfe7f1 1px,transparent 1px);background-size:22px 22px;color:#1d2a44;font-family:"Caveat",cursive;padding:46px 20px 20px}
+.a .margin{position:absolute;left:34px;top:0;bottom:0;width:2px;background:#f1a3a3}
+.a .t{font-size:44px;font-weight:700;line-height:.9;margin-left:24px}
+.a .t span{background:linear-gradient(transparent 55%,#ffe36e 55%)}
+.a .date{font-size:20px;margin-left:24px;color:#5a6680}
+.a svg.brain{display:block;margin:6px auto 0}
+.a .idx{text-align:center;font-size:24px;margin-top:-4px}
+.a .notes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;margin-left:16px}
+.a .note{padding:10px 10px 12px;font-size:22px;line-height:1;box-shadow:2px 3px 0 rgba(0,0,0,.12);position:relative}
+.a .note small{display:block;font-size:17px;opacity:.7;margin-top:4px}
+.a .note::before{content:"";position:absolute;top:-8px;left:40%;width:34px;height:14px;background:rgba(255,255,255,.6);transform:rotate(-4deg)}
+.a .n1{background:#fff59c;transform:rotate(-2deg)}.a .n2{background:#ffc9de;transform:rotate(2deg)}
+.a .n3{background:#c6f0d3;transform:rotate(1.5deg)}.a .n4{background:#cde3ff;transform:rotate(-1.5deg)}
+.a .go{margin:16px 0 0 16px;font-size:28px;font-weight:700;border:2.5px solid #1d2a44;border-radius:255px 15px 225px 15px/15px 225px 15px 255px;text-align:center;padding:6px}
+
+/* ===== B. Пиксель-питомец ===== */
+.b{background:#1b1f3a;color:#e8f0ff;font-family:"Press Start 2P",monospace;padding:46px 16px 16px;image-rendering:pixelated}
+.b .top{display:flex;justify-content:space-between;font-size:9px;color:#9fb0ff}
+.b .pet{margin:18px auto 6px;width:220px;height:200px;border:4px solid #e8f0ff;box-shadow:0 0 0 4px #1b1f3a,0 0 0 8px #6b7cff;background:#2b3266;display:grid;place-items:center;position:relative}
+.b .bubble{position:absolute;top:10px;right:-6px;background:#fff;color:#1b1f3a;font-size:8px;line-height:1.6;padding:6px 8px;border:3px solid #1b1f3a;max-width:110px}
+.b .name{text-align:center;font-size:12px;margin:10px 0 4px}
+.b .bars{font-size:8px;display:grid;gap:8px;margin:12px 6px}
+.b .bar{display:grid;grid-template-columns:86px 1fr;gap:8px;align-items:center}
+.b .bar i{display:block;height:10px;background:repeating-linear-gradient(90deg,var(--c) 0 8px,transparent 8px 10px);width:var(--w)}
+.b .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.b .btns div{font-size:9px;text-align:center;padding:12px 4px;background:#ff5c8a;border-bottom:5px solid #a3214a;color:#fff}
+.b .btns div:nth-child(2){background:#3ddc97;border-color:#1c7a50;color:#0b2a1c}
+
+/* ===== C. Плакат ===== */
+.c{background:#efe9dc;color:#111;font-family:"Unbounded",sans-serif;padding:44px 0 0}
+.c .row{display:flex;justify-content:space-between;padding:0 18px;font-size:11px;font-weight:400}
+.c .big{font-size:112px;font-weight:900;line-height:.82;letter-spacing:-.06em;padding:8px 12px 0}
+.c .lbl{padding:6px 18px 12px;font-size:12px;border-bottom:3px solid #111}
+.c .weather{background:#e8361f;color:#fff;padding:14px 18px;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+.c .weather .ico{font-size:34px;font-weight:900}
+.c .weather b{display:block;font-size:15px}
+.c .weather span{font-size:11px;font-weight:400}
+.c .list div{display:flex;justify-content:space-between;padding:11px 18px;border-bottom:1.5px solid #111;font-size:14px;font-weight:800}
+.c .list em{font-style:normal;font-weight:400}
+.c .cta{position:absolute;left:0;right:0;bottom:0;background:#111;color:#efe9dc;padding:18px;font-size:16px;font-weight:800;display:flex;justify-content:space-between}
+
+/* ===== D. Сад ===== */
+.d{background:linear-gradient(#fdf3e1 0 55%,#e9f2dc 55%);color:#2f3b24;font-family:"Nunito",sans-serif;padding:46px 18px 18px}
+.d .hi{font-size:15px;font-weight:600;color:#7a7f62}
+.d .t{font-size:28px;font-weight:900;line-height:1.1}
+.d svg{display:block;margin:6px auto 0}
+.d .legend{display:flex;justify-content:space-around;font-size:12px;font-weight:800;margin-top:-4px}
+.d .card{background:#fff;border-radius:22px;padding:14px 16px;margin-top:14px;box-shadow:0 6px 0 #d6e3c4}
+.d .card b{font-size:17px}
+.d .card p{margin:4px 0 0;font-size:13px;color:#6b725a}
+.d .water{margin-top:12px;background:#3f8f5a;color:#fff;border-radius:18px;padding:14px;text-align:center;font-weight:900;font-size:17px;box-shadow:0 6px 0 #2b6340}
+
+@media (prefers-reduced-motion:no-preference){
+  .b .pet svg{animation:bob 1.2s steps(2) infinite}
+  @keyframes bob{50%{transform:translateY(-6px)}}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>BrainUp: 4 характера на выбор</h1>
+  <p class="lead">Сейчас у приложения стандартный вид: фиолетовый градиент, эмодзи и закруглённые карточки. Так выглядит почти всё, что сделано на скорую руку. Ниже четыре направления, которые запоминаются, и у каждого своя фишка. Листай вбок.</p>
+</header>
+
+<div class="rail" id="rail">
+  <!-- A -->
+  <div class="opt">
+    <div class="phone"><div class="scr a">
+      <div class="margin"></div>
+      <div class="t"><span>Мозговая</span><br>тетрадка</div>
+      <div class="date">пятница, день 12 подряд ✓</div>
+      <svg class="brain" width="190" height="130" viewBox="0 0 190 130" fill="none" stroke="#1d2a44" stroke-width="2.5" stroke-linecap="round">
+        <path d="M95 18c-14-14-44-10-48 10-20 0-30 22-18 36-10 14 0 36 20 34 6 18 34 22 46 8 12 14 40 10 46-8 20 2 30-20 20-34 12-14 2-36-18-36-4-20-34-24-48-10z" fill="#ffe36e" fill-opacity=".55"/>
+        <path d="M95 18v94M60 46c10 4 14 14 10 24M130 46c-10 4-14 14-10 24M50 82c12-2 22 4 24 14M140 82c-12-2-22 4-24 14"/>
+        <path d="M20 120l14-10M170 120l-14-10" stroke-dasharray="3 5"/>
+      </svg>
+      <div class="idx">заштриховано 64% ✎</div>
+      <div class="notes">
+        <div class="note n1">Цепочка<small>память</small></div>
+        <div class="note n2">Реакция<small>скорость</small></div>
+        <div class="note n3">Ряды<small>логика</small></div>
+        <div class="note n4">Лишнее<small>внимание</small></div>
+      </div>
+      <div class="go">→ задание на сегодня</div>
+    </div></div>
+    <h2>A. Тетрадка</h2>
+    <span class="tag">тёплый · рукописный</span>
+    <p>Клетчатая бумага, почерк, стикеры, маркер. Как будто это нарисовал человек в своей школьной тетради.</p>
+    <p><b>Фишка:</b> мозг нарисован карандашом и <b>заштриховывается</b> по мере тренировок. Пропустил день, и штриховка бледнеет.</p>
+  </div>
+
+  <!-- B -->
+  <div class="opt">
+    <div class="phone"><div class="scr b">
+      <div class="top"><span>ДЕНЬ 12</span><span>♥♥♥</span><span>LV 7</span></div>
+      <div class="pet">
+        <div class="bubble">ЕЩЁ БЫ ПАРУ ПРИМЕРОВ…</div>
+        <svg width="120" height="110" viewBox="0 0 24 22" shape-rendering="crispEdges">
+          <g fill="#ff8fb1">
+            <rect x="5" y="2" width="14" height="2"/><rect x="3" y="4" width="18" height="2"/><rect x="2" y="6" width="20" height="8"/><rect x="3" y="14" width="18" height="2"/><rect x="5" y="16" width="14" height="2"/>
+          </g>
+          <g fill="#d9577f"><rect x="11" y="3" width="2" height="14"/><rect x="5" y="7" width="3" height="1"/><rect x="16" y="9" width="3" height="1"/><rect x="6" y="12" width="3" height="1"/></g>
+          <g fill="#1b1f3a"><rect x="7" y="9" width="2" height="2"/><rect x="15" y="9" width="2" height="2"/><rect x="10" y="13" width="4" height="1"/></g>
+          <g fill="#fff"><rect x="7" y="9" width="1" height="1"/><rect x="15" y="9" width="1" height="1"/></g>
+          <g fill="#ff8fb1"><rect x="7" y="18" width="2" height="3"/><rect x="15" y="18" width="2" height="3"/></g>
+        </svg>
+      </div>
+      <div class="name">НЕЙРОНЧИК</div>
+      <div class="bars">
+        <div class="bar">ПАМЯТЬ<i style="--c:#ff8fb1;--w:80%"></i></div>
+        <div class="bar">СКОРОСТЬ<i style="--c:#ffcf3f;--w:55%"></i></div>
+        <div class="bar">ЛОГИКА<i style="--c:#3ddc97;--w:68%"></i></div>
+        <div class="bar">ВНИМАНИЕ<i style="--c:#6bc5ff;--w:40%"></i></div>
+      </div>
+      <div class="btns"><div>▶ ИГРАТЬ</div><div>⚔ ДУЭЛЬ</div></div>
+    </div></div>
+    <h2>B. Пиксельный питомец</h2>
+    <span class="tag">игровой · ретро 8-бит</span>
+    <p>Тамагочи, только кормить его надо собственными мозгами. Пиксельный шрифт, 8-битные звуки, кнопки как у игровых автоматов.</p>
+    <p><b>Фишка:</b> <b>Нейрончик</b> растёт, когда ты тренируешься, и грустит, если ты пропускаешь дни. Он комментирует твои результаты и меняет внешний вид на каждом уровне.</p>
+  </div>
+
+  <!-- C -->
+  <div class="opt">
+    <div class="phone"><div class="scr c">
+      <div class="row"><span>BRAINUP</span><span>ПТ / 20.12</span></div>
+      <div class="big">642</div>
+      <div class="lbl">индекс мозга · +18 за неделю</div>
+      <div class="weather">
+        <div class="ico">☀</div>
+        <div><b>Ясно, пик в 11:00</b><span>Утром ты на 23% быстрее. Сложное — до обеда.</span></div>
+      </div>
+      <div class="list">
+        <div>Память <em>71</em></div>
+        <div>Скорость <em>58</em></div>
+        <div>Логика <em>66</em></div>
+        <div>Внимание <em>49 ↓</em></div>
+      </div>
+      <div class="cta"><span>Тренировка дня</span><span>3 мин →</span></div>
+    </div></div>
+    <h2>C. Плакат</h2>
+    <span class="tag">смелый · журнальный</span>
+    <p>Огромные цифры, бежевый, чёрный и красный, строгая сетка, никаких иконок. Похоже на обложку журнала или спортивное табло.</p>
+    <p><b>Фишка:</b> <b>«Погода мозга»</b>. Приложение выясняет, в какое время суток у тебя лучше реакция и память, и каждый день выдаёт прогноз.</p>
+  </div>
+
+  <!-- D -->
+  <div class="opt">
+    <div class="phone"><div class="scr d">
+      <div class="hi">Доброе утро</div>
+      <div class="t">Твой сад растёт 🌱</div>
+      <svg width="270" height="190" viewBox="0 0 270 190">
+        <ellipse cx="135" cy="176" rx="130" ry="14" fill="#cfe0b5"/>
+        <g stroke="#3f8f5a" stroke-width="4" stroke-linecap="round" fill="none">
+          <path d="M45 172c0-40 2-70-4-96"/><path d="M110 172c0-50-2-80 4-120"/><path d="M170 172c0-26 2-40-2-56"/><path d="M230 172c0-16 0-22 2-30"/>
+        </g>
+        <g fill="#6cbf6f"><ellipse cx="30" cy="110" rx="14" ry="7" transform="rotate(-30 30 110)"/><ellipse cx="58" cy="128" rx="14" ry="7" transform="rotate(25 58 128)"/><ellipse cx="96" cy="100" rx="16" ry="8" transform="rotate(-30 96 100)"/><ellipse cx="128" cy="120" rx="16" ry="8" transform="rotate(25 128 120)"/><ellipse cx="182" cy="140" rx="12" ry="6" transform="rotate(25 182 140)"/></g>
+        <g><circle cx="41" cy="70" r="16" fill="#ff8fb1"/><circle cx="41" cy="70" r="6" fill="#ffcf3f"/></g>
+        <g><circle cx="114" cy="44" r="20" fill="#7aa7ff"/><circle cx="114" cy="44" r="8" fill="#fff4c2"/></g>
+        <g><circle cx="168" cy="110" r="12" fill="#ffcf3f"/><circle cx="168" cy="110" r="5" fill="#e8861f"/></g>
+        <g><path d="M232 142c-8-6-6-14 0-14s8 8 0 14z" fill="#9bc87a"/></g>
+      </svg>
+      <div class="legend"><span>память</span><span>логика</span><span>скорость</span><span>внимание</span></div>
+      <div class="card"><b>Росток «Внимание» хочет пить</b><p>2 дня без тренировки. Одна игра, и он снова пойдёт в рост.</p></div>
+      <div class="water">💧 Полить: 3 игры</div>
+    </div></div>
+    <h2>D. Сад</h2>
+    <span class="tag">спокойный · уютный</span>
+    <p>Мягкие цвета, нарисованные растения, никакой гонки за очками. Подойдёт тем, кому обычные тренажёры кажутся стрессом.</p>
+    <p><b>Фишка:</b> каждый навык — это растение. Тренируешься, и оно цветёт. Забросил, и оно вянет. За месяц вырастает целый сад, которым можно поделиться.</p>
+  </div>
+</div>
+<div class="nav"><button id="prev" aria-label="Предыдущий вариант">← Назад</button><button id="next" aria-label="Следующий вариант">Дальше →</button></div>
+
+<section>
+  <h2>Фишки, которых нет у других тренажёров</h2>
+  <div class="ideas" id="ideas"></div>
+</section>
+<footer>Выбери букву дизайна (A, B, C или D) и 2–3 фишки, а я переделаю BrainUp. Можно смешать: например, плакат C с погодой мозга и дуэлью.</footer>
+
+<script>
+{
+const ideas = [
+  ['⚔️ Дуэль на одном телефоне','Экран делится пополам, и два человека играют друг против друга одновременно, держа телефон между собой. Подходит для перемены или дороги.','Таких тренажёров почти нет'],
+  ['☀️ Погода мозга','Приложение запоминает, во сколько ты играешь лучше всего, и выдаёт прогноз: «Пик в 11:00, сложное до обеда».','Уникально'],
+  ['🎵 Мелодия дня','У каждой клетки «Цепочки» уже есть своя нота. Пройденная цепочка превращается в твою мелодию, которую можно послушать и отправить другу.','Уже есть основа в v2'],
+  ['👻 Битва с прошлым собой','Рядом с тобой в игре идёт «призрак» твоего результата недельной давности. Соревнуешься с самим собой.','Как в гоночных играх'],
+  ['🙈 Режим «без экрана»','Игры только на слух: запомни последовательность звуков, посчитай на слух. Можно тренироваться в транспорте с закрытыми глазами.','Почти ни у кого нет'],
+  ['📸 Карточка для сторис','Красивая картинка с индексом мозга и серией дней, оформленная в выбранном стиле, чтобы выложить в Instagram или Telegram.','Бесплатная реклама'],
+];
+const box = document.getElementById('ideas');
+for (const [t, p, w] of ideas) {
+  const d = document.createElement('div'); d.className = 'idea';
+  const h = document.createElement('h3'); h.textContent = t;
+  const q = document.createElement('p'); q.textContent = p;
+  const s = document.createElement('div'); s.className = 'who'; s.textContent = w;
+  d.append(h, q, s); box.append(d);
+}
+const rail = document.getElementById('rail');
+const step = dir => rail.scrollBy({ left: dir * 348, behavior: 'smooth' });
+document.getElementById('prev').addEventListener('click', () => step(-1));
+document.getElementById('next').addEventListener('click', () => step(1));
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
+}
+</script>
+</body>
+</html>
