@@ -6,7 +6,7 @@
 <title>BrainUp — варианты дизайна</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Press+Start+2P&family=Unbounded:wght@400;800;900&family=Nunito:wght@600;800;900&family=Golos+Text:wght@400;600;800&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=PT+Serif&family=PT+Sans+Narrow:wght@400;700&family=Onest:wght@400;600;800&family=Rubik:ital,wght@0,700;0,900;1,900&family=Neucha&family=Cormorant+Garamond:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Press+Start+2P&family=Unbounded:wght@400;800;900&family=Nunito:wght@600;800;900&family=Golos+Text:wght@400;600;800&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=PT+Serif&family=PT+Sans+Narrow:wght@400;700&family=Onest:wght@400;600;800&family=Rubik:ital,wght@0,700;0,900;1,900&family=Neucha&family=Cormorant+Garamond:wght@500&family=Playfair+Display:ital,wght@0,700;1,700&family=Russo+One&family=Oswald:wght@400;500;600;700&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#141414;color:#f2f0ea;font:16px/1.55 "Golos Text",system-ui,sans-serif;overflow-x:clip}
@@ -188,6 +188,111 @@ footer{max-width:1240px;margin:0 auto;padding:10px 20px 60px;color:#8d897f}
 .k .bar{height:42px;margin:10px 10px 4px;background:repeating-linear-gradient(90deg,#202020 0 2px,transparent 2px 4px,#202020 4px 5px,transparent 5px 8px,#202020 8px 11px,transparent 11px 12px)}
 .k .btn{margin:16px 0 18px;background:#e8ff59;color:#111;text-align:center;font-weight:700;font-size:15px;padding:15px;border-radius:12px}
 
+/* ===== L. Чертёж ===== */
+.l{background:#1c4f9c;background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.16) 1px,transparent 1px);background-size:12px 12px,12px 12px,60px 60px,60px 60px;color:#eaf2ff;font-family:"IBM Plex Mono",monospace;padding:46px 16px 16px}
+.l .ttl{border:1.5px solid #eaf2ff;padding:8px 10px;display:flex;justify-content:space-between;font-size:11px}
+.l .ttl b{font-size:16px}
+.l svg{display:block;margin:6px auto 0}
+.l svg text{font:500 9px "IBM Plex Mono";fill:#eaf2ff}
+.l .parts{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid #eaf2ff;font-size:11px}
+.l .parts div{padding:7px 9px;border-bottom:1px solid rgba(234,242,255,.5)}
+.l .parts div:nth-child(odd){border-right:1px solid rgba(234,242,255,.5)}
+.l .parts s{opacity:.55}
+.l .btn{margin-top:12px;background:#eaf2ff;color:#1c4f9c;text-align:center;font-weight:700;padding:13px;font-size:13px}
+
+/* ===== M. Карты ===== */
+.mm{background:radial-gradient(circle at 50% 30%,#1f6b47,#0d3a26);color:#f6efd9;font-family:"Playfair Display",serif;padding:46px 18px 18px;text-align:center}
+.mm .hh{font-size:13px;letter-spacing:.2em;font-family:"Golos Text";opacity:.8}
+.mm .t{font-size:30px;font-weight:700;font-style:italic;margin:2px 0 12px}
+.mm .fan{position:relative;height:250px}
+.mm .card{position:absolute;left:50%;top:10px;width:132px;height:196px;margin-left:-66px;border-radius:12px;background:#fbf7ec;color:#1a1a1a;box-shadow:0 10px 20px -6px rgba(0,0,0,.6);border:6px solid #fbf7ec;outline:1.5px solid #c9a44c;outline-offset:-10px;display:flex;flex-direction:column;justify-content:space-between;padding:10px;text-align:left}
+.mm .card .rk{font:700 20px "Playfair Display";line-height:1}
+.mm .card .mid{text-align:center;font-size:44px}
+.mm .card .nm{text-align:center;font:700 italic 14px "Playfair Display"}
+.mm .back{background:repeating-linear-gradient(45deg,#8c1c2c 0 6px,#a8283a 6px 12px);border-color:#fbf7ec}
+.mm .c1{transform:rotate(-16deg) translateX(-78px) translateY(14px)}
+.mm .c3{transform:rotate(16deg) translateX(78px) translateY(14px)}
+.mm .c2{z-index:2;transform:translateY(-6px)}
+.mm .mod{display:inline-block;margin-top:2px;background:#c9a44c;color:#0d3a26;font:700 13px "Golos Text";padding:6px 12px;border-radius:99px}
+.mm p{font:14px/1.35 "Golos Text";opacity:.85;margin:10px 0 12px}
+.mm .btn{background:#f6efd9;color:#0d3a26;border-radius:14px;padding:14px;font:700 16px "Golos Text"}
+
+/* ===== N. Табло ===== */
+.nn{background:#111418;color:#fff;font-family:"Russo One",sans-serif;padding:46px 14px 14px}
+.nn .board{background:#05070a;border:3px solid #2b3138;border-radius:10px;padding:10px 12px;text-align:center}
+.nn .lbl{font-size:10px;color:#8c96a3;letter-spacing:.15em}
+.nn .score{font:400 52px "Russo One";color:#ffb21a;text-shadow:0 0 10px rgba(255,178,26,.6);letter-spacing:.04em;line-height:1.1}
+.nn .tm{display:flex;justify-content:space-between;font-size:12px;color:#d8dde3}
+.nn .lg{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 8px;font-size:14px}
+.nn .lg span{font:600 11px "Golos Text";color:#8c96a3}
+.nn table{width:100%;border-collapse:collapse;font:600 13px "Golos Text"}
+.nn td{padding:7px 6px;border-bottom:1px solid #232a31}
+.nn td:last-child{text-align:right;font-family:"Russo One";font-weight:400}
+.nn tr.me td{background:#ffb21a;color:#111418}
+.nn tr.zone td{border-bottom:2px dashed #3ddc84}
+.nn .up{color:#3ddc84;font:600 11px "Golos Text";margin-top:6px;text-align:center}
+
+/* ===== O. Паспорт ===== */
+.o{background:#7a1f2b;padding:44px 14px 14px;font-family:"PT Serif",serif}
+.o .page{background:#f3ead8;background-image:repeating-radial-gradient(circle at 30% 20%,transparent 0 6px,rgba(122,31,43,.05) 6px 7px);border-radius:8px;height:100%;padding:14px;color:#3b2a22;position:relative;overflow:hidden}
+.o .hh{font:700 13px "Oswald",sans-serif;letter-spacing:.18em;text-align:center;color:#7a1f2b}
+.o .t{text-align:center;font-size:12px;margin-bottom:6px}
+.o .stamps{position:relative;height:330px}
+.o .st{position:absolute;border:3px solid currentColor;border-radius:50%;width:112px;height:112px;display:grid;place-items:center;text-align:center;font:700 12px/1.1 "Oswald";letter-spacing:.06em;opacity:.88}
+.o .st small{display:block;font:400 9px "PT Serif";letter-spacing:0}
+.o .st.sq{border-radius:10px;border-style:double;border-width:5px}
+.o .s1{color:#1f5fa8;left:4px;top:6px;transform:rotate(-12deg)}
+.o .s2{color:#2c7a3f;left:132px;top:30px;transform:rotate(9deg)}
+.o .s3{color:#a8301f;left:30px;top:140px;transform:rotate(6deg)}
+.o .s4{color:#6a3fa0;left:150px;top:170px;transform:rotate(-8deg);border-style:dashed;opacity:.4}
+.o .next{border-top:1.5px dashed #7a1f2b;padding-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.o .next b{font:700 15px "Oswald";letter-spacing:.04em;color:#7a1f2b}
+.o .ticket{background:#7a1f2b;color:#f3ead8;font:700 13px "Oswald";letter-spacing:.08em;padding:10px 12px;border-radius:6px}
+
+/* ===== P. Винил ===== */
+.pp{background:#f05a28;color:#111;font-family:"Unbounded",sans-serif;padding:46px 18px 18px}
+.pp .hh{font-size:11px;letter-spacing:.08em}
+.pp .t{font:900 30px/1 "Unbounded";margin:6px 0 10px;letter-spacing:-.02em}
+.pp .rec{width:240px;height:240px;margin:0 auto;border-radius:50%;background:repeating-radial-gradient(circle,#151515 0 2px,#222 2px 4px);position:relative;box-shadow:0 14px 26px -10px rgba(0,0,0,.55)}
+.pp .rec::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 30deg,transparent 0 40deg,rgba(255,255,255,.12) 55deg,transparent 70deg 220deg,rgba(255,255,255,.1) 235deg,transparent 250deg)}
+.pp .lab{position:absolute;inset:78px;border-radius:50%;background:#ffe14d;display:grid;place-items:center;text-align:center;font:800 9px/1.2 "Unbounded"}
+.pp .lab::after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#111}
+.pp .arm{position:absolute;right:-8px;top:-10px;width:12px;height:150px;background:#ddd;border-radius:6px;transform:rotate(24deg);transform-origin:top;box-shadow:2px 2px 0 rgba(0,0,0,.2)}
+.pp ol{list-style:none;padding:0;margin:14px 0 0;font:600 13px "Golos Text"}
+.pp li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1.5px solid #111}
+.pp li.on{font-weight:800}
+.pp li.on::before{content:"▶ ";}
+.pp li span:first-child{flex:1}
+
+/* ===== Q. Ретро-компьютер ===== */
+.q{background:#008080;font-family:"PT Sans",sans-serif;font-size:12px;color:#000;padding:44px 10px 0;display:flex;flex-direction:column}
+.q .win{background:#c0c0c0;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:1px 1px 0 #000}
+.q .tb{background:linear-gradient(90deg,#000080,#1084d0);color:#fff;font-weight:700;padding:3px 4px;display:flex;justify-content:space-between;align-items:center}
+.q .tb i{display:inline-block;width:14px;height:12px;background:#c0c0c0;border:1.5px solid;border-color:#fff #404040 #404040 #fff;margin-left:2px;font:700 9px/9px "PT Sans";color:#000;text-align:center;font-style:normal}
+.q .body{padding:8px}
+.q .icons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;color:#fff;margin:8px 0 10px}
+.q .ic{font-size:26px;line-height:1.1}
+.q .ic span{display:block;font-size:11px;margin-top:2px}
+.q .bar{height:16px;border:2px solid;border-color:#404040 #fff #fff #404040;background:#fff;padding:2px}
+.q .bar i{display:block;height:100%;width:64%;background:repeating-linear-gradient(90deg,#000080 0 8px,transparent 8px 10px)}
+.q .btns{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
+.q .qb{border:2px solid;border-color:#fff #404040 #404040 #fff;padding:4px 14px;box-shadow:1px 1px 0 #000;background:#c0c0c0}
+.q .qb.qd{outline:1px dotted #000;outline-offset:-5px}
+.q .err{margin-top:10px}
+.q .task{margin-top:auto;margin-left:-10px;margin-right:-10px;background:#c0c0c0;border-top:2px solid #fff;padding:4px;display:flex;justify-content:space-between;align-items:center}
+.q .task .qb{padding:2px 8px;font-weight:700}
+
+/* ===== R. Космос ===== */
+.rr{background:#1b1340;background-image:radial-gradient(#fff 1px,transparent 1.5px),radial-gradient(#fff .8px,transparent 1.2px);background-size:90px 90px,53px 53px;background-position:0 0,20px 30px;color:#fff6e8;font-family:"Oswald",sans-serif;padding:46px 16px 16px}
+.rr .hh{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.12em;color:#ffb38a}
+.rr .t{font-size:28px;font-weight:600;line-height:1.05;margin-top:4px;text-transform:uppercase}
+.rr svg{display:block;margin:6px auto 0}
+.rr svg text{font:500 10px "Oswald";fill:#fff6e8;letter-spacing:.06em}
+.rr .fuel{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:13px;letter-spacing:.06em}
+.rr .tank{height:14px;border-radius:7px;background:#3a2f7a;overflow:hidden}
+.rr .tank i{display:block;height:100%;width:66%;background:linear-gradient(90deg,#ff6b3d,#ffd23f)}
+.rr .btn{margin-top:14px;background:#ff6b3d;color:#1b1340;text-align:center;font-weight:600;font-size:18px;letter-spacing:.1em;padding:13px;border-radius:14px}
+
 header.sub{padding-top:56px}
 @media (prefers-reduced-motion:no-preference){
   .b .pet svg{animation:bob 1.2s steps(2) infinite}
@@ -197,8 +302,8 @@ header.sub{padding-top:56px}
 </head>
 <body>
 <header>
-  <h1>BrainUp: 11 характеров на выбор</h1>
-  <p class="lead">Сейчас у приложения стандартный вид: фиолетовый градиент, эмодзи и закруглённые карточки. Так выглядит почти всё, что сделано на скорую руку. Ниже 11 направлений, которые запоминаются, и у каждого своя фишка. Листай вбок.</p>
+  <h1>BrainUp: 18 характеров на выбор</h1>
+  <p class="lead">Сейчас у приложения стандартный вид: фиолетовый градиент, эмодзи и закруглённые карточки. Так выглядит почти всё, что сделано на скорую руку. Ниже 18 направлений, которые запоминаются, и у каждого своя фишка. Листай вбок.</p>
 </header>
 
 <div class="rail" id="rail">
@@ -524,12 +629,186 @@ header.sub{padding-top:56px}
   <div class="ideas" id="ideas"></div>
 </section>
 
+<header class="sub">
+  <h1>И ещё 7</h1>
+  <p class="lead">Третья подборка: здесь у каждого варианта своя игровая «вселенная» с механикой, которая удерживает сама по себе.</p>
+</header>
+<div class="rail" id="rail3">
+  <!-- L -->
+  <div class="opt">
+    <div class="phone"><div class="scr l">
+      <div class="ttl"><div><b>МОЗГ МК-1</b><br>чертёж № 12 · масштаб 1:1</div><div>лист 3/8</div></div>
+      <svg width="270" height="260" viewBox="0 0 270 260" fill="none" stroke="#eaf2ff" stroke-width="1.5">
+        <circle cx="96" cy="110" r="52"/><circle cx="96" cy="110" r="14"/>
+        <g id="gear1"></g>
+        <circle cx="176" cy="150" r="38" stroke-dasharray="5 4"/><circle cx="176" cy="150" r="10" stroke-dasharray="5 4"/>
+        <circle cx="190" cy="66" r="26"/><circle cx="190" cy="66" r="7"/>
+        <path d="M30 210h210M30 204v12M240 204v12M96 162v40M176 188v14" stroke-width="1"/>
+        <path d="M42 110h-20M22 104v12" stroke-width="1"/>
+        <text x="110" y="226" stroke="none">240 мм</text>
+        <text x="200" y="200" stroke="none">C — Логика</text>
+        <text x="40" y="38" stroke="none">A — Память ✓</text>
+        <text x="200" y="30" stroke="none">B — Скорость ✓</text>
+        <text x="100" y="250" stroke="none">D — Внимание: не собрано</text>
+      </svg>
+      <div class="parts">
+        <div>A · память 71</div><div>B · скорость 58</div>
+        <div>C · логика 66</div><div><s>D · внимание</s></div>
+      </div>
+      <div class="btn">СОБРАТЬ ДЕТАЛЬ D →</div>
+    </div></div>
+    <h2>L. Чертёж</h2>
+    <span class="tag">инженерный · синяя бумага</span>
+    <p>Синяя чертёжная бумага, белые линии, размеры и подписи, как в конструкторском бюро.</p>
+    <p><b>Фишка:</b> ты <b>собираешь мозг-механизм</b> из деталей. Каждая игра выдаёт шестерёнку, и когда механизм собран, он <b>начинает крутиться</b> на главном экране. Следующий чертёж сложнее.</p>
+  </div>
+
+  <!-- M -->
+  <div class="opt">
+    <div class="phone"><div class="scr mm">
+      <div class="hh">ТВОЯ КАРТА ДНЯ</div>
+      <div class="t">Тяни карту</div>
+      <div class="fan">
+        <div class="card back c1"></div>
+        <div class="card c2"><div class="rk">7 ♦</div><div class="mid">🔢</div><div class="nm">Устный счёт</div></div>
+        <div class="card back c3"></div>
+      </div>
+      <div class="mod">Сегодня: очки ×2 за скорость</div>
+      <p>Вытянул карту — у игры дня свой модификатор. Завтра будет другой.</p>
+      <div class="btn">Сыграть карту</div>
+    </div></div>
+    <h2>M. Карточный стол</h2>
+    <span class="tag">азартный · бархат и золото</span>
+    <p>Зелёное сукно, кремовые карты с золотой рамкой, тасовка с шелестом. Ощущение, будто сел за хороший стол.</p>
+    <p><b>Фишка:</b> каждый день <b>тянешь карту</b>, а она задаёт игру и <b>модификатор</b>: «×2 за скорость», «зеркальный режим», «без права на ошибку». Редкие карты собираются в колоду.</p>
+  </div>
+
+  <!-- N -->
+  <div class="opt">
+    <div class="phone"><div class="scr nn">
+      <div class="board">
+        <div class="lbl">ОЧКИ НЕДЕЛИ</div>
+        <div class="score">2 418</div>
+        <div class="tm"><span>ДО КОНЦА 2Д 14Ч</span><span>МЕСТО 4</span></div>
+      </div>
+      <div class="lg">СЕРЕБРЯНАЯ ЛИГА <span>топ-5 идут выше ↑</span></div>
+      <table>
+        <tr><td>1</td><td>Дана</td><td>3 105</td></tr>
+        <tr><td>2</td><td>Тимур</td><td>2 870</td></tr>
+        <tr><td>3</td><td>Алина</td><td>2 512</td></tr>
+        <tr class="me"><td>4</td><td>Ты</td><td>2 418</td></tr>
+        <tr class="zone"><td>5</td><td>Марат</td><td>2 401</td></tr>
+        <tr><td>6</td><td>Нурлан</td><td>2 260</td></tr>
+        <tr><td>7</td><td>Айгерим</td><td>2 115</td></tr>
+      </table>
+      <div class="up">Марат отстаёт всего на 17 очков</div>
+    </div></div>
+    <h2>N. Табло и лига</h2>
+    <span class="tag">спортивный · соревнование</span>
+    <p>Тёмное табло с горящими цифрами, таблица, как на стадионе. Каждое очко ощущается, как гол.</p>
+    <p><b>Фишка:</b> <b>недельная лига</b> на 20 человек. Топ-5 переходят в лигу выше, последние вылетают. Видно, кто прямо за тобой, и хочется сыграть ещё раз.</p>
+  </div>
+
+  <!-- O -->
+  <div class="opt">
+    <div class="phone"><div class="scr o"><div class="page">
+      <div class="hh">ПАСПОРТ ПУТЕШЕСТВЕННИКА</div>
+      <div class="t">по стране Мозга · стр. 3</div>
+      <div class="stamps">
+        <div class="st s1">ОСТРОВ<br>ПАМЯТИ<small>20.12 · 71 очко</small></div>
+        <div class="st sq s2">ГОРОД<br>СКОРОСТИ<small>19.12 · 58</small></div>
+        <div class="st s3">ДОЛИНА<br>ЛОГИКИ<small>18.12 · 66</small></div>
+        <div class="st s4">ПИК<br>ВНИМАНИЯ<small>ещё не был</small></div>
+      </div>
+      <div class="next"><div>Следующая остановка<br><b>ПИК ВНИМАНИЯ</b></div><div class="ticket">БИЛЕТ →</div></div>
+    </div></div></div>
+    <h2>O. Паспорт</h2>
+    <span class="tag">путешествие · коллекция</span>
+    <p>Бордовая обложка, плотная бумага, разноцветные штампы, наклонённые как попало.</p>
+    <p><b>Фишка:</b> за каждую тренировку в паспорт ставится <b>штамп</b> места, где ты «побывал». Собрал все штампы региона, и открывается <b>новая страна</b> с новыми играми.</p>
+  </div>
+
+  <!-- P -->
+  <div class="opt">
+    <div class="phone"><div class="scr pp">
+      <div class="hh">СТОРОНА A · ТРЕНИРОВКА ДНЯ</div>
+      <div class="t">Альбом<br>«Пятница»</div>
+      <div class="rec"><div class="arm"></div><div class="lab">BRAIN<br>UP<br>45 об/мин</div></div>
+      <ol>
+        <li><span>1. Цепочка</span><span>1:00</span></li>
+        <li class="on"><span>2. Реакция</span><span>0:45</span></li>
+        <li><span>3. Ряды чисел</span><span>1:00</span></li>
+      </ol>
+    </div></div>
+    <h2>P. Пластинка</h2>
+    <span class="tag">музыкальный · яркий</span>
+    <p>Оранжевый фон, крутящийся винил, тонарм и треклист вместо списка игр. Всё звучит: каждый ответ — нота.</p>
+    <p><b>Фишка:</b> тренировка дня — это <b>альбом из 3 треков</b>. Твои ответы складываются в <b>мелодию</b>: чем точнее играешь, тем она красивее. Альбомы собираются в коллекцию.</p>
+  </div>
+
+  <!-- Q -->
+  <div class="opt">
+    <div class="phone"><div class="scr q">
+      <div class="icons">
+        <div class="ic">🧠<span>Мой мозг</span></div><div class="ic">🗂️<span>Игры</span></div><div class="ic">🏆<span>Рекорды</span></div><div class="ic">🗑️<span>Лень</span></div>
+      </div>
+      <div class="win">
+        <div class="tb"><span>Загрузка_знаний.exe</span><span><i>_</i><i>□</i><i>×</i></span></div>
+        <div class="body">
+          Установка навыка «Логика»…<br><br>
+          <div class="bar"><i></i></div>
+          <div style="margin-top:6px">64% · осталось 2 тренировки</div>
+          <div class="btns"><div class="qb qd">Продолжить</div><div class="qb">Отмена</div></div>
+        </div>
+      </div>
+      <div class="win err">
+        <div class="tb"><span>Внимание</span><span><i>×</i></span></div>
+        <div class="body">⚠️ Обнаружена лень (2 дня).<br>Рекомендуется запустить Тренировку.exe
+          <div class="btns"><div class="qb qd">ОК</div></div>
+        </div>
+      </div>
+      <div class="task"><div class="qb">Пуск</div><span>🔥 12 дн · 09:41</span></div>
+    </div></div>
+    <h2>Q. Старый компьютер</h2>
+    <span class="tag">ностальгия · с юмором</span>
+    <p>Рабочий стол из 90-х: серые окна, синие заголовки, иконки на бирюзовом фоне, полоски загрузки.</p>
+    <p><b>Фишка:</b> навыки <b>«устанавливаются»</b> с полоской прогресса, а лень выскакивает <b>окном-ошибкой</b>. Секретные «программы» открываются за достижения.</p>
+  </div>
+
+  <!-- R -->
+  <div class="opt">
+    <div class="phone"><div class="scr rr">
+      <div class="hh"><span>МИССИЯ «НЕЙРОН-12»</span><span>Т+12 ДН</span></div>
+      <div class="t">До Марса<br>осталось 3 тренировки</div>
+      <svg width="270" height="270" viewBox="0 0 270 270">
+        <path d="M40 240 Q60 120 150 110 T240 30" fill="none" stroke="#fff6e8" stroke-width="1.5" stroke-dasharray="3 6" opacity=".7"/>
+        <circle cx="40" cy="240" r="16" fill="#4aa3ff"/><path d="M30 236q8-6 14 2t6-6" stroke="#3ddc84" stroke-width="4" fill="none"/>
+        <text x="62" y="250">ЗЕМЛЯ</text>
+        <circle cx="150" cy="110" r="9" fill="#cfc7b8"/><text x="164" y="114">ЛУНА ✓</text>
+        <circle cx="236" cy="34" r="20" fill="#ff6b3d"/><circle cx="230" cy="28" r="4" fill="#c94a22"/><circle cx="242" cy="42" r="3" fill="#c94a22"/>
+        <text x="236" y="70" text-anchor="middle">МАРС</text>
+        <g transform="translate(196 74) rotate(40)">
+          <path d="M0-18c7 6 8 18 6 26H-6c-2-8-1-20 6-26z" fill="#fff6e8"/><circle cy="-4" r="3" fill="#4aa3ff"/>
+          <path d="M-6 4l-6 8h6zM6 4l6 8H6z" fill="#ff6b3d"/><path d="M-4 9q4 12 8 0" fill="#ffd23f"/>
+        </g>
+      </svg>
+      <div class="fuel"><span>ТОПЛИВО</span><div class="tank"><i></i></div><span>66%</span></div>
+      <div class="btn">ЗАПРАВИТЬ РАКЕТУ</div>
+    </div></div>
+    <h2>R. Космическая миссия</h2>
+    <span class="tag">приключение · путь</span>
+    <p>Ночное фиолетовое небо, тёплые оранжевые планеты, табло обратного отсчёта. Каждый день — шаг в путешествии.</p>
+    <p><b>Фишка:</b> тренировки — это <b>топливо для ракеты</b>, которая летит от планеты к планете. На каждой планете тебя ждёт <b>новая игра</b> и короткая история экипажа.</p>
+  </div>
+</div>
+<div class="nav"><button data-rail="rail3" data-dir="-1" aria-label="Предыдущий вариант">← Назад</button><button data-rail="rail3" data-dir="1" aria-label="Следующий вариант">Дальше →</button></div>
+
 <section class="dop">
   <h2>Чтобы хотелось возвращаться</h2>
   <p class="lead">Дизайн привлекает с первого взгляда, а возвращаться заставляют механики. Вот что работает в лучших играх и что я предлагаю встроить в любой из вариантов. Всё честно: без платных ловушек и навязчивых уведомлений. Человек должен уходить довольным, а не выжатым.</p>
   <div class="ideas" id="dop"></div>
 </section>
-<footer>Выбери букву дизайна (от A до K), 2–3 фишки и механики удержания, а я переделаю BrainUp. Можно сразу всё из раздела «Чтобы хотелось возвращаться». Можно смешать: например, плакат C с погодой мозга и дуэлью.</footer>
+<footer>Выбери букву дизайна (от A до R), 2–3 фишки и механики удержания, а я переделаю BrainUp. Можно сразу всё из раздела «Чтобы хотелось возвращаться». Можно смешать: например, плакат C с погодой мозга и дуэлью.</footer>
 
 <script>
 {
@@ -578,6 +857,13 @@ for (let i = 0; i <= 20; i++) {
   l.setAttribute('x1', 100 + Math.sin(a) * r1); l.setAttribute('y1', 100 - Math.cos(a) * r1);
   l.setAttribute('x2', 100 + Math.sin(a) * 88); l.setAttribute('y2', 100 - Math.cos(a) * 88);
   l.setAttribute('stroke-width', i % 5 ? 1.5 : 3); ticks.append(l);
+}
+// gear teeth (L)
+const g1 = document.getElementById('gear1');
+for (let i = 0; i < 12; i++) {
+  const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  r.setAttribute('x', 89); r.setAttribute('y', 50); r.setAttribute('width', 14); r.setAttribute('height', 10);
+  r.setAttribute('transform', `rotate(${i * 30} 96 110)`); g1.append(r);
 }
 // day dots (J)
 const zd = document.getElementById('zdots');
