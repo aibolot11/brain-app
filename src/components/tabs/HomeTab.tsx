@@ -12,7 +12,8 @@ import { play } from '../../lib/sound';
 import { C } from '../../lib/theme';
 import { FadeUp } from '../anim';
 import { Icon, IconName } from '../Icon';
-import { Pet } from '../Pet';
+import { GemCount } from '../GemCount';
+import { Pet, petName } from '../Pet';
 import { PixelText, ProgressBar } from '../ui';
 
 const startOfToday = () => {
@@ -72,6 +73,9 @@ export function HomeTab({ focused }: { focused: boolean }) {
           <Icon name="fire" size={14} />
           <PixelText size={9} color={C.warn}>{streak}</PixelText>
         </View>
+        <Pressable onPress={() => (play('tap'), go('/pets'))} style={st.pill} hitSlop={6} accessibilityLabel={t('pets.title')}>
+          <GemCount n={state.gems} size={9} />
+        </Pressable>
         <View style={{ flex: 1 }} />
         <View style={st.pill}>
           <PixelText size={9} color={C.warn}>LV {level}</PixelText>
@@ -83,7 +87,12 @@ export function HomeTab({ focused }: { focused: boolean }) {
 
       <FadeUp>
         <Pet compact size={92} mood={petMood} level={level} say={left ? t('hm.left', { n: left }) : t('hm.allDone')}>
-          <PixelText size={10}>{t('pet.name').toUpperCase()}</PixelText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <PixelText size={10}>{petName(state.pet).toUpperCase()}</PixelText>
+            <Pressable onPress={() => (play('tap'), go('/pets'))} hitSlop={8}>
+              <PixelText size={7} color={C.warn}>{t('pets.more')}</PixelText>
+            </Pressable>
+          </View>
           <ProgressBar value={levelProgress} color={C.good} height={8} />
           <Text style={st.small}>{t('home.toLevel', { xp: Math.round((1 - levelProgress) * XP_PER_LEVEL), level: level + 1 })}</Text>
         </Pet>

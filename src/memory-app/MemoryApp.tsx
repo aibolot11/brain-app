@@ -16,6 +16,7 @@ import Friends from '../app/friends';
 import IQTest from '../app/iq';
 import Profile from '../app/profile';
 import Auth from '../app/auth';
+import Pets from '../app/pets';
 import Player from '../app/player';
 import { Loading } from '../components/Loading';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -46,6 +47,7 @@ const matchPath = (path: string) => {
   if (path === '/iq') return { Screen: IQTest, params: {} };
   if (path === '/profile') return { Screen: Profile, params: {} };
   if (path === '/auth') return { Screen: Auth, params: {} };
+  if (path === '/pets') return { Screen: Pets, params: {} };
   if (path === '/player') return { Screen: Player, params: {} };
   if (path === '/chess') return { Screen: Chess, params: {} };
   if (path === '/checkers') return { Screen: Checkers, params: {} };

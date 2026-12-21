@@ -4,7 +4,7 @@ import { CATEGORIES, Category, GAMES, GameId, gameById, toBrainPoints } from './
 import { seeded } from './random';
 import { play } from './sound';
 import { View } from 'react-native';
-import { LevelToast } from '../components/LevelToast';
+import { GemToast, LevelToast } from '../components/LevelToast';
 import { Key, t } from './i18n';
 import { loadCloud, markSynced, saveCloud, useAccount } from './account';
 
@@ -26,6 +26,10 @@ type State = {
   ratingHist: { k: RatingKey; r: number; t: number }[];
   board: Record<RatingKey, { w: number; l: number; d: number }>;
   bonusXP: number;
+  /** Gems: earned by playing, spent on pets */
+  gems: number;
+  pets: string[];
+  pet: string;
 };
 
 const EMPTY: State = {
@@ -38,15 +42,25 @@ const EMPTY: State = {
   ratingHist: [],
   board: { chess: { w: 0, l: 0, d: 0 }, checkers: { w: 0, l: 0, d: 0 }, puzzles: { w: 0, l: 0, d: 0 } },
   bonusXP: 0,
+  gems: 0,
+  pets: ['blob'],
+  pet: 'blob',
 };
 
+const xpOf = (s: { plays: Play[]; bonusXP: number }) => s.plays.reduce((a, p) => a + p.p, 0) + (s.bonusXP ?? 0);
 const normalize = (saved: any): State => ({
   ...EMPTY,
   ...saved,
   ratings: { ...EMPTY.ratings, ...saved.ratings },
   board: { ...EMPTY.board, ...saved.board },
+  // players from before the gems get a start for what they already played
+  gems: typeof saved.gems === 'number' ? saved.gems : Math.floor(xpOf({ plays: saved.plays ?? [], bonusXP: saved.bonusXP ?? 0 }) / 15),
+  pets: Array.isArray(saved.pets) && saved.pets.length ? saved.pets : ['blob'],
+  pet: typeof saved.pet === 'string' ? saved.pet : 'blob',
 });
-const xpOf = (s: State) => s.plays.reduce((a, p) => a + p.p, 0) + s.bonusXP;
+
+/** How many gems each thing gives */
+export const GEMS = { play: 3, record: 5, win: 5, draw: 3, loss: 2, friendly: 2, plan: 20, level: 25 };
 
 export const RANKS = [0, 1000, 1200, 1400, 1600, 1800];
 export const rankOf = (r: number) => t(`rank.${RANKS.filter((m) => r >= m).length - 1}` as Key);
@@ -94,6 +108,8 @@ type Ctx = {
   petMood: 'happy' | 'ok' | 'sad' | 'sleep';
   markWorkoutDone: () => void;
   reset: () => void;
+  buyPet: (id: string, price: number) => boolean;
+  choosePet: (id: string) => void;
 };
 
 const ProgressCtx = createContext<Ctx | null>(null);
@@ -156,7 +172,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
         const best = { ...s.best };
         if (best[g] === undefined || score > (best[g] as number)) best[g] = score;
         const plays = [...s.plays, { g, s: score, p: points, t: Date.now() }].slice(-500);
-        return { ...s, plays, best, streak, lastDay: today };
+        return { ...s, plays, best, streak, lastDay: today, gems: s.gems + GEMS.play + (isRecord ? GEMS.record : 0) };
       });
       return { points, isRecord, prevBest };
     },
@@ -184,6 +200,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
           ratingHist: [...s.ratingHist, { k, r: after, t: Date.now() }].slice(-600),
           board: { ...s.board, [k]: rec },
           bonusXP: s.bonusXP + xp,
+          gems: s.gems + GEMS[result],
           streak: bumpStreak(s, today),
           lastDay: today,
         };
@@ -195,15 +212,26 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
 
   const playedFriendly = useCallback((xp: number) => {
     const today = dayKey();
-    setState((s) => ({ ...s, bonusXP: s.bonusXP + xp, streak: bumpStreak(s, today), lastDay: today }));
+    setState((s) => ({ ...s, bonusXP: s.bonusXP + xp, gems: s.gems + GEMS.friendly, streak: bumpStreak(s, today), lastDay: today }));
   }, []);
 
   const markWorkoutDone = useCallback(() => {
     const today = dayKey();
-    setState((s) => (s.workoutDays.includes(today) ? s : { ...s, workoutDays: [...s.workoutDays, today].slice(-400) }));
+    setState((s) => (s.workoutDays.includes(today) ? s : { ...s, gems: s.gems + GEMS.plan, workoutDays: [...s.workoutDays, today].slice(-400) }));
   }, []);
 
   const reset = useCallback(() => setState(EMPTY), []);
+
+  /** Buys a pet (false if not enough gems) and makes it the chosen one */
+  const buyPet = useCallback(
+    (id: string, price: number) => {
+      if (!state.pets.includes(id) && state.gems < price) return false;
+      setState((s) => (s.pets.includes(id) ? { ...s, pet: id } : { ...s, gems: s.gems - price, pets: [...s.pets, id], pet: id }));
+      return true;
+    },
+    [state.gems, state.pets],
+  );
+  const choosePet = useCallback((id: string) => setState((s) => (s.pets.includes(id) ? { ...s, pet: id } : s)), []);
 
   // 8-bit fanfare when the pet reaches a new level (not on first load or after a reset)
   const levelNow = Math.floor(totalXPNow / XP_PER_LEVEL) + 1;
@@ -213,6 +241,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     if (!ready) return;
     if (prevLevel.current !== null && levelNow > prevLevel.current) {
       const lv = levelNow;
+      setState((s) => ({ ...s, gems: s.gems + GEMS.level }));
       const t = setTimeout(() => {
         play('levelup');
         setToast(lv);
@@ -222,6 +251,21 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     }
     prevLevel.current = levelNow;
   }, [levelNow, ready]);
+
+  // "+N" gem toast whenever gems are earned
+  const prevGems = React.useRef<number | null>(null);
+  const [gain, setGain] = useState<{ n: number; k: number } | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const before = prevGems.current;
+    prevGems.current = state.gems;
+    if (before !== null && state.gems > before) setGain({ n: state.gems - before, k: Date.now() });
+  }, [state.gems, ready]);
+  useEffect(() => {
+    if (!gain) return;
+    const id = setTimeout(() => setGain(null), 1800);
+    return () => clearTimeout(id);
+  }, [gain]);
 
   const value = useMemo<Ctx>(() => {
     const today = dayKey();
@@ -266,14 +310,17 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       save,
       markWorkoutDone,
       reset,
+      buyPet,
+      choosePet,
     };
-  }, [state, ready, save, markWorkoutDone, reset, rate, playedFriendly, totalXPNow]);
+  }, [state, ready, save, markWorkoutDone, reset, rate, playedFriendly, totalXPNow, buyPet, choosePet]);
 
   return (
     <ProgressCtx.Provider value={value}>
       <View style={{ flex: 1 }}>
         {children}
         {toast !== null && <LevelToast key={toast} level={toast} onDone={() => setToast(null)} />}
+        {gain && <GemToast key={gain.k} n={gain.n} />}
       </View>
     </ProgressCtx.Provider>
   );

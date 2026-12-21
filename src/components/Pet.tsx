@@ -5,44 +5,28 @@ import { play } from '../lib/sound';
 import { C, PIXEL } from '../lib/theme';
 import { PixelSprite } from './PixelSprite';
 import { Key, t, tl } from '../lib/i18n';
+import { PETS, petById } from '../lib/pets';
+import { useProgress } from '../lib/progress';
 
 export type Mood = 'happy' | 'ok' | 'sad' | 'sleep';
-
-const BASE = [
-  '......xxxxxxxxxx......',
-  '....xxxxxxxxxxxxxx....',
-  '...xxdxxxxxdxxxxdxx...',
-  '..xxxxddxxxdxxxddxxx..',
-  '.xxdxxxxxxxdxxxxxxdxx.',
-  '.xxxddxxxxxdxxxxxddxx.',
-  'xxxxxxxxxxxdxxxxxxxxxx',
-  'xxxxxxxxxxxxxxxxxxxxxx',
-  'xxxxxxxxxxxxxxxxxxxxxx',
-  'xxxxxxxxxxxxxxxxxxxxxx',
-  '.xxxxxxxxxxxxxxxxxxxx.',
-  '.xxxxxxxxxxxxxxxxxxxx.',
-  '..xxxxxxxxxxxxxxxxxx..',
-  '....xxxxxxxxxxxxxx....',
-  '.....ff........ff.....',
-  '.....ff........ff.....',
-];
 
 const SPROUT = ['..........gg..........', '.........gggg.........', '..........g...........'];
 const CROWN = ['......y...yy...y......', '......yy.yyyy.yy......', '......yyyyyyyyyy......'];
 const NONE = ['......................', '......................', '......................'];
 
-export const PET_PALETTE: Record<string, string> = {
-  x: '#ff8fb1', d: '#d9577f', k: '#1b1f3a', w: '#ffffff', m: '#1b1f3a', c: '#ff5c8a',
-  f: '#ff8fb1', g: '#3ddc97', y: '#ffcf3f', z: '#9fb0ff',
-};
+/** The first pet's colours (the loading screen uses them) */
+export const PET_PALETTE = PETS[0].colors;
+
+/** The pet's name in the player's language */
+export const petName = (id: string) => (id === 'blob' ? t('pet.name') : t(`pets.${id}` as Key));
 
 const set = (rows: string[], r: number, c: number, ch: string) => {
   rows[r] = rows[r].slice(0, c) + ch + rows[r].slice(c + 1);
 };
 
-export function petSprite(mood: Mood, level: number): string[] {
+export function petSprite(mood: Mood, level: number, kind?: string): string[] {
   const top = level >= 6 ? CROWN : level >= 3 ? SPROUT : NONE;
-  const body = [...BASE];
+  const body = [...petById(kind).body];
   const o = 0; // body row offset
   if (mood === 'sleep' || mood === 'sad') {
     for (const c of [5, 6, 7, 14, 15, 16]) set(body, o + 8, c, 'k');
@@ -69,8 +53,10 @@ export function petSprite(mood: Mood, level: number): string[] {
 
 const LINES = new Proxy({} as Record<Mood, string[]>, { get: (_, mood) => tl(`pet.${String(mood)}` as Key) });
 
-export function Pet({ mood, level, size = 132, say, compact, children }: { mood: Mood; level: number; size?: number; say?: string; compact?: boolean; children?: React.ReactNode }) {
-  const rows = useMemo(() => petSprite(mood, level), [mood, level]);
+export function Pet({ mood, level, size = 132, say, compact, children, kind }: { mood: Mood; level: number; size?: number; say?: string; compact?: boolean; children?: React.ReactNode; kind?: string }) {
+  const chosen = useProgress().state.pet;
+  const pet = petById(kind ?? chosen);
+  const rows = useMemo(() => petSprite(mood, level, pet.id), [mood, level, pet.id]);
   const [line, setLine] = useState(() => LINES[mood][0]);
   const [poked, setPoked] = useState(false);
   const text = say && !poked ? say : line;
@@ -107,7 +93,7 @@ export function Pet({ mood, level, size = 132, say, compact, children }: { mood:
       <View style={st.row}>
         <Pressable onPress={poke} accessibilityLabel={t('pet.name')}>
           <Animated.View style={{ transform: [{ translateY: y }] }}>
-            <PixelSprite rows={rows} palette={PET_PALETTE} size={size} outline={C.bg} />
+            <PixelSprite rows={rows} palette={pet.colors} size={size} outline={C.bg} />
           </Animated.View>
         </Pressable>
         <View style={{ flex: 1, gap: 7 }}>
@@ -124,7 +110,7 @@ export function Pet({ mood, level, size = 132, say, compact, children }: { mood:
         <Text style={st.bubbleTxt}>{text}</Text>
       </View>
       <Animated.View style={{ transform: [{ translateY: y }], marginTop: 8 }}>
-        <PixelSprite rows={rows} palette={PET_PALETTE} size={size} outline={C.bg} />
+        <PixelSprite rows={rows} palette={pet.colors} size={size} outline={C.bg} />
       </Animated.View>
     </Pressable>
   );

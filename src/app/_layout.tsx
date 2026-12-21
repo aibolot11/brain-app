@@ -41,6 +41,7 @@ export default function RootLayout() {
           <Stack.Screen name="profile" />
           <Stack.Screen name="player" />
           <Stack.Screen name="auth" />
+          <Stack.Screen name="pets" />
           <Stack.Screen name="iq" options={{ gestureEnabled: false }} />
           <Stack.Screen name="chess" options={{ gestureEnabled: false }} />
           <Stack.Screen name="checkers" options={{ gestureEnabled: false }} />
