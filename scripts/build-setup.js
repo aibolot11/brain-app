@@ -6,6 +6,8 @@ const root = path.join(__dirname, '..');
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const sql = fs.readFileSync(path.join(root, 'supabase', 'schema.sql'), 'utf8');
 const fn = fs.readFileSync(path.join(root, 'docs', 'setup', 'play.ts'), 'utf8');
+// The version tag changes whenever the server code changes, so Supabase cannot reuse a cached old copy
+const ver = require('crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'docs', 'setup', 'play.js'))).digest('hex').slice(0, 8);
 
 const html = `<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
@@ -61,7 +63,7 @@ const html = `<!DOCTYPE html>
     <li>Нажми <b>Deploy function</b> и дождись зелёной галочки.</li>
   </ol>
   <p><b>С телефона</b> вставлять 600 строк неудобно — можно вставить всего одну строку:</p>
-  <pre id="short">import "https://raw.githubusercontent.com/aibolot11/brain-app/claude/charming-davinci-2icnz9/docs/setup/play.js";</pre>
+  <pre id="short">import "https://raw.githubusercontent.com/aibolot11/brain-app/claude/charming-davinci-2icnz9/docs/setup/play.js?v=${ver}";</pre>
   <button data-copy="short">Скопировать одну строку</button>
   <details><summary>Посмотреть код</summary><pre id="fn">${esc(fn)}</pre></details>
 </div>
