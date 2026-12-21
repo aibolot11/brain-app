@@ -7,52 +7,17 @@ import { PixelSprite } from './PixelSprite';
 import { Key, t, tl } from '../lib/i18n';
 import { PETS, petById } from '../lib/pets';
 import { festive } from '../lib/season';
-import { dress, WEAR_COLORS, type Worn } from '../lib/wear';
+import { WEAR_COLORS, type Worn } from '../lib/wear';
+import { type Mood, petSprite } from '../lib/petSprite';
+
+export { petSprite, type Mood };
 import { useProgress } from '../lib/progress';
-
-export type Mood = 'happy' | 'ok' | 'sad' | 'sleep';
-
-const SPROUT = ['..........gg..........', '.........gggg.........', '..........g...........'];
-const CROWN = ['......y...yy...y......', '......yy.yyyy.yy......', '......yyyyyyyyyy......'];
-const NONE = ['......................', '......................', '......................'];
 
 /** The first pet's colours (the loading screen uses them) */
 export const PET_PALETTE = PETS[0].colors;
 
 /** The pet's name in the player's language */
 export const petName = (id: string) => (id === 'blob' ? t('pet.name') : t(`pets.${id}` as Key));
-
-const set = (rows: string[], r: number, c: number, ch: string) => {
-  rows[r] = rows[r].slice(0, c) + ch + rows[r].slice(c + 1);
-};
-
-export function petSprite(mood: Mood, level: number, kind?: string, worn?: Worn): string[] {
-  // a hat takes the place of the sprout or crown
-  const top = worn?.head ? NONE : level >= 6 ? CROWN : level >= 3 ? SPROUT : NONE;
-  const body = [...petById(kind).body];
-  const o = 0; // body row offset
-  if (mood === 'sleep' || mood === 'sad') {
-    for (const c of [5, 6, 7, 14, 15, 16]) set(body, o + 8, c, 'k');
-    if (mood === 'sad') {
-      set(body, o + 7, 5, 'k'); set(body, o + 7, 16, 'k'); // sad brows
-      for (const c of [9, 10, 11, 12]) set(body, o + 10, c, 'm');
-      set(body, o + 11, 8, 'm'); set(body, o + 11, 13, 'm');
-    } else {
-      for (const c of [10, 11]) set(body, o + 10, c, 'm');
-    }
-  } else {
-    for (const [r, c] of [[7, 6], [7, 7], [8, 6], [8, 7], [7, 14], [7, 15], [8, 14], [8, 15]]) set(body, o + r, c, 'k');
-    set(body, o + 7, 6, 'w'); set(body, o + 7, 14, 'w');
-    if (mood === 'happy') {
-      set(body, o + 10, 8, 'm'); set(body, o + 10, 13, 'm');
-      for (const c of [9, 10, 11, 12]) set(body, o + 11, c, 'm');
-      for (const c of [4, 5, 16, 17]) set(body, o + 9, c, 'c');
-    } else {
-      for (const c of [9, 10, 11, 12]) set(body, o + 10, c, 'm');
-    }
-  }
-  return dress([...top, ...body], worn);
-}
 
 const LINES = new Proxy({} as Record<Mood, string[]>, {
   // in the New Year season an awake pet also says festive things
