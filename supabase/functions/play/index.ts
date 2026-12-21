@@ -124,6 +124,33 @@ async function load(id: unknown): Promise<Game> {
   return data as Game;
 }
 
+const MAX_OFFERS = 3;
+
+/** Draw-offer fields kept from one state to the next: only the mover's own offer survives a move */
+function carryOffer(prev: any, next: any, mover: Side) {
+  return {
+    ...next,
+    offer: prev?.offer === mover ? mover : null,
+    offers_w: Number(prev?.offers_w ?? 0),
+    offers_b: Number(prev?.offers_b ?? 0),
+  };
+}
+
+/** Writes a new state for the same position (no move): fails if a move happened meanwhile */
+async function patchState(g: Game, state: any): Promise<Game> {
+  const { data, error } = await db
+    .from('games')
+    .update({ state, updated_at: new Date().toISOString() })
+    .eq('id', g.id)
+    .eq('ply', g.ply)
+    .eq('status', 'active')
+    .select('*')
+    .maybeSingle();
+  if (error) fail(500, error.message);
+  if (!data) fail(409, 'Позиция изменилась');
+  return data as Game;
+}
+
 async function finish(g: Game, result: Side | 'draw', reason: string): Promise<Game> {
   const { data, error } = await db.rpc('finish_game', { gid: g.id, res: result, why: reason });
   if (error) fail(500, error.message);
@@ -340,6 +367,7 @@ const handlers: Record<string, (uid: string, b: any) => Promise<unknown>> = {
       record = { path: m!.path, captured: m!.captured.length };
     }
 
+    state = carryOffer(g.state, state, me!);
     const { data, error } = await db
       .from('games')
       .update({
@@ -361,6 +389,28 @@ const handlers: Record<string, (uid: string, b: any) => Promise<unknown>> = {
     g = data as Game;
     if (over) g = await finish(g, over.result, over.reason);
     return { game: g };
+  },
+
+  /** Offer a draw (online). The offer lives in the game state until answered or the opponent moves. */
+  async draw_offer(uid, b) {
+    const g = await load(b.id);
+    const me = colorOf(g, uid);
+    if (!me || g.status !== 'active') fail(400, 'Игра уже закончилась');
+    if (g.ply < 2) fail(400, 'Ничью можно предложить после первых ходов');
+    if (g.state?.offer) fail(409, g.state.offer === me ? 'Ты уже предложил ничью' : 'Соперник уже предлагает ничью — ответь ему');
+    const used = Number(g.state?.[`offers_${me}`] ?? 0);
+    if (used >= MAX_OFFERS) fail(429, 'Больше предлагать ничью в этой партии нельзя');
+    return { game: await patchState(g, { ...g.state, offer: me, [`offers_${me}`]: used + 1 }) };
+  },
+
+  /** Accept or decline the opponent's draw offer */
+  async draw_answer(uid, b) {
+    const g = await load(b.id);
+    const me = colorOf(g, uid);
+    if (!me || g.status !== 'active') fail(400, 'Игра уже закончилась');
+    if (g.state?.offer !== other(me!)) fail(409, 'Предложение ничьей уже не действует');
+    if (b.accept === true) return { game: await finish(g, 'draw', 'Ничья по соглашению') };
+    return { game: await patchState(g, { ...g.state, offer: null }) };
   },
 
   async resign(uid, b) {

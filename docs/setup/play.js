@@ -454,6 +454,21 @@ async function load(id) {
   if (!data) fail(404, "\u0418\u0433\u0440\u0430 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430");
   return data;
 }
+var MAX_OFFERS = 3;
+function carryOffer(prev, next, mover) {
+  return {
+    ...next,
+    offer: prev?.offer === mover ? mover : null,
+    offers_w: Number(prev?.offers_w ?? 0),
+    offers_b: Number(prev?.offers_b ?? 0)
+  };
+}
+async function patchState(g, state) {
+  const { data, error } = await db.from("games").update({ state, updated_at: (/* @__PURE__ */ new Date()).toISOString() }).eq("id", g.id).eq("ply", g.ply).eq("status", "active").select("*").maybeSingle();
+  if (error) fail(500, error.message);
+  if (!data) fail(409, "\u041F\u043E\u0437\u0438\u0446\u0438\u044F \u0438\u0437\u043C\u0435\u043D\u0438\u043B\u0430\u0441\u044C");
+  return data;
+}
 async function finish(g, result, reason) {
   const { data, error } = await db.rpc("finish_game", { gid: g.id, res: result, why: reason });
   if (error) fail(500, error.message);
@@ -629,6 +644,7 @@ var handlers = {
       if (s.over) over = { result: s.result, reason: s.reason };
       record = { path: m.path, captured: m.captured.length };
     }
+    state = carryOffer(g.state, state, me);
     const { data, error } = await db.from("games").update({
       state,
       moves: [...g.moves, record],
@@ -643,6 +659,26 @@ var handlers = {
     g = data;
     if (over) g = await finish(g, over.result, over.reason);
     return { game: g };
+  },
+  /** Offer a draw (online). The offer lives in the game state until answered or the opponent moves. */
+  async draw_offer(uid, b) {
+    const g = await load(b.id);
+    const me = colorOf2(g, uid);
+    if (!me || g.status !== "active") fail(400, "\u0418\u0433\u0440\u0430 \u0443\u0436\u0435 \u0437\u0430\u043A\u043E\u043D\u0447\u0438\u043B\u0430\u0441\u044C");
+    if (g.ply < 2) fail(400, "\u041D\u0438\u0447\u044C\u044E \u043C\u043E\u0436\u043D\u043E \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0438\u0442\u044C \u043F\u043E\u0441\u043B\u0435 \u043F\u0435\u0440\u0432\u044B\u0445 \u0445\u043E\u0434\u043E\u0432");
+    if (g.state?.offer) fail(409, g.state.offer === me ? "\u0422\u044B \u0443\u0436\u0435 \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0438\u043B \u043D\u0438\u0447\u044C\u044E" : "\u0421\u043E\u043F\u0435\u0440\u043D\u0438\u043A \u0443\u0436\u0435 \u043F\u0440\u0435\u0434\u043B\u0430\u0433\u0430\u0435\u0442 \u043D\u0438\u0447\u044C\u044E \u2014 \u043E\u0442\u0432\u0435\u0442\u044C \u0435\u043C\u0443");
+    const used = Number(g.state?.[`offers_${me}`] ?? 0);
+    if (used >= MAX_OFFERS) fail(429, "\u0411\u043E\u043B\u044C\u0448\u0435 \u043F\u0440\u0435\u0434\u043B\u0430\u0433\u0430\u0442\u044C \u043D\u0438\u0447\u044C\u044E \u0432 \u044D\u0442\u043E\u0439 \u043F\u0430\u0440\u0442\u0438\u0438 \u043D\u0435\u043B\u044C\u0437\u044F");
+    return { game: await patchState(g, { ...g.state, offer: me, [`offers_${me}`]: used + 1 }) };
+  },
+  /** Accept or decline the opponent's draw offer */
+  async draw_answer(uid, b) {
+    const g = await load(b.id);
+    const me = colorOf2(g, uid);
+    if (!me || g.status !== "active") fail(400, "\u0418\u0433\u0440\u0430 \u0443\u0436\u0435 \u0437\u0430\u043A\u043E\u043D\u0447\u0438\u043B\u0430\u0441\u044C");
+    if (g.state?.offer !== other(me)) fail(409, "\u041F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u043D\u0438\u0447\u044C\u0435\u0439 \u0443\u0436\u0435 \u043D\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442");
+    if (b.accept === true) return { game: await finish(g, "draw", "\u041D\u0438\u0447\u044C\u044F \u043F\u043E \u0441\u043E\u0433\u043B\u0430\u0448\u0435\u043D\u0438\u044E") };
+    return { game: await patchState(g, { ...g.state, offer: null }) };
   },
   async resign(uid, b) {
     const g = await load(b.id);

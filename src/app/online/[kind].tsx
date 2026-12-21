@@ -12,6 +12,7 @@ import { useNav } from '../../lib/nav';
 import * as Clipboard from 'expo-clipboard';
 import { confirmAsk, notify } from '../../lib/confirm';
 import { Avatar } from '../../components/Avatar';
+import { Icon } from '../../components/Icon';
 import { refreshAccount, useAccount } from '../../lib/account';
 import { material, replay } from '../../lib/chess/notation';
 import { MoveList, ReviewArrows, ToolBar } from '../../components/board/ChessTools';
@@ -433,7 +434,7 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
   useEffect(
     () =>
       watchGame(initial.id, (n) => {
-        setG((old) => (!isGame(n) || n.ply < old.ply || (n.ply === old.ply && n.status === old.status) ? old : n));
+        setG((old) => (!isGame(n) || n.ply < old.ply || (n.ply === old.ply && n.status === old.status && Date.parse(n.updated_at) <= Date.parse(old.updated_at)) ? old : n));
         if (n.ply > lastPly.current) {
           lastPly.current = n.ply;
           if (n.turn === mine) moveSound(n);
@@ -543,6 +544,32 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
   };
 
   const [review, setReview] = useState(false);
+  const [drawBusy, setDrawBusy] = useState(false);
+  const offer: Side | null = g.status === 'active' ? (g.state?.offer ?? null) : null;
+  const offersLeft = 3 - Number(g.state?.[`offers_${mine}`] ?? 0);
+  // a sound when the opponent offers a draw
+  const seenOffer = useRef<Side | null>(null);
+  useEffect(() => {
+    if (offer && offer !== mine && seenOffer.current !== offer) play('pop');
+    seenOffer.current = offer;
+  }, [offer]); // eslint-disable-line react-hooks/exhaustive-deps
+  const drawCall = async (action: 'draw_offer' | 'draw_answer', body: Record<string, unknown> = {}) => {
+    setDrawBusy(true);
+    try {
+      const r = await api(action, { id: g.id, ...body });
+      if (isGame(r.game)) setG(r.game);
+      setErr('');
+    } catch (e: any) {
+      setErr(tx(e.message));
+      play('bad');
+    }
+    setDrawBusy(false);
+  };
+  const offerDraw = async () => {
+    if (!(await confirmAsk(t('dr.offer'), t('dr.offerMsg', { n: offersLeft }), t('dr.offerOk')))) return;
+    play('tap');
+    drawCall('draw_offer');
+  };
   const resign = async () => {
     if (g.status !== 'active') return;
     if (!(await confirmAsk(t('b.resign'), t('ch.resignMsg'), t('b.resign')))) return;
@@ -625,13 +652,40 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
             {t('b.mustCapture')}
           </PixelText>
         )}
+        {offer && offer !== mine && (
+          <PopIn>
+            <Card style={{ gap: 10, borderColor: C.warn }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Icon name="scales" size={26} />
+                <Text style={[st.txt, { flex: 1 }]}>{t('dr.incoming', { nick: who(mine === 'w' ? 'b' : 'w').name.replace(t('on.youTag'), '') })}</Text>
+              </View>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Button title={t('dr.decline')} variant="ghost" disabled={drawBusy} onPress={() => drawCall('draw_answer', { accept: false })} style={{ flex: 1 }} />
+                <Button title={t('dr.accept')} color={C.good} disabled={drawBusy} onPress={() => drawCall('draw_answer', { accept: true })} style={{ flex: 1 }} />
+              </View>
+            </Card>
+          </PopIn>
+        )}
+        {offer === mine && <Text style={[st.sub, { textAlign: 'center', color: C.warn }]}>{t('dr.waiting')}</Text>}
         {rep && <MoveList sans={rep.sans} at={at} onPick={(n) => setLook(n >= total ? null : n)} />}
         {rep && total > 0 && <ReviewArrows at={at} total={total} onGo={(n) => setLook(n >= total ? null : n)} />}
         <ToolBar
           tools={[
             { key: 'flip', label: t('ch.flip'), glyph: '⇅', onPress: () => (play('tap'), setTurned((x) => !x)) },
             { key: 'theme', label: t('ch.theme'), icon: 'palette', onPress: () => (play('select'), setSetting('board', nextTheme(settings.board))) },
-            ...(g.status === 'active' ? [{ key: 'resign', label: t('b.resign'), icon: 'flag' as const, onPress: resign }] : []),
+            ...(g.status === 'active'
+              ? [
+                  {
+                    key: 'draw',
+                    label: t('dr.short'),
+                    icon: 'scales' as const,
+                    onPress: offerDraw,
+                    disabled: drawBusy || !!offer || g.ply < 2 || offersLeft <= 0,
+                    on: offer === mine,
+                  },
+                  { key: 'resign', label: t('b.resign'), icon: 'flag' as const, onPress: resign },
+                ]
+              : []),
           ]}
         />
       </ScrollView>
