@@ -1,5 +1,6 @@
 // Phone app: plays the pre-rendered WAV files (scripts/make-sounds.py). The web uses sound.web.ts.
 import { AudioPlayer, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+import { festive } from './season';
 import { getSettings } from './settings';
 import type { SoundName } from './soundSpecs';
 
@@ -40,16 +41,31 @@ const FILES: Record<string, number> = {
   note14: require('../../assets/sounds/note14.wav'),
   note15: require('../../assets/sounds/note15.wav'),
 };
+/** New Year bells (scripts/make-sounds.py), used in the festive season */
+const NY_FILES: Record<string, number> = {
+  tap: require('../../assets/sounds/ny_tap.wav'),
+  select: require('../../assets/sounds/ny_select.wav'),
+  ok: require('../../assets/sounds/ny_ok.wav'),
+  coin: require('../../assets/sounds/ny_coin.wav'),
+  start: require('../../assets/sounds/ny_start.wav'),
+  finish: require('../../assets/sounds/ny_finish.wav'),
+  record: require('../../assets/sounds/ny_record.wav'),
+  win: require('../../assets/sounds/ny_win.wav'),
+  levelup: require('../../assets/sounds/ny_levelup.wav'),
+  pet: require('../../assets/sounds/ny_pet.wav'),
+};
 
-// Respect the iPhone silent switch and don't stop the user's music
+// Play with the silent switch on too (sound has its own switch in Settings), mixed with the user's music
 setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }).catch(() => {});
 
 const players: Record<string, AudioPlayer> = {};
 
 export function play(name: SoundName) {
   if (!getSettings().sound || !FILES[name]) return;
+  const ny = festive() && NY_FILES[name];
+  const key = ny ? `ny_${name}` : name;
   try {
-    const p = (players[name] ??= createAudioPlayer(FILES[name]));
+    const p = (players[key] ??= createAudioPlayer(ny || FILES[name]));
     p.seekTo(0).catch(() => {});
     p.play();
   } catch {

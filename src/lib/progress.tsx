@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { GemToast, LevelToast } from '../components/LevelToast';
 import { Key, t } from './i18n';
 import { loadCloud, markSynced, saveCloud, useAccount } from './account';
+import type { Slot, Worn } from './wear';
 
 const KEY = 'brainup:v1';
 
@@ -30,6 +31,16 @@ type State = {
   gems: number;
   pets: string[];
   pet: string;
+  /** owned wearables and what the pet wears */
+  items: string[];
+  wear: Worn;
+  /** bought board themes (the free ones are always there) */
+  boards: string[];
+  /** streak freezes in stock, and the day one last saved the streak */
+  freezes: number;
+  frozeOn: string | null;
+  /** the New Year season whose gift was opened */
+  gift: string | null;
 };
 
 const EMPTY: State = {
@@ -45,6 +56,12 @@ const EMPTY: State = {
   gems: 0,
   pets: ['blob'],
   pet: 'blob',
+  items: [],
+  wear: {},
+  boards: [],
+  freezes: 0,
+  frozeOn: null,
+  gift: null,
 };
 
 const xpOf = (s: { plays: Play[]; bonusXP: number }) => s.plays.reduce((a, p) => a + p.p, 0) + (s.bonusXP ?? 0);
@@ -57,9 +74,18 @@ const normalize = (saved: any): State => ({
   gems: typeof saved.gems === 'number' ? saved.gems : Math.floor(xpOf({ plays: saved.plays ?? [], bonusXP: saved.bonusXP ?? 0 }) / 15),
   pets: Array.isArray(saved.pets) && saved.pets.length ? saved.pets : ['blob'],
   pet: typeof saved.pet === 'string' ? saved.pet : 'blob',
+  items: Array.isArray(saved.items) ? saved.items : [],
+  wear: saved.wear && typeof saved.wear === 'object' ? saved.wear : {},
+  boards: Array.isArray(saved.boards) ? saved.boards : [],
+  freezes: typeof saved.freezes === 'number' ? saved.freezes : 0,
 });
 
 /** How many gems each thing gives */
+/** Price of one streak freeze, and how many can be kept */
+export const FREEZE = { price: 50, max: 2 };
+/** The New Year gift: gems and a hat */
+export const GIFT = { gems: 50, item: 'santa' };
+
 export const GEMS = { play: 3, record: 5, win: 5, draw: 3, loss: 2, friendly: 2, plan: 20, level: 25 };
 
 export const RANKS = [0, 1000, 1200, 1400, 1600, 1800];
@@ -110,6 +136,9 @@ type Ctx = {
   reset: () => void;
   buyPet: (id: string, price: number) => boolean;
   choosePet: (id: string) => void;
+  buy: (kind: 'pet' | 'item' | 'board' | 'freeze', id: string, price: number) => boolean;
+  putOn: (slot: Slot, id: string | null) => void;
+  claimGift: (season: string, item: string, gems: number) => void;
 };
 
 const ProgressCtx = createContext<Ctx | null>(null);
@@ -222,14 +251,36 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
 
   const reset = useCallback(() => setState(EMPTY), []);
 
-  /** Buys a pet (false if not enough gems) and makes it the chosen one */
-  const buyPet = useCallback(
-    (id: string, price: number) => {
-      if (!state.pets.includes(id) && state.gems < price) return false;
-      setState((s) => (s.pets.includes(id) ? { ...s, pet: id } : { ...s, gems: s.gems - price, pets: [...s.pets, id], pet: id }));
+  /** Buys something from the shop (false if not enough gems): a pet, a wearable, a board theme or a streak freeze */
+  const buy = useCallback(
+    (kind: 'pet' | 'item' | 'board' | 'freeze', id: string, price: number) => {
+      if (state.gems < price) return false;
+      if (kind === 'freeze' && state.freezes >= FREEZE.max) return false;
+      setState((s) => {
+        if (s.gems < price) return s;
+        const gems = s.gems - price;
+        if (kind === 'pet') return s.pets.includes(id) ? s : { ...s, gems, pets: [...s.pets, id], pet: id };
+        if (kind === 'item') return s.items.includes(id) ? s : { ...s, gems, items: [...s.items, id] };
+        if (kind === 'board') return s.boards.includes(id) ? s : { ...s, gems, boards: [...s.boards, id] };
+        return s.freezes >= FREEZE.max ? s : { ...s, gems, freezes: s.freezes + 1 };
+      });
       return true;
     },
-    [state.gems, state.pets],
+    [state.gems, state.freezes],
+  );
+  const buyPet = useCallback((id: string, price: number) => (state.pets.includes(id) ? (setState((s) => ({ ...s, pet: id })), true) : buy('pet', id, price)), [buy, state.pets]);
+  const putOn = useCallback(
+    (slot: Slot, id: string | null) => setState((s) => (id && !s.items.includes(id) ? s : { ...s, wear: { ...s.wear, [slot]: id } })),
+    [],
+  );
+  const claimGift = useCallback(
+    (season: string, item: string, gems: number) =>
+      setState((s) =>
+        s.gift === season
+          ? s
+          : { ...s, gift: season, gems: s.gems + gems, items: s.items.includes(item) ? s.items : [...s.items, item], wear: { ...s.wear, head: item } },
+      ),
+    [],
   );
   const choosePet = useCallback((id: string) => setState((s) => (s.pets.includes(id) ? { ...s, pet: id } : s)), []);
 
@@ -251,6 +302,20 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     }
     prevLevel.current = levelNow;
   }, [levelNow, ready]);
+
+  // Streak freeze: if days were missed, spend freezes (one per missed day) so the streak lives on
+  useEffect(() => {
+    if (!ready) return;
+    const today = dayKey();
+    setState((s) => {
+      if (!s.lastDay || s.streak <= 0) return s;
+      const missed = daysBetween(s.lastDay, today) - 1;
+      if (missed < 1 || s.freezes < missed) return s;
+      const y = new Date();
+      y.setDate(y.getDate() - 1);
+      return { ...s, freezes: s.freezes - missed, lastDay: dayKey(y), frozeOn: today };
+    });
+  }, [ready]);
 
   // "+N" gem toast whenever gems are earned
   const prevGems = React.useRef<number | null>(null);
@@ -312,8 +377,11 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       reset,
       buyPet,
       choosePet,
+      buy,
+      putOn,
+      claimGift,
     };
-  }, [state, ready, save, markWorkoutDone, reset, rate, playedFriendly, totalXPNow, buyPet, choosePet]);
+  }, [state, ready, save, markWorkoutDone, reset, rate, playedFriendly, totalXPNow, buyPet, choosePet, buy, putOn, claimGift]);
 
   return (
     <ProgressCtx.Provider value={value}>

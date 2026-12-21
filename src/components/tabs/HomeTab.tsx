@@ -7,10 +7,12 @@ import { CATEGORIES, gameById } from '../../lib/games';
 import { t } from '../../lib/i18n';
 import { useNav } from '../../lib/nav';
 import { activeGame, getProfiles, OnlineGame } from '../../lib/online/client';
-import { useProgress, XP_PER_LEVEL } from '../../lib/progress';
+import { dayKey, GIFT, useProgress, XP_PER_LEVEL } from '../../lib/progress';
+import { seasonId, useFestive } from '../../lib/season';
 import { play } from '../../lib/sound';
 import { C } from '../../lib/theme';
-import { FadeUp } from '../anim';
+import { FadeUp, PopIn } from '../anim';
+import { Garland } from '../Winter';
 import { Icon, IconName } from '../Icon';
 import { GemCount } from '../GemCount';
 import { Pet, petName } from '../Pet';
@@ -25,7 +27,11 @@ const startOfToday = () => {
 export function HomeTab({ focused }: { focused: boolean }) {
   const nav = useNav();
   const acc = useAccount();
-  const { streak, level, levelProgress, todayWorkout, workoutDoneToday, markWorkoutDone, state, petMood } = useProgress();
+  const { streak, level, levelProgress, todayWorkout, workoutDoneToday, markWorkoutDone, state, petMood, claimGift } = useProgress();
+  const ny = useFestive();
+  const season = seasonId();
+  const giftReady = ny && state.gift !== season;
+  const savedToday = state.frozeOn === dayKey();
   const pz = usePuzzleStore();
   const daily = dailyResult(pz);
   const [game, setGame] = useState<{ g: OnlineGame; nick: string } | null>(null);
@@ -72,6 +78,12 @@ export function HomeTab({ focused }: { focused: boolean }) {
         <View style={st.pill}>
           <Icon name="fire" size={14} />
           <PixelText size={9} color={C.warn}>{streak}</PixelText>
+          {state.freezes > 0 && (
+            <>
+              <Icon name="snowflake" size={12} />
+              <PixelText size={8} color="#8fd3ff">{state.freezes}</PixelText>
+            </>
+          )}
         </View>
         <Pressable onPress={() => (play('tap'), go('/pets'))} style={st.pill} hitSlop={6} accessibilityLabel={t('pets.title')}>
           <GemCount n={state.gems} size={9} />
@@ -84,6 +96,36 @@ export function HomeTab({ focused }: { focused: boolean }) {
           <Icon name="gear" size={16} />
         </Pressable>
       </View>
+
+      {ny && <Garland />}
+
+      {savedToday && (
+        <View style={[st.row, { borderColor: '#8fd3ff' }]}>
+          <Icon name="snowflake" size={26} />
+          <Text style={[st.title, { flex: 1, fontSize: 13 }]}>{t('fz.saved', { n: state.freezes })}</Text>
+        </View>
+      )}
+
+      {giftReady && (
+        <PopIn>
+          <Pressable
+            onPress={() => {
+              play('levelup');
+              claimGift(season, GIFT.item, GIFT.gems);
+            }}
+            style={({ pressed }) => [st.row, { borderColor: '#ff6b6b', backgroundColor: '#3a2140' }, pressed && { opacity: 0.85 }]}
+          >
+            <Icon name="gift" size={34} />
+            <View style={{ flex: 1, gap: 3 }}>
+              <PixelText size={9} color="#ffb3c0">{t('ny.gift')}</PixelText>
+              <Text style={st.small}>{t('ny.giftSub', { n: GIFT.gems })}</Text>
+            </View>
+            <View style={[st.playBtn, { backgroundColor: '#e8413b', borderBottomColor: '#8c1d1d' }]}>
+              <PixelText size={8} color="#fff">{t('ny.open')}</PixelText>
+            </View>
+          </Pressable>
+        </PopIn>
+      )}
 
       <FadeUp>
         <Pet compact size={92} mood={petMood} level={level} say={left ? t('hm.left', { n: left }) : t('hm.allDone')}>

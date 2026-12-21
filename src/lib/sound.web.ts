@@ -1,6 +1,7 @@
 // Web: synthesizes the sounds live with Web Audio (no files, so the single-file build stays self-contained).
 import { getSettings } from './settings';
-import { SOUNDS, SoundName } from './soundSpecs';
+import { festive } from './season';
+import { NY_SOUNDS, SOUNDS, SoundName } from './soundSpecs';
 
 let ctx: AudioContext | null = null;
 
@@ -59,7 +60,7 @@ if (typeof window !== 'undefined') {
 
 export function play(name: SoundName) {
   if (!getSettings().sound) return;
-  const tones = SOUNDS[name];
+  const tones = (festive() && NY_SOUNDS[name]) || SOUNDS[name];
   const c = getCtx();
   if (!tones || !c) return;
   try {

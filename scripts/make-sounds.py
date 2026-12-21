@@ -31,6 +31,21 @@ SOUNDS.update({
 })
 for i, f in enumerate(NOTES):
     SOUNDS[f'note{i}'] = [T(f, 0.22, 'sine', 0.4)]
+# New Year bells (NY_SOUNDS in soundSpecs.ts)
+B = lambda f, d, v=0.22: T(f, d, 'sine', v)
+TR = lambda f, d, v=0.3: T(f, d, 'triangle', v)
+SOUNDS.update({
+    'ny_tap': [B(1568, 0.07, 0.16)],
+    'ny_select': [B(2093, 0.06, 0.12)],
+    'ny_ok': [B(1319, 0.08), B(1760, 0.18)],
+    'ny_coin': [B(2637, .04, .12), B(3136, .04, .12), B(2637, .04, .12), B(3520, .16, .14)],
+    'ny_start': [B(784, 0.08), B(1175, 0.08), B(1568, 0.2)],
+    'ny_finish': [B(784, 0.1), B(1319, 0.1), B(1175, 0.1), B(1047, 0.3)],
+    'ny_record': [B(1047, .08, .26), B(1319, .08, .26), B(1568, .08, .26), B(2093, .4, .3)],
+    'ny_win': [TR(784, .1), TR(1047, .1), TR(1047, .1), TR(1175, .1), TR(1047, .1), TR(988, .1), TR(1047, .34, .32)],
+    'ny_levelup': [B(1568, .06), B(1760, .06), B(2093, .06), B(2349, .06), B(2637, .06), B(3136, .35, .26)],
+    'ny_pet': [T(1760, 0.08, 'sine', 0.16, to=2637), T(2349, 0.1, 'sine', 0.14, to=3136)],
+})
 
 def osc(wave_, phase):
     x = phase % 1.0

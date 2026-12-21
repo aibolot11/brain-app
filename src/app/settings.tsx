@@ -7,7 +7,8 @@ import { play } from '../lib/sound';
 import { useNav } from '../lib/nav';
 import { useProgress } from '../lib/progress';
 import { setSetting, useSettings } from '../lib/settings';
-import { BOARD_THEMES, boardTheme } from '../lib/boardTheme';
+import { BOARD_THEMES, boardTheme, ownsTheme } from '../lib/boardTheme';
+import { inSeason } from '../lib/season';
 import { C, PIXEL } from '../lib/theme';
 import { LANGS, setLang, t, tx } from '../lib/i18n';
 import { confirmAsk, notify } from '../lib/confirm';
@@ -16,7 +17,8 @@ import { deleteOnlineAccount, privacyLink } from '../lib/online/client';
 export default function Settings() {
   const nav = useNav();
   const s = useSettings();
-  const { reset } = useProgress();
+  const { reset, state: progress } = useProgress();
+  const ny = inSeason();
   const native = Platform.OS !== 'web';
 
   const confirmReset = () => {
@@ -65,6 +67,12 @@ export default function Settings() {
           />
           <View style={st.sep} />
           <Row icon="music" label={t('set.music')} sub={t('set.musicSub')} value={s.music} onChange={(v) => setSetting('music', v)} />
+          {ny && (
+            <>
+              <View style={st.sep} />
+              <Row icon="tree" label={t('ny.setting')} sub={t('ny.settingSub')} value={s.ny !== false} onChange={(v) => setSetting('ny', v)} />
+            </>
+          )}
           {native && (
             <>
               <View style={st.sep} />
@@ -75,19 +83,25 @@ export default function Settings() {
 
         <Card style={{ gap: 10 }}>
           <Text style={st.h}>{t('ch.boardTitle')}</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {BOARD_THEMES.map((b) => {
               const on = boardTheme(s.board).id === b.id;
+              const mine = ownsTheme(b, progress.boards);
               return (
                 <Pressable
                   key={b.id}
                   accessibilityLabel={b.id}
-                  onPress={() => (play('select'), setSetting('board', b.id))}
-                  style={{ flex: 1, aspectRatio: 1, borderWidth: 3, borderColor: on ? C.warn : C.border, flexDirection: 'row', flexWrap: 'wrap' }}
+                  onPress={() => (play('select'), mine ? setSetting('board', b.id) : nav.push('/pets?tab=boards'))}
+                  style={{ width: '17.6%', aspectRatio: 1, borderWidth: 3, borderColor: on ? C.warn : C.border, flexDirection: 'row', flexWrap: 'wrap' }}
                 >
                   {[0, 1, 2, 3].map((k) => (
                     <View key={k} style={{ width: '50%', height: '50%', backgroundColor: k === 0 || k === 3 ? b.light : b.dark }} />
                   ))}
+                  {!mine && (
+                    <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15,18,40,0.55)' }]}>
+                      <Icon name="lock" size={18} />
+                    </View>
+                  )}
                 </Pressable>
               );
             })}

@@ -1,10 +1,12 @@
 // Web: plays the theme live with Web Audio (no file, so the single-file build stays small).
 import { useEffect } from 'react';
-import { arrange, LOOP } from './music/arrange';
+import { arrange, loopOf, THEMES } from './music/arrange';
+import { festive, useFestive } from './season';
 import { useSettings } from './settings';
 import { getAudioContext } from './sound.web';
 
-const NOTES = arrange();
+const SONGS = { base: { notes: arrange(THEMES.base), loop: loopOf(THEMES.base) }, ny: { notes: arrange(THEMES.ny), loop: loopOf(THEMES.ny) } };
+let song = SONGS.base;
 const VOLUME = 0.45;
 let master: GainNode | null = null;
 let noise: AudioBuffer | null = null;
@@ -15,11 +17,11 @@ let next = 0; // index of the next note to schedule
 function schedule(c: AudioContext) {
   const until = c.currentTime + 0.5;
   for (;;) {
-    if (next >= NOTES.length) {
+    if (next >= song.notes.length) {
       next = 0;
-      loopStart += LOOP;
+      loopStart += song.loop;
     }
-    const n = NOTES[next];
+    const n = song.notes[next];
     const t = loopStart + n.t;
     if (t > until) break;
     next++;
@@ -50,6 +52,7 @@ function schedule(c: AudioContext) {
 function start() {
   const c = getAudioContext();
   if (!c || timer) return;
+  song = festive() ? SONGS.ny : SONGS.base;
   if (!master) {
     master = c.createGain();
     master.connect(c.destination);
@@ -79,6 +82,7 @@ function stop() {
 /** Plays the background music while it is on in Settings and the page is visible */
 export function useMusic() {
   const on = useSettings().music;
+  const ny = useFestive();
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const sync = () => (on && !document.hidden ? start() : stop());
@@ -92,5 +96,5 @@ export function useMusic() {
       window.removeEventListener('pointerdown', tap, true);
       stop();
     };
-  }, [on]);
+  }, [on, ny]);
 }

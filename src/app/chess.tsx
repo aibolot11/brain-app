@@ -262,14 +262,14 @@ function Game({ mode, onMenu, onAgain }: { mode: Extract<Mode, { kind: 'bot' } |
   const tools: Tool[] = st8.over
     ? [
         { key: 'flip', label: t('ch.flip'), glyph: '⇅', onPress: () => (play('tap'), setTurned((x) => !x)) },
-        { key: 'theme', label: t('ch.theme'), icon: 'palette', onPress: () => (play('select'), setSetting('board', nextTheme(settings.board))) },
+        { key: 'theme', label: t('ch.theme'), icon: 'palette', onPress: () => (play('select'), setSetting('board', nextTheme(settings.board, state.boards))) },
         { key: 'again', label: t('ch.again'), icon: 'play', onPress: onAgain },
       ]
     : [
         { key: 'undo', label: t('b.undo'), glyph: '↶', onPress: undo, disabled: !moves.length || thinking },
         ...(bot ? [{ key: 'hint', label: t('ch.hint'), icon: 'target' as const, onPress: showHint, disabled: !myTurn, on: hint.length > 0 }] : []),
         { key: 'flip', label: t('ch.flip'), glyph: '⇅', onPress: () => (play('tap'), setTurned((x) => !x)) },
-        { key: 'theme', label: t('ch.theme'), icon: 'palette', onPress: () => (play('select'), setSetting('board', nextTheme(settings.board))) },
+        { key: 'theme', label: t('ch.theme'), icon: 'palette', onPress: () => (play('select'), setSetting('board', nextTheme(settings.board, state.boards))) },
         { key: 'resign', label: t('b.resign'), icon: 'flag', onPress: resign },
       ];
 

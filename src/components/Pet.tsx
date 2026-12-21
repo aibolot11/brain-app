@@ -6,6 +6,8 @@ import { C, PIXEL } from '../lib/theme';
 import { PixelSprite } from './PixelSprite';
 import { Key, t, tl } from '../lib/i18n';
 import { PETS, petById } from '../lib/pets';
+import { festive } from '../lib/season';
+import { dress, WEAR_COLORS, type Worn } from '../lib/wear';
 import { useProgress } from '../lib/progress';
 
 export type Mood = 'happy' | 'ok' | 'sad' | 'sleep';
@@ -24,8 +26,9 @@ const set = (rows: string[], r: number, c: number, ch: string) => {
   rows[r] = rows[r].slice(0, c) + ch + rows[r].slice(c + 1);
 };
 
-export function petSprite(mood: Mood, level: number, kind?: string): string[] {
-  const top = level >= 6 ? CROWN : level >= 3 ? SPROUT : NONE;
+export function petSprite(mood: Mood, level: number, kind?: string, worn?: Worn): string[] {
+  // a hat takes the place of the sprout or crown
+  const top = worn?.head ? NONE : level >= 6 ? CROWN : level >= 3 ? SPROUT : NONE;
   const body = [...petById(kind).body];
   const o = 0; // body row offset
   if (mood === 'sleep' || mood === 'sad') {
@@ -48,15 +51,21 @@ export function petSprite(mood: Mood, level: number, kind?: string): string[] {
       for (const c of [9, 10, 11, 12]) set(body, o + 10, c, 'm');
     }
   }
-  return [...top, ...body];
+  return dress([...top, ...body], worn);
 }
 
-const LINES = new Proxy({} as Record<Mood, string[]>, { get: (_, mood) => tl(`pet.${String(mood)}` as Key) });
+const LINES = new Proxy({} as Record<Mood, string[]>, {
+  // in the New Year season an awake pet also says festive things
+  get: (_, mood) => (festive() && mood !== 'sleep' ? [...tl(`pet.${String(mood)}` as Key), ...tl('pet.ny')] : tl(`pet.${String(mood)}` as Key)),
+});
 
-export function Pet({ mood, level, size = 132, say, compact, children, kind }: { mood: Mood; level: number; size?: number; say?: string; compact?: boolean; children?: React.ReactNode; kind?: string }) {
-  const chosen = useProgress().state.pet;
-  const pet = petById(kind ?? chosen);
-  const rows = useMemo(() => petSprite(mood, level, pet.id), [mood, level, pet.id]);
+export function Pet({ mood, level, size = 132, say, compact, children, kind, worn }: { mood: Mood; level: number; size?: number; say?: string; compact?: boolean; children?: React.ReactNode; kind?: string; worn?: Worn }) {
+  const { state } = useProgress();
+  const pet = petById(kind ?? state.pet);
+  const dressed = worn ?? state.wear;
+  const key = JSON.stringify(dressed);
+  const rows = useMemo(() => petSprite(mood, level, pet.id, dressed), [mood, level, pet.id, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const colors = useMemo(() => ({ ...WEAR_COLORS, ...pet.colors }), [pet]);
   const [line, setLine] = useState(() => LINES[mood][0]);
   const [poked, setPoked] = useState(false);
   const text = say && !poked ? say : line;
@@ -93,7 +102,7 @@ export function Pet({ mood, level, size = 132, say, compact, children, kind }: {
       <View style={st.row}>
         <Pressable onPress={poke} accessibilityLabel={t('pet.name')}>
           <Animated.View style={{ transform: [{ translateY: y }] }}>
-            <PixelSprite rows={rows} palette={pet.colors} size={size} outline={C.bg} />
+            <PixelSprite rows={rows} palette={colors} size={size} outline={C.bg} />
           </Animated.View>
         </Pressable>
         <View style={{ flex: 1, gap: 7 }}>
@@ -110,7 +119,7 @@ export function Pet({ mood, level, size = 132, say, compact, children, kind }: {
         <Text style={st.bubbleTxt}>{text}</Text>
       </View>
       <Animated.View style={{ transform: [{ translateY: y }], marginTop: 8 }}>
-        <PixelSprite rows={rows} palette={pet.colors} size={size} outline={C.bg} />
+        <PixelSprite rows={rows} palette={colors} size={size} outline={C.bg} />
       </Animated.View>
     </Pressable>
   );

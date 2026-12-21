@@ -2,7 +2,7 @@
 // (rows 7–11, columns 4–17) inside the body, so the same eyes and mouth fit every pet.
 // x = body, d = details, e = extra (belly, inner ears), f = feet; the face colours are shared.
 
-export type PetKind = { id: string; price: number; body: string[]; colors: Record<string, string> };
+export type PetKind = { id: string; price: number; ny?: boolean; body: string[]; colors: Record<string, string> };
 
 const FACE = { k: '#1b1f3a', w: '#ffffff', m: '#1b1f3a', g: '#3ddc97', y: '#ffcf3f', z: '#9fb0ff' };
 
@@ -166,6 +166,30 @@ export const PETS: PetKind[] = [
       '....xxxxeeeeeexxxx....',
       '.....ff........ff.....',
       '.....ff........ff.....',
+    ],
+  },
+  {
+    id: 'snowman',
+    price: 250,
+    ny: true,
+    colors: { ...FACE, x: '#f4f8ff', d: '#1b1f3a', e: '#ffffff', f: '#c9d6f0', c: '#ff9fc4', o: '#ff8a3d' },
+    body: [
+      '.......xxxxxxxx.......',
+      '.....xxxxxxxxxxxx.....',
+      '....xxxxxxxxxxxxxx....',
+      '...xxxxxxxxxxxxxxxx...',
+      '..xxxxxxxxxxxxxxxxxx..',
+      '..xxxxxxxxxxxxxxxxxx..',
+      '.xxxxxxxxxxxxxxxxxxxx.',
+      '.xxxxxxxxxxxxxxxxxxxx.',
+      '.xxxxxxxxxxxxxxxxxxxx.',
+      '.xxxxxxxxxooxxxxxxxxx.',
+      '.xxxxxxxxxxxxxxxxxxxx.',
+      '..xxxxxxxxxxxxxxxxxx..',
+      '...xxxxxxxxxxxxxxxx...',
+      '..xxxxxxxdxxdxxxxxxx..',
+      '.xxxxxxxxxxxxxxxxxxxx.',
+      '..xxxxxxxxxxxxxxxxxx..',
     ],
   },
 ];

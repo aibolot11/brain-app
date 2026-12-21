@@ -92,3 +92,26 @@ Object.assign(SOUNDS, {
   whoosh: [{ f: 260, to: 760, d: 0.09, wave: 'sine', v: 0.12 }],
   pop: [{ f: 400, to: 1200, d: 0.06, wave: 'sine', v: 0.3 }],
 });
+
+/** New Year versions (bells and chimes), used in the festive season. Same numbers in scripts/make-sounds.py */
+const B = (f: number, d: number, v = 0.22): Tone => ({ f, d, wave: 'sine', v });
+export const NY_SOUNDS: Record<string, Tone[]> = {
+  tap: [B(1568, 0.07, 0.16)],
+  select: [B(2093, 0.06, 0.12)],
+  ok: [B(1319, 0.08), B(1760, 0.18)],
+  coin: [B(2637, 0.04, 0.12), B(3136, 0.04, 0.12), B(2637, 0.04, 0.12), B(3520, 0.16, 0.14)],
+  start: [B(784, 0.08), B(1175, 0.08), B(1568, 0.2)],
+  finish: [B(784, 0.1), B(1319, 0.1), B(1175, 0.1), B(1047, 0.3)],
+  record: [B(1047, 0.08, 0.26), B(1319, 0.08, 0.26), B(1568, 0.08, 0.26), B(2093, 0.4, 0.3)],
+  win: [
+    { f: 784, d: 0.1, wave: 'triangle', v: 0.3 },
+    { f: 1047, d: 0.1, wave: 'triangle', v: 0.3 },
+    { f: 1047, d: 0.1, wave: 'triangle', v: 0.3 },
+    { f: 1175, d: 0.1, wave: 'triangle', v: 0.3 },
+    { f: 1047, d: 0.1, wave: 'triangle', v: 0.3 },
+    { f: 988, d: 0.1, wave: 'triangle', v: 0.3 },
+    { f: 1047, d: 0.34, wave: 'triangle', v: 0.32 },
+  ],
+  levelup: [B(1568, 0.06), B(1760, 0.06), B(2093, 0.06), B(2349, 0.06), B(2637, 0.06), B(3136, 0.35, 0.26)],
+  pet: [{ f: 1760, to: 2637, d: 0.08, wave: 'sine', v: 0.16 }, { f: 2349, to: 3136, d: 0.1, wave: 'sine', v: 0.14 }],
+};

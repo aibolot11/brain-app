@@ -9,6 +9,8 @@ import { TrainersTab } from '../components/tabs/TrainersTab';
 import { Screen } from '../components/ui';
 import { useNav } from '../lib/nav';
 import { useProgress } from '../lib/progress';
+import { useFestive } from '../lib/season';
+import { Snow } from '../components/Winter';
 import ProfileScreen from './profile';
 
 // remembered while the app runs, so coming back from a game opens the same tab
@@ -17,6 +19,7 @@ let lastTab: Tab = 'home';
 export default function Main() {
   const nav = useNav();
   const { ready } = useProgress();
+  const ny = useFestive();
   const fromLink = TABS.find((x) => x.id === nav.params.tab)?.id;
   const [tab, setTabState] = useState<Tab>(fromLink ?? lastTab);
   const setTab = (x: Tab) => {
@@ -35,6 +38,7 @@ export default function Main() {
         {tab === 'profile' && <ProfileScreen embedded />}
       </View>
       <TabBar tab={tab} onChange={setTab} />
+      {ny && <Snow />}
     </Screen>
   );
 }

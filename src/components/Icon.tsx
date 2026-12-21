@@ -73,6 +73,8 @@ export const ICONS = {
   moon: ["....yyyy....", "...yyyy.....", "..yyyy......", ".yyyy.......", ".yyyy.......", ".yyyy.......", ".yyyy.......", ".yyyyy......", "..yyyyy.....", "...yyyyyy...", "....yyyy....", "............"],
   sun: ["y....y....y.", ".y...y...y..", "....yyy.....", "...yyyyy....", "yyyyyyyyyyy.", "...yyyyy....", "....yyy.....", ".y...y...y..", "y....y....y.", "............", "............", "............"],
   cherry: ["........G...", "......GGG...", ".....G..G...", "....G....G..", "...G.....G..", "..rrr...rrr.", ".rWrrr.rWrrr", ".rrrrr.rrrrr", ".rrrrr.rrrrr", "..rrr...rrr.", "............", "............"],
+  snowflake: [".....b......", "...b.b.b....", "....bbb.....", ".b...b...b..", "..b..b..b...", "bbbbbwbbbbb.", "..b..b..b...", ".b...b...b..", "....bbb.....", "...b.b.b....", ".....b......", "............"],
+  gift: ["...r...r....", "....r.r.....", ".rrrrrrrrrr.", ".rrrrRrrrrr.", ".yyyyyyyyyy.", "..rrrRrrrr..", "..rrrRrrrr..", "..yyyyyyyy..", "..rrrRrrrr..", "..rrrRrrrr..", "..rrrRrrrr..", "............"],
   ghost: ["...vvvvvv...", "..vvvvvvvv..", ".vvvvvvvvvv.", ".vvWkvvWkvv.", ".vvWkvvWkvv.", ".vvvvvvvvvv.", ".vvvvvvvvvv.", ".vvvvvvvvvv.", ".vvvvvvvvvv.", ".v.vv.vv.vv.", "............", "............"],
 } as const;
 

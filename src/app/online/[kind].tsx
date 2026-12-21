@@ -409,7 +409,7 @@ function Waiting({ game, onStart, onCancel }: { game: OnlineGame; onStart: (g: O
 function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: OnlineGame; onExit: () => void }) {
   const { width } = useWindowDimensions();
   const size = boardSize(width);
-  const { playedFriendly } = useProgress();
+  const { playedFriendly, state: progress } = useProgress();
   const [g, setG] = useState(initial);
   const [pending, setPending] = useState<OnlineGame | null>(null); // optimistic copy while a move is sent
   const [players, setPlayers] = useState<Record<string, Profile>>({});
@@ -673,7 +673,7 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
         <ToolBar
           tools={[
             { key: 'flip', label: t('ch.flip'), glyph: '⇅', onPress: () => (play('tap'), setTurned((x) => !x)) },
-            { key: 'theme', label: t('ch.theme'), icon: 'palette', onPress: () => (play('select'), setSetting('board', nextTheme(settings.board))) },
+            { key: 'theme', label: t('ch.theme'), icon: 'palette', onPress: () => (play('select'), setSetting('board', nextTheme(settings.board, progress.boards))) },
             ...(g.status === 'active'
               ? [
                   {
