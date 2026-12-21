@@ -1,22 +1,22 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { FadeUp, PopIn } from '../components/anim';
 import { Avatar } from '../components/Avatar';
 import { GameList } from '../components/GameList';
 import { Icon } from '../components/Icon';
 import { Button, Card, PixelText, Screen, TopBar } from '../components/ui';
-import { changePassword, ensureAccount, register, requestReset, resetWithCode, saveProfile, signIn, signOut, useAccount } from '../lib/account';
+import { changePassword, ensureAccount, saveProfile, signOut, useAccount } from '../lib/account';
 import { AVATAR_COLORS, AVATAR_ICONS, DEFAULT_AVATAR, parseAvatar } from '../lib/avatars';
 import { badges } from '../lib/badges';
 import { usePuzzleStore } from '../lib/chess/puzzleStore';
 import { confirmAsk } from '../lib/confirm';
 import { t, tx } from '../lib/i18n';
 import { useNav } from '../lib/nav';
-import { playerCard, PlayerCard, privacyLink } from '../lib/online/client';
+import { playerCard, PlayerCard } from '../lib/online/client';
 import { rankOf, useProgress } from '../lib/progress';
 import { play } from '../lib/sound';
-import { C, PIXEL } from '../lib/theme';
+import { C } from '../lib/theme';
 
 export default function ProfileScreen() {
   const nav = useNav();
@@ -77,23 +77,25 @@ export default function ProfileScreen() {
           <Card style={st.head}>
             <Pressable onPress={() => (play('tap'), setEdit((e) => !e))} accessibilityLabel={t('pf.edit')}>
               <Avatar value={p?.avatar} size={84} ring={C.warn} />
-              <View style={st.pen}>
-                <Icon name="gear" size={14} />
-              </View>
             </Pressable>
             <View style={{ flex: 1, gap: 6 }}>
               <PixelText size={13}>{p?.nick ?? t('pf.noNick')}</PixelText>
-              <Text style={st.sub} numberOfLines={2}>
-                {acc.email ?? t('pf.guest')}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={[st.dot, { backgroundColor: acc.email ? C.good : C.warn }]} />
+                <Text style={st.small} numberOfLines={1}>{acc.email ? t('au.signedIn') : t('au.guest')}</Text>
+              </View>
               <PixelText size={8} color={C.warn}>
                 LV {level} · {t('pf.badgesGot', { n: got, all: list.length })}
               </PixelText>
+              <Pressable onPress={() => (play('tap'), setEdit((e) => !e))} style={st.editBtn} hitSlop={6}>
+                <Text style={[st.small, { color: C.text, fontWeight: '700' }]}>✎ {edit ? t('c.cancel') : t('pf.edit')}</Text>
+              </Pressable>
             </View>
           </Card>
         </FadeUp>
 
         {edit && <EditProfile onDone={() => setEdit(false)} />}
+        {acc.ready && !acc.email && <AccountCard recovery={false} />}
 
         <View style={st.grid}>
           {stats.map(([label, value, sub]) => (
@@ -150,7 +152,7 @@ export default function ProfileScreen() {
             <Text style={[st.sub, { color: C.bad }]}>{t('pf.linkExpired')}</Text>
           </Card>
         )}
-        <AccountCard />
+        {!!acc.email && <AccountCard recovery={nav.params.recovery === '1'} />}
       </ScrollView>
     </Screen>
   );
@@ -213,147 +215,48 @@ function EditProfile({ onDone }: { onDone: () => void }) {
   );
 }
 
-function AccountCard() {
+/** Guest: a big, clear invitation. Signed in: e-mail, cloud status, password, logout. */
+function AccountCard({ recovery }: { recovery: boolean }) {
+  const nav = useNav();
   const acc = useAccount();
-  const [mode, setMode] = useState<'register' | 'login' | 'reset'>('register');
-  const [email, setEmail] = useState('');
+  const [open, setOpen] = useState(recovery);
   const [pass, setPass] = useState('');
-  const [code, setCode] = useState('');
-  const [sent, setSent] = useState(false);
+  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
-  const run = async (f: () => Promise<void>, ok?: string) => {
+
+  if (!acc.ready) return <ActivityIndicator color={C.sub} />;
+
+  if (!acc.email) {
+    return (
+      <Card style={st.guestCard}>
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+          <Icon name="lock" size={26} />
+          <PixelText size={11} color={C.warn} style={{ flex: 1 }}>{t('au.saveTitle')}</PixelText>
+        </View>
+        <Text style={st.sub}>{t('pf.guestNote')}</Text>
+        <Button title={t('pf.registerBtn')} color={C.good} onPress={() => nav.push('/auth?mode=register')} />
+        <Button title={t('au.haveAccBtn')} variant="ghost" onPress={() => nav.push('/auth?mode=login')} />
+      </Card>
+    );
+  }
+
+  const logout = async () => {
+    if (!(await confirmAsk(t('pf.logout'), t('pf.logoutMsg'), t('pf.logout')))) return;
+    play('tap');
+    await signOut();
+  };
+  const savePass = async () => {
     setBusy(true);
     setErr('');
     setMsg('');
     try {
-      await f();
-      if (ok) setMsg(ok);
-    } catch (e: any) {
-      play('bad');
-      setErr(tx(e?.message ?? 'Нет связи с сервером'));
-    }
-    setBusy(false);
-  };
-
-  if (!acc.ready) return <ActivityIndicator color={C.sub} />;
-
-  if (acc.email) {
-    const logout = async () => {
-      if (!(await confirmAsk(t('pf.logout'), t('pf.logoutMsg'), t('pf.logout')))) return;
-      play('tap');
-      await signOut();
-    };
-    return (
-      <Card style={{ gap: 10 }}>
-        <PixelText size={10}>{t('pf.account')}</PixelText>
-        <Text style={st.txt}>{acc.email}</Text>
-        <Text style={st.sub}>{acc.syncedAt ? t('pf.synced', { time: new Date(acc.syncedAt).toLocaleTimeString().slice(0, 5) }) : t('pf.syncOn')}</Text>
-        <TextInput
-          value={pass}
-          onChangeText={setPass}
-          placeholder={t('pf.newPassword')}
-          placeholderTextColor={C.sub}
-          secureTextEntry
-          autoCapitalize="none"
-          textContentType="newPassword"
-          autoComplete="new-password"
-          style={st.input}
-        />
-        {!!err && <Text style={[st.sub, { color: C.bad }]}>{err}</Text>}
-        {!!msg && <Text style={[st.sub, { color: C.good }]}>{msg}</Text>}
-        {pass.length > 0 && (
-          <Button
-            title={busy ? t('on.saving') : t('pf.changePass')}
-            disabled={busy || pass.length < 8}
-            onPress={() => run(async () => (await changePassword(pass), setPass(''), play('coin')), t('pf.passChanged'))}
-          />
-        )}
-        <Button title={t('pf.logout')} onPress={logout} />
-      </Card>
-    );
-  }
-
-  if (mode === 'reset') {
-    return (
-      <Card style={{ gap: 10 }}>
-        <PixelText size={10}>{t('pf.resetTitle')}</PixelText>
-        <Text style={st.sub}>{sent ? t('pf.resetSent', { email }) : t('pf.resetNote')}</Text>
-        <TextInput
-          value={email}
-          onChangeText={setEmail}
-          editable={!sent}
-          placeholder="email@example.com"
-          placeholderTextColor={C.sub}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          autoComplete="email"
-          style={[st.input, sent && { opacity: 0.6 }]}
-        />
-        {sent && (
-          <>
-            <TextInput
-              value={code}
-              onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 10))}
-              placeholder={t('pf.code')}
-              placeholderTextColor={C.sub}
-              keyboardType="number-pad"
-              textContentType="oneTimeCode"
-              autoComplete="one-time-code"
-              style={[st.input, { letterSpacing: 4, fontSize: 20 }]}
-            />
-            <TextInput
-              value={pass}
-              onChangeText={setPass}
-              placeholder={t('pf.newPassword')}
-              placeholderTextColor={C.sub}
-              secureTextEntry
-              autoCapitalize="none"
-              textContentType="newPassword"
-              autoComplete="new-password"
-              style={st.input}
-            />
-          </>
-        )}
-        {!!err && <Text style={[st.sub, { color: C.bad }]}>{err}</Text>}
-        {sent ? (
-          <Button
-            title={busy ? t('on.saving') : t('pf.resetSave')}
-            color={C.good}
-            disabled={busy || code.length < 6 || pass.length < 8}
-            onPress={() => run(async () => (await resetWithCode(email, code, pass), play('win'), setPass(''), setCode(''), setSent(false), setMode('login')))}
-          />
-        ) : (
-          <Button
-            title={busy ? t('on.saving') : t('pf.sendCode')}
-            color={C.good}
-            disabled={busy || !email.includes('@')}
-            onPress={() => run(async () => (await requestReset(email), play('coin'), setSent(true)))}
-          />
-        )}
-        {sent && (
-          <Pressable onPress={() => run(() => requestReset(email), t('pf.resent'))} disabled={busy} hitSlop={6}>
-            <Text style={[st.sub, { textAlign: 'center', textDecorationLine: 'underline' }]}>{t('pf.resend')}</Text>
-          </Pressable>
-        )}
-        {!!msg && <Text style={[st.sub, { color: C.good, textAlign: 'center' }]}>{msg}</Text>}
-        <Pressable onPress={() => (setMode('login'), setSent(false), setErr(''))} hitSlop={6}>
-          <Text style={[st.sub, { textAlign: 'center' }]}>‹ {t('pf.backToLogin')}</Text>
-        </Pressable>
-      </Card>
-    );
-  }
-
-  const submit = async () => {
-    setBusy(true);
-    setErr('');
-    try {
-      if (mode === 'register') await register(email, pass);
-      else await signIn(email, pass);
-      play('win');
+      await changePassword(pass);
+      play('coin');
       setPass('');
+      setOpen(false);
+      setMsg(t('pf.passChanged'));
     } catch (e: any) {
       play('bad');
       setErr(tx(e?.message ?? 'Нет связи с сервером'));
@@ -363,57 +266,45 @@ function AccountCard() {
   return (
     <Card style={{ gap: 10 }}>
       <PixelText size={10}>{t('pf.account')}</PixelText>
-      <Text style={st.sub}>{t('pf.guestNote')}</Text>
-      <View style={st.seg}>
-        {(['register', 'login'] as const).map((m) => (
-          <Pressable key={m} onPress={() => (play('select'), setMode(m), setErr(''))} style={[st.segBtn, mode === m && st.segOn]}>
-            <Text style={[st.segTxt, mode === m && { color: C.bg }]}>{m === 'register' ? t('pf.register') : t('pf.login')}</Text>
-          </Pressable>
-        ))}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={[st.dot, { backgroundColor: C.good }]} />
+        <Text style={[st.txt, { flex: 1 }]} numberOfLines={1}>{acc.email}</Text>
       </View>
-      <TextInput
-        value={email}
-        onChangeText={setEmail}
-        placeholder="email@example.com"
-        placeholderTextColor={C.sub}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="email-address"
-        textContentType="emailAddress"
-        autoComplete="email"
-        style={st.input}
-      />
-      <TextInput
-        value={pass}
-        onChangeText={setPass}
-        placeholder={t('pf.password')}
-        placeholderTextColor={C.sub}
-        secureTextEntry
-        autoCapitalize="none"
-        textContentType={mode === 'register' ? 'newPassword' : 'password'}
-        autoComplete={mode === 'register' ? 'new-password' : 'password'}
-        style={st.input}
-        onSubmitEditing={submit}
-      />
-      {mode === 'register' && <Text style={st.small}>{t('pf.passNote')}</Text>}
-      {mode === 'register' && (
-        <Pressable onPress={() => Linking.openURL(privacyLink())} hitSlop={6}>
-          <Text style={st.small}>
-            {t('pf.agree')} <Text style={{ textDecorationLine: 'underline', color: C.text }}>{t('set.privacy')}</Text>
-          </Text>
-        </Pressable>
-      )}
-      {!!err && <Text style={[st.sub, { color: C.bad }]}>{err}</Text>}
-      <Button
-        title={busy ? t('on.saving') : mode === 'register' ? t('pf.registerBtn') : t('pf.loginBtn')}
-        color={C.good}
-        disabled={busy || !email.includes('@') || pass.length < (mode === 'register' ? 8 : 1)}
-        onPress={submit}
-      />
-      {mode === 'login' && (
-        <Pressable onPress={() => (play('tap'), setMode('reset'), setErr(''))} hitSlop={6}>
-          <Text style={[st.sub, { textAlign: 'center', textDecorationLine: 'underline' }]}>{t('pf.forgot')}</Text>
-        </Pressable>
+      <Text style={st.small}>{acc.syncedAt ? t('pf.synced', { time: new Date(acc.syncedAt).toLocaleTimeString().slice(0, 5) }) : t('pf.syncOn')}</Text>
+      {!!msg && <Text style={[st.sub, { color: C.good }]}>{msg}</Text>}
+      {open ? (
+        <>
+          <View style={st.passRow}>
+            <TextInput
+              value={pass}
+              onChangeText={setPass}
+              placeholder={t('pf.newPassword')}
+              placeholderTextColor={C.sub}
+              secureTextEntry={!show}
+              autoCapitalize="none"
+              textContentType="newPassword"
+              autoComplete="new-password"
+              autoFocus={recovery}
+              style={[st.input, { flex: 1, minWidth: 0, borderWidth: 0 }]}
+            />
+            <Pressable onPress={() => setShow((v) => !v)} hitSlop={8} style={{ paddingHorizontal: 12 }}>
+              <View style={{ opacity: show ? 1 : 0.45 }}>
+                <Icon name="eye" size={22} />
+              </View>
+            </Pressable>
+          </View>
+          <Text style={[st.small, { color: pass.length >= 8 ? C.good : C.sub }]}>{pass.length >= 8 ? '✓ ' : ''}{t('pf.passNote')}</Text>
+          {!!err && <Text style={[st.sub, { color: C.bad }]}>{err}</Text>}
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button title={t('c.cancel')} variant="ghost" onPress={() => (setOpen(false), setPass(''), setErr(''))} style={{ flex: 1 }} />
+            <Button title={busy ? t('on.saving') : t('pf.save')} color={C.good} disabled={busy || pass.length < 8} onPress={savePass} style={{ flex: 1 }} />
+          </View>
+        </>
+      ) : (
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button title={t('pf.changePass')} variant="ghost" onPress={() => (setOpen(true), setMsg(''))} style={{ flex: 1 }} />
+          <Button title={t('pf.logout')} variant="ghost" color={C.bad} onPress={logout} style={{ flex: 1 }} />
+        </View>
       )}
     </Card>
   );
@@ -437,8 +328,8 @@ const st = StyleSheet.create({
   iconBtn: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: C.border, backgroundColor: C.bg },
   colors: { flexDirection: 'row', gap: 8, justifyContent: 'center', flexWrap: 'wrap' },
   color: { width: 32, height: 32, borderWidth: 3, borderColor: C.bg },
-  seg: { flexDirection: 'row', borderWidth: 3, borderColor: C.border },
-  segBtn: { flex: 1, paddingVertical: 10, alignItems: 'center', backgroundColor: C.card },
-  segOn: { backgroundColor: C.warn },
-  segTxt: { fontFamily: PIXEL, fontSize: 8, color: C.text },
+  guestCard: { gap: 10, borderColor: C.warn },
+  dot: { width: 10, height: 10 },
+  passRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 3, borderColor: C.border, backgroundColor: C.bg },
+  editBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', borderWidth: 2, borderColor: C.border, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: C.bg },
 });

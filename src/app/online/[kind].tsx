@@ -12,8 +12,8 @@ import { useNav } from '../../lib/nav';
 import * as Clipboard from 'expo-clipboard';
 import { confirmAsk, notify } from '../../lib/confirm';
 import { Avatar } from '../../components/Avatar';
-import { refreshAccount } from '../../lib/account';
-import { api, clockNow, ensureUser, inviteLink, reportPlayer, getProfile, getProfiles, Kind, leaderboard, OnlineGame, Profile, Side, watchGame } from '../../lib/online/client';
+import { refreshAccount, useAccount } from '../../lib/account';
+import { activeGame, api, clockNow, ensureUser, inviteLink, isGame, reportPlayer, getProfile, getProfiles, Kind, leaderboard, OnlineGame, Profile, Side, watchGame } from '../../lib/online/client';
 import { RateResult, rankOf, useProgress } from '../../lib/progress';
 import { play } from '../../lib/sound';
 import { C, PIXEL } from '../../lib/theme';
@@ -68,15 +68,28 @@ export default function OnlineScreen() {
       setUid(id);
       const p = await getProfile(id);
       setMe(p);
-      if (p) await runPending();
-      else setPhase({ k: 'nick' });
+      if (!p) return setPhase({ k: 'nick' });
+      // back into an unfinished game (after leaving the screen, a crash or a restart)
+      if (!pending.current) {
+        const g = await activeGame(id).catch(() => null);
+        if (g) {
+          setKind(g.kind);
+          return setPhase(g.status === 'waiting' ? { k: 'waiting', game: g } : { k: 'game', game: g });
+        }
+      }
+      await runPending();
     } catch (e: any) {
       setPhase({ k: 'error', msg: tx(e?.message ?? 'Нет связи с сервером') });
     }
   }, [runPending]);
+  // also when the player signs in / out (another account = another profile and games)
   useEffect(() => {
     start();
   }, [start]);
+  const accUid = useAccount().uid;
+  useEffect(() => {
+    if (accUid && uid && accUid !== uid) start();
+  }, [accUid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const refreshMe = useCallback(async () => setMe(await getProfile(uid)), [uid]);
 
@@ -144,6 +157,7 @@ function Loading() {
 }
 
 function NickForm({ onDone }: { onDone: (p: Profile) => void }) {
+  const nav = useNav();
   const [nick, setNick] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -178,6 +192,10 @@ function NickForm({ onDone }: { onDone: (p: Profile) => void }) {
         />
         {!!err && <Text style={[st.sub, { color: C.bad }]}>{err}</Text>}
         <Button title={busy ? t('on.saving') : t('c.done')} onPress={save} disabled={busy || nick.trim().length < 2} />
+      </Card>
+      <Card style={{ gap: 10 }}>
+        <Text style={st.sub}>{t('au.onlineHave')}</Text>
+        <Button title={t('au.haveAccBtn')} variant="ghost" onPress={() => nav.push('/auth?mode=login')} />
       </Card>
     </FadeUp>
   );
@@ -283,7 +301,7 @@ function Lobby({
           placeholder={t('on.codePh')}
           placeholderTextColor={C.sub}
           keyboardType="number-pad"
-          style={[st.input, { flex: 1 }]}
+          style={[st.input, { flex: 1, minWidth: 0 }]}
         />
         <Button title={t('on.join')} disabled={busy || code.length !== 6} onPress={() => run('join', { code })} style={{ width: 120 }} />
       </View>
@@ -408,7 +426,7 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
   useEffect(
     () =>
       watchGame(initial.id, (n) => {
-        setG((old) => (n.ply < old.ply || (n.ply === old.ply && n.status === old.status) ? old : n));
+        setG((old) => (!isGame(n) || n.ply < old.ply || (n.ply === old.ply && n.status === old.status) ? old : n));
         if (n.ply > lastPly.current) {
           lastPly.current = n.ply;
           if (n.turn === mine) moveSound(n);
@@ -426,7 +444,7 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
       const since = Date.now() - Date.parse(g.last_move_at ?? g.updated_at);
       if ((left !== null && left <= 0) || (g.ply < 2 && since > 61_000) || (g.tc_min == null && since > 301_000)) {
         api('claim', { id: g.id })
-          .then((r) => setG(r.game))
+          .then((r) => isGame(r.game) && setG(r.game))
           .catch(() => {});
       }
     }, 250);
@@ -462,8 +480,10 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
     setPending({ ...g, state: optimisticState, moves: [...g.moves, move], ply: g.ply + 1, turn: mine === 'w' ? 'b' : 'w' });
     try {
       const r = await api('move', { id: g.id, ply: g.ply, move });
-      lastPly.current = Math.max(lastPly.current, r.game.ply);
-      setG(r.game);
+      if (isGame(r.game)) {
+        lastPly.current = Math.max(lastPly.current, r.game.ply);
+        setG(r.game);
+      }
       setErr('');
     } catch (e: any) {
       setErr(tx(e.message));
@@ -510,7 +530,7 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
   const resign = () => {
     if (g.status !== 'active') return;
     api('resign', { id: g.id })
-      .then((r) => setG(r.game))
+      .then((r) => isGame(r.game) && setG(r.game))
       .catch((e) => setErr(tx(e.message)));
   };
 

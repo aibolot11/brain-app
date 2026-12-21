@@ -1,4 +1,5 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -29,6 +30,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ProgressProvider>
         <StatusBar style="light" />
+        <ErrorBoundary onReset={() => router.replace('/')}>
         <Stack key={lang} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'slide_from_right' }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="game/[id]" options={{ gestureEnabled: false }} />
@@ -38,11 +40,13 @@ export default function RootLayout() {
           <Stack.Screen name="friends" />
           <Stack.Screen name="profile" />
           <Stack.Screen name="player" />
+          <Stack.Screen name="auth" />
           <Stack.Screen name="iq" options={{ gestureEnabled: false }} />
           <Stack.Screen name="chess" options={{ gestureEnabled: false }} />
           <Stack.Screen name="checkers" options={{ gestureEnabled: false }} />
           <Stack.Screen name="online/[kind]" options={{ gestureEnabled: false }} />
         </Stack>
+        </ErrorBoundary>
       </ProgressProvider>
     </SafeAreaProvider>
       {booting && <Loading onDone={() => setBooting(false)} />}

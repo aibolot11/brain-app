@@ -80,7 +80,7 @@ export async function leaderboard(kind: Kind, limit = 20): Promise<Profile[]> {
   const { data } = await sb
     .from('profiles')
     .select('*')
-    .gt(kind === 'chess' ? 'chess_games' : 'checkers_games', 0)
+    .or('chess_games.gt.0,checkers_games.gt.0')
     .order(kind, { ascending: false })
     .limit(limit);
   return (data ?? []) as Profile[];
@@ -104,16 +104,19 @@ export async function api<T = { game: OnlineGame }>(action: string, body: Record
 /** Live updates of one game (realtime, with a slow poll as a safety net). Returns a stop function. */
 export function watchGame(id: string, onChange: (g: OnlineGame) => void): () => void {
   let stopped = false;
+  const load = async () => {
+    const { data } = await sb.from('games').select('*').eq('id', id).maybeSingle();
+    if (data && !stopped && isGame(data)) onChange(data as OnlineGame);
+  };
   const channel: RealtimeChannel = sb
     .channel(`game-${id}`)
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${id}` }, (p) => {
-      if (!stopped) onChange(p.new as OnlineGame);
+    // The realtime message may leave out big columns that did not change (moves, state),
+    // so it only tells us "something changed" and the full row is read again.
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${id}` }, () => {
+      if (!stopped) load();
     })
     .subscribe();
-  const poll = setInterval(async () => {
-    const { data } = await sb.from('games').select('*').eq('id', id).maybeSingle();
-    if (data && !stopped) onChange(data as OnlineGame);
-  }, 3000);
+  const poll = setInterval(load, 3000);
   return () => {
     stopped = true;
     clearInterval(poll);
@@ -150,3 +153,19 @@ export async function deleteOnlineAccount(): Promise<void> {
 export type PlayerGame = { id: string; kind: Kind; white: string | null; black: string | null; result: Side | 'draw' | null; reason: string | null; rated: boolean; white_delta: number | null; black_delta: number | null; updated_at: string };
 export type PlayerCard = { profile: Profile; games: PlayerGame[]; opponents: Pick<Profile, 'id' | 'nick' | 'avatar'>[] };
 export const playerCard = (id: string) => api<PlayerCard>('player', { id });
+
+/** A complete game row (guards against partial data) */
+export const isGame = (g: any): g is OnlineGame => !!g && typeof g.id === 'string' && Array.isArray(g.moves) && !!g.state && typeof g.ply === 'number';
+
+/** The player's unfinished game, to get back into it after leaving or a restart */
+export async function activeGame(uid: string): Promise<OnlineGame | null> {
+  const { data } = await sb
+    .from('games')
+    .select('*')
+    .eq('status', 'active')
+    .or(`white.eq.${uid},black.eq.${uid}`)
+    .order('updated_at', { ascending: false })
+    .limit(1);
+  const g = data?.[0];
+  return isGame(g) ? g : null;
+}

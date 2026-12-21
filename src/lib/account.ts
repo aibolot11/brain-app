@@ -1,5 +1,6 @@
 // The player's account: guest (anonymous) or registered with e-mail + password, the online profile,
 // and the cloud save of progress for registered players.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { api, ensureUser, getProfile, Profile, sb } from './online/client';
 
@@ -18,6 +19,11 @@ const set = (p: Partial<Account>) => {
   listeners.forEach((l) => l());
 };
 export const getAccount = () => acc;
+
+/** The e-mail used last on this device: filled in on the sign-in screen */
+const LAST = 'brainup:lastEmail';
+export const lastEmail = () => AsyncStorage.getItem(LAST).catch(() => null);
+const rememberEmail = (e: string) => AsyncStorage.setItem(LAST, e.trim().toLowerCase()).catch(() => {});
 export const useAccount = () =>
   useSyncExternalStore(
     (l) => {
@@ -58,8 +64,17 @@ export async function saveProfile(p: { nick?: string; avatar?: string }) {
 /** Guest → real account. Progress is uploaded right after. */
 export async function register(email: string, password: string) {
   await ensureUser();
-  await api('register', { email, password });
-  await sb.auth.refreshSession();
+  const mail = email.trim().toLowerCase();
+  await api('register', { email: mail, password });
+  // The guest's old session is no longer valid once it has an e-mail: sign in to the same user again
+  // (a plain refreshSession() fails with "refresh token not found" and silently drops the player to a new guest)
+  let { error } = await sb.auth.signInWithPassword({ email: mail, password });
+  if (error) {
+    await new Promise((r) => setTimeout(r, 1200));
+    ({ error } = await sb.auth.signInWithPassword({ email: mail, password }));
+  }
+  rememberEmail(mail);
+  if (error) throw new Error('Аккаунт создан. Войди с email и паролем');
   await refreshAccount();
 }
 
@@ -75,6 +90,7 @@ export async function signIn(email: string, password: string) {
   }
   const { error } = await sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
   if (error) throw new Error(/invalid/i.test(error.message) ? 'Неверный email или пароль' : 'Нет связи с сервером');
+  rememberEmail(email);
   await refreshAccount();
 }
 

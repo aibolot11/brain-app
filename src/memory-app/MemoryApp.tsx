@@ -15,8 +15,10 @@ import Online from '../app/online/[kind]';
 import Friends from '../app/friends';
 import IQTest from '../app/iq';
 import Profile from '../app/profile';
+import Auth from '../app/auth';
 import Player from '../app/player';
 import { Loading } from '../components/Loading';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { play } from '../lib/sound';
 import { MemoryNavContext, Nav } from '../lib/nav';
 import { useLang } from '../lib/i18n';
@@ -43,6 +45,7 @@ const matchPath = (path: string) => {
   if (path === '/friends') return { Screen: Friends, params: {} };
   if (path === '/iq') return { Screen: IQTest, params: {} };
   if (path === '/profile') return { Screen: Profile, params: {} };
+  if (path === '/auth') return { Screen: Auth, params: {} };
   if (path === '/player') return { Screen: Player, params: {} };
   if (path === '/chess') return { Screen: Chess, params: {} };
   if (path === '/checkers') return { Screen: Checkers, params: {} };
@@ -104,7 +107,9 @@ export default function MemoryApp() {
         <View style={{ flex: 1, backgroundColor: C.bg }}>
           <MemoryNavContext.Provider value={nav}>
             <Slide key={top.key} dir={dir.current}>
-              <Screen key={lang} />
+              <ErrorBoundary onReset={() => setStack([{ path: '/', key: Date.now() }])}>
+                <Screen key={lang} />
+              </ErrorBoundary>
             </Slide>
           </MemoryNavContext.Provider>
           {booting && <Loading onDone={() => setBooting(false)} />}
