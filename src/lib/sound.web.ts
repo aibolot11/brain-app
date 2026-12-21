@@ -16,24 +16,45 @@ const getCtx = () => {
   return ctx;
 };
 
-// iPhone only lets audio start from a touch: unlock on the first one
-if (typeof window !== 'undefined') {
-  const unlock = () => {
-    const c = getCtx();
-    if (c && c.state !== 'running') c.resume().catch(() => {});
+// A short silent WAV: playing it through an <audio> element switches older iPhones to the "media"
+// audio session, so the sounds are not muted by the ring/silent switch.
+const SILENT =
+  'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+let tag: HTMLAudioElement | null = null;
+
+/**
+ * iPhone only lets audio start from a touch, and it suspends ("interrupted") the audio after a call,
+ * the lock screen or switching apps. So on every touch, wake the audio up again if it sleeps.
+ */
+function wake() {
+  const c = getCtx();
+  if (!c) return;
+  // Safari 17+: play like a media app, even with the silent switch on
+  const nav = navigator as Navigator & { audioSession?: { type: string } };
+  const { sound, music } = getSettings();
+  try {
+    if ((sound || music) && nav.audioSession && nav.audioSession.type !== 'playback') nav.audioSession.type = 'playback';
+  } catch {
+    // not supported
+  }
+  if ((sound || music) && !nav.audioSession && !tag && typeof Audio !== 'undefined') {
+    tag = new Audio(SILENT);
+    tag.loop = true;
+    tag.setAttribute('playsinline', '');
+    tag.play().catch(() => (tag = null));
+  }
+  if (c.state !== 'running') {
+    c.resume().catch(() => {});
     // a silent blip fully unlocks older iOS
-    if (c) {
-      const b = c.createBuffer(1, 1, 22050);
-      const s = c.createBufferSource();
-      s.buffer = b;
-      s.connect(c.destination);
-      s.start(0);
-    }
-    window.removeEventListener('pointerdown', unlock, true);
-    window.removeEventListener('touchend', unlock, true);
-  };
-  window.addEventListener('pointerdown', unlock, true);
-  window.addEventListener('touchend', unlock, true);
+    const buf = c.createBuffer(1, 1, 22050);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    src.connect(c.destination);
+    src.start(0);
+  }
+}
+if (typeof window !== 'undefined') {
+  for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) window.addEventListener(ev, wake, true);
 }
 
 export function play(name: SoundName) {

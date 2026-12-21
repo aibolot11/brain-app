@@ -13,7 +13,7 @@ import * as Clipboard from 'expo-clipboard';
 import { confirmAsk, notify } from '../../lib/confirm';
 import { Avatar } from '../../components/Avatar';
 import { Icon } from '../../components/Icon';
-import { refreshAccount, useAccount } from '../../lib/account';
+import { latinNick, refreshAccount, useAccount } from '../../lib/account';
 import { material, replay } from '../../lib/chess/notation';
 import { MoveList, ReviewArrows, ToolBar } from '../../components/board/ChessTools';
 import { nextTheme } from '../../lib/boardTheme';
@@ -186,7 +186,8 @@ function NickForm({ onDone }: { onDone: (p: Profile) => void }) {
         <Text style={st.sub}>{t('on.nickNote')}</Text>
         <TextInput
           value={nick}
-          onChangeText={setNick}
+          onChangeText={(v) => setNick(latinNick(v))}
+                  keyboardType="ascii-capable"
           placeholder={t('on.nickPh')}
           placeholderTextColor={C.sub}
           maxLength={16}

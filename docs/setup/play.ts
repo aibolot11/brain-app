@@ -427,8 +427,8 @@ function rudeNick(nick) {
   return forms.some((f) => words.some((w) => f.includes(w)));
 }
 function cleanNick(raw) {
-  const s = String(raw ?? "").replace(/[^\p{L}\p{N}_\- ]/gu, "").replace(/\s+/g, " ").trim().slice(0, 16);
-  if (s.length < 2) fail(400, "\u041D\u0438\u043A: \u043E\u0442 2 \u0434\u043E 16 \u0431\u0443\u043A\u0432 \u0438\u043B\u0438 \u0446\u0438\u0444\u0440");
+  const s = String(raw ?? "").replace(/\s+/g, " ").trim();
+  if (!/^[A-Za-z0-9_\- ]{2,16}$/.test(s)) fail(400, "\u041D\u0438\u043A: \u043E\u0442 2 \u0434\u043E 16 \u0430\u043D\u0433\u043B\u0438\u0439\u0441\u043A\u0438\u0445 \u0431\u0443\u043A\u0432 \u0438\u043B\u0438 \u0446\u0438\u0444\u0440");
   if (rudeNick(s)) fail(400, "\u0422\u0430\u043A\u043E\u0439 \u043D\u0438\u043A \u043D\u0435\u043B\u044C\u0437\u044F, \u0432\u044B\u0431\u0435\u0440\u0438 \u0434\u0440\u0443\u0433\u043E\u0439");
   return s;
 }

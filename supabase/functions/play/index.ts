@@ -87,12 +87,11 @@ export function rudeNick(nick: string): boolean {
 }
 
 function cleanNick(raw: unknown): string {
+  // English letters, digits, space, _ and - only: every player can read and type every nick
   const s = String(raw ?? '')
-    .replace(/[^\p{L}\p{N}_\- ]/gu, '')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 16);
-  if (s.length < 2) fail(400, 'Ник: от 2 до 16 букв или цифр');
+    .trim();
+  if (!/^[A-Za-z0-9_\- ]{2,16}$/.test(s)) fail(400, 'Ник: от 2 до 16 английских букв или цифр');
   if (rudeNick(s)) fail(400, 'Такой ник нельзя, выбери другой');
   return s;
 }

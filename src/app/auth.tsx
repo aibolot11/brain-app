@@ -5,7 +5,7 @@ import { FadeUp } from '../components/anim';
 import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
 import { Button, Card, PixelText, Screen, TopBar } from '../components/ui';
-import { ensureAccount, lastEmail, register, requestReset, resetWithCode, saveProfile, signIn, useAccount } from '../lib/account';
+import { ensureAccount, lastEmail, latinNick, register, requestReset, resetWithCode, saveProfile, signIn, useAccount } from '../lib/account';
 import { DEFAULT_AVATAR } from '../lib/avatars';
 import { t, tx } from '../lib/i18n';
 import { useNav } from '../lib/nav';
@@ -146,7 +146,8 @@ export default function AuthScreen() {
                 <Text style={st.label}>{t('au.nick')}</Text>
                 <TextInput
                   value={nick}
-                  onChangeText={setNick}
+                  onChangeText={(v) => setNick(latinNick(v))}
+                  keyboardType="ascii-capable"
                   placeholder={t('on.nickPh')}
                   placeholderTextColor={C.sub}
                   maxLength={16}
@@ -155,6 +156,7 @@ export default function AuthScreen() {
                   textContentType="nickname"
                   style={st.input}
                 />
+                <Text style={{ color: C.sub, fontSize: 12 }}>{t('au.nickHint')}</Text>
               </>
             )}
             <Text style={st.label}>Email</Text>

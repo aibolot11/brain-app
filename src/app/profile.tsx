@@ -7,7 +7,7 @@ import { Avatar } from '../components/Avatar';
 import { GameList } from '../components/GameList';
 import { Icon, IconName } from '../components/Icon';
 import { Button, Card, PixelText, Screen, TopBar } from '../components/ui';
-import { changePassword, ensureAccount, saveProfile, signOut, useAccount } from '../lib/account';
+import { changePassword, ensureAccount, latinNick, saveProfile, signOut, useAccount } from '../lib/account';
 import { AVATAR_COLORS, AVATAR_ICONS, DEFAULT_AVATAR, parseAvatar } from '../lib/avatars';
 import { badges } from '../lib/badges';
 import { usePuzzleStore } from '../lib/chess/puzzleStore';
@@ -256,7 +256,8 @@ function EditProfile({ onDone }: { onDone: () => void }) {
         </View>
         <TextInput
           value={nick}
-          onChangeText={setNick}
+          onChangeText={(v) => setNick(latinNick(v))}
+                  keyboardType="ascii-capable"
           placeholder={t('on.nickPh')}
           placeholderTextColor={C.sub}
           maxLength={16}
@@ -264,6 +265,7 @@ function EditProfile({ onDone }: { onDone: () => void }) {
           autoCorrect={false}
           style={st.input}
         />
+        <Text style={{ color: C.sub, fontSize: 12 }}>{t('au.nickHint')}</Text>
         <View style={st.icons}>
           {AVATAR_ICONS.map((name) => (
             <Pressable key={name} onPress={() => (play('select'), setIcon(name))} style={[st.iconBtn, icon === name && { borderColor: C.warn, backgroundColor: C.cardHi }]}>

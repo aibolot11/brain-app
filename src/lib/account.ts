@@ -54,8 +54,14 @@ export async function ensureAccount() {
   await refreshAccount();
 }
 
+/** Nicks are Latin letters, digits, space, _ and - only (everyone in every country can read and type them) */
+export const NICK_OK = /^[A-Za-z0-9_\- ]{2,16}$/;
+export const latinNick = (s: string) => s.replace(/[^A-Za-z0-9_\- ]/g, '');
+
 export async function saveProfile(p: { nick?: string; avatar?: string }) {
   await ensureUser();
+  // an old (non-Latin) nick may stay as it is while only the avatar changes
+  if (acc.profile && p.nick === acc.profile.nick) p = { avatar: p.avatar };
   const r = acc.profile ? await api<{ profile: Profile }>('profile', p) : await api<{ profile: Profile }>('hello', { nick: p.nick, avatar: p.avatar });
   set({ profile: r.profile });
   return r.profile;

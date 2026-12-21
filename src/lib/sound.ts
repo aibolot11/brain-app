@@ -42,7 +42,7 @@ const FILES: Record<string, number> = {
 };
 
 // Respect the iPhone silent switch and don't stop the user's music
-setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
+setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }).catch(() => {});
 
 const players: Record<string, AudioPlayer> = {};
 

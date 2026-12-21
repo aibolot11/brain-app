@@ -83,7 +83,7 @@ function PuzzleMenu({ onBack, onStart }: { onBack: () => void; onStart: (r: 'rat
   );
 }
 
-type Phase = 'solve' | 'reply' | 'right' | 'wrong' | 'over';
+type Phase = 'solve' | 'reply' | 'retry' | 'right' | 'wrong' | 'over';
 
 function Solver({ rush, daily, onExit }: { rush: boolean; daily?: boolean; onExit: () => void }) {
   const { width } = useWindowDimensions();
@@ -112,6 +112,7 @@ function Solver({ rush, daily, onExit }: { rush: boolean; daily?: boolean; onExi
   const [phase, setPhase] = useState<Phase>('solve');
   const [hint, setHint] = useState<number[]>([]);
   const [hinted, setHinted] = useState(false);
+  const [misses, setMisses] = useState(0); // a wrong move gives one more try (the rating counts the first one)
   const [last, setLast] = useState<number[]>([]);
   const [streak, setStreak] = useState(0);
   const [res, setRes] = useState<RateResult | null>(null);
@@ -158,10 +159,25 @@ function Solver({ rush, daily, onExit }: { rush: boolean; daily?: boolean; onExi
     if (rush) {
       setScore((s) => s + 1);
       setTimeout(next, 700);
-    } else if (!hinted) setRes(rate('puzzles', puz.rating, 'win', 10 + 5 * puz.n));
+    } else if (!hinted && !misses) setRes(rate('puzzles', puz.rating, 'win', 10 + 5 * puz.n));
   };
 
   const failed = (before: Position) => {
+    if (!rush && misses === 0) {
+      // softer: take the move back and let them think again
+      play('bad');
+      shaker.shake();
+      setStreak(0);
+      setMisses(1);
+      if (!hinted) setRes(rate('puzzles', puz.rating, 'loss', 2));
+      setPhase('retry');
+      setTimeout(() => {
+        setPos(before);
+        setLast([]);
+        setPhase((ph) => (ph === 'retry' ? 'solve' : ph));
+      }, 1100);
+      return;
+    }
     play('lose');
     shaker.shake();
     setStreak(0);
@@ -176,7 +192,7 @@ function Solver({ rush, daily, onExit }: { rush: boolean; daily?: boolean; onExi
       if (l > 0) setTimeout(next, 1300);
     } else {
       setPhase('wrong');
-      if (!hinted) setRes(rate('puzzles', puz.rating, 'loss', 2));
+      if (!hinted && !misses) setRes(rate('puzzles', puz.rating, 'loss', 2));
     }
   };
 
@@ -233,6 +249,7 @@ function Solver({ rush, daily, onExit }: { rush: boolean; daily?: boolean; onExi
     setPhase((ph) => (ph === 'over' ? ph : 'solve'));
     setHint([]);
     setHinted(false);
+    setMisses(0);
     setLast([]);
     setSel(null);
     setRes(null);
@@ -298,10 +315,10 @@ function Solver({ rush, daily, onExit }: { rush: boolean; daily?: boolean; onExi
             renderPiece={(i, cell) => (pos.b[i] ? <ChessPiece piece={pos.b[i]} size={cell} /> : null)}
           />
         </Animated.View>
-        {phase === 'solve' || phase === 'reply' || rush ? (
+        {phase === 'solve' || phase === 'reply' || phase === 'retry' || rush ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={st.sub}>
-              {rush && phase === 'right' ? t('pz.right') : rush && phase === 'wrong' ? t('pz.wrongShort') : t('pz.streak', { n: streak })}
+            <Text style={[st.sub, { flex: 1 }, !rush && misses > 0 && { color: C.warn }]}>
+              {!rush && misses > 0 ? t('pz.think') : rush && phase === 'right' ? t('pz.right') : rush && phase === 'wrong' ? t('pz.wrongShort') : t('pz.streak', { n: streak })}
             </Text>
             {!rush && (
               <Pressable onPress={showHint} disabled={phase !== 'solve'} style={st.hintBtn} hitSlop={8}>
@@ -312,11 +329,12 @@ function Solver({ rush, daily, onExit }: { rush: boolean; daily?: boolean; onExi
         ) : (
           <PopIn>
             <Card style={{ gap: 8, alignItems: 'center' }}>
-              <PixelText size={13} color={phase === 'right' ? C.good : C.bad}>{phase === 'right' ? t('pz.right') : t('pz.wrong')}</PixelText>
-              {phase === 'wrong' && <Text style={st.sub}>{t('pz.shown')}</Text>}
+              <PixelText size={13} color={phase === 'right' ? C.good : C.warn}>{phase === 'right' ? (misses ? t('pz.right2') : t('pz.right')) : t('pz.wrong')}</PixelText>
+              {phase === 'wrong' && <Text style={[st.sub, { textAlign: 'center' }]}>{t('pz.shown')}</Text>}
+              {phase === 'right' && misses > 0 && !hinted && <Text style={[st.sub, { textAlign: 'center' }]}>{t('pz.firstTry')}</Text>}
               {hinted && <Text style={st.sub}>{t('pz.hintedNote')}</Text>}
               {res && (
-                <PixelText size={10} color={res.delta >= 0 ? C.good : C.bad}>
+                <PixelText size={10} color={res.delta >= 0 ? C.good : C.sub}>
                   {res.before} → {res.after} ({res.delta >= 0 ? '+' : ''}
                   {res.delta})
                 </PixelText>
