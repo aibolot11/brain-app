@@ -458,4 +458,6 @@ export const pl: Dict = {
   'x.mailFail': "Nie udało się wysłać maila",
   'pf.recoveryNote': "Zalogowano linkiem z maila. Wpisz poniżej nowe hasło i stuknij „Zmień hasło”.",
   'pf.linkExpired': "Link wygasł lub został już użyty. Poproś o nowy: „Logowanie” → „Nie pamiętasz hasła?”.",
+  'set.privacy': "Polityka prywatności",
+  'pf.agree': "Zakładając konto, akceptujesz:",
 };

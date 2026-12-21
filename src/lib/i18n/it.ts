@@ -458,4 +458,6 @@ export const it: Dict = {
   'x.mailFail': "Impossibile inviare l'email",
   'pf.recoveryNote': "Sei entrato con il link dell'email. Inserisci una nuova password qui sotto e tocca «Cambia password».",
   'pf.linkExpired': "Il link è scaduto o già usato. Chiedine un altro: «Accedi» → «Password dimenticata?».",
+  'set.privacy': "Informativa sulla privacy",
+  'pf.agree': "Creando un account accetti l'",
 };

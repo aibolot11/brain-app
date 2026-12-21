@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { FadeUp, PopIn } from '../components/anim';
 import { Avatar } from '../components/Avatar';
 import { GameList } from '../components/GameList';
@@ -13,7 +13,7 @@ import { usePuzzleStore } from '../lib/chess/puzzleStore';
 import { confirmAsk } from '../lib/confirm';
 import { t, tx } from '../lib/i18n';
 import { useNav } from '../lib/nav';
-import { playerCard, PlayerCard } from '../lib/online/client';
+import { playerCard, PlayerCard, privacyLink } from '../lib/online/client';
 import { rankOf, useProgress } from '../lib/progress';
 import { play } from '../lib/sound';
 import { C, PIXEL } from '../lib/theme';
@@ -396,6 +396,13 @@ function AccountCard() {
         onSubmitEditing={submit}
       />
       {mode === 'register' && <Text style={st.small}>{t('pf.passNote')}</Text>}
+      {mode === 'register' && (
+        <Pressable onPress={() => Linking.openURL(privacyLink())} hitSlop={6}>
+          <Text style={st.small}>
+            {t('pf.agree')} <Text style={{ textDecorationLine: 'underline', color: C.text }}>{t('set.privacy')}</Text>
+          </Text>
+        </Pressable>
+      )}
       {!!err && <Text style={[st.sub, { color: C.bad }]}>{err}</Text>}
       <Button
         title={busy ? t('on.saving') : mode === 'register' ? t('pf.registerBtn') : t('pf.loginBtn')}

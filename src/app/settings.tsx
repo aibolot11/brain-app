@@ -1,5 +1,5 @@
 import { Icon, IconName } from '../components/Icon';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Card, Screen } from '../components/ui';
 import { APP_VERSION, GAMES } from '../lib/games';
 import { tapLight } from '../lib/haptics';
@@ -10,7 +10,7 @@ import { setSetting, useSettings } from '../lib/settings';
 import { C, PIXEL } from '../lib/theme';
 import { LANGS, setLang, t, tx } from '../lib/i18n';
 import { confirmAsk, notify } from '../lib/confirm';
-import { deleteOnlineAccount } from '../lib/online/client';
+import { deleteOnlineAccount, privacyLink } from '../lib/online/client';
 
 export default function Settings() {
   const nav = useNav();
@@ -98,6 +98,9 @@ export default function Settings() {
           <Text style={st.sub}>{t('set.version', { v: APP_VERSION })}</Text>
           <Text style={st.sub}>{t('set.aboutText', { n: GAMES.length })}</Text>
           <Text style={st.small}>{t('set.credits')}</Text>
+          <Pressable onPress={() => Linking.openURL(privacyLink())} hitSlop={6}>
+            <Text style={[st.small, { color: C.sub, textDecorationLine: 'underline', marginTop: 4 }]}>{t('set.privacy')}</Text>
+          </Pressable>
         </Card>
 
         <Pressable onPress={deleteAccount} style={({ pressed }) => [st.danger, pressed && { opacity: 0.7 }]}>

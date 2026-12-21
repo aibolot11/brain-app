@@ -131,6 +131,9 @@ export function clockNow(g: OnlineGame, side: Side, serverOffset = 0): number | 
 
 /** Web address of the app; ?join=CODE opens the game straight away (see MemoryApp) */
 export const APP_LINK = 'https://aibolot11.github.io/brain-app/';
+import { currentLang } from '../i18n';
+/** Privacy policy page (Russian for ru/uk, English otherwise) */
+export const privacyLink = () => `${APP_LINK}privacy/?lang=${['ru', 'uk'].includes(currentLang()) ? 'ru' : 'en'}`;
 export const inviteLink = (code: string) => `${APP_LINK}?join=${code}`;
 
 /** Reports a player's nickname as rude (3 reports from different players replace it) */

@@ -458,4 +458,6 @@ export const tr: Dict = {
   'x.mailFail': "E-posta gönderilemedi",
   'pf.recoveryNote': "E-postadaki bağlantıyla giriş yaptın. Aşağıya yeni şifreni gir ve \"Şifreyi değiştir\"e dokun.",
   'pf.linkExpired': "Bağlantının süresi dolmuş veya kullanılmış. Yenisini iste: \"Giriş\" → \"Şifreni mi unuttun?\".",
+  'set.privacy': "Gizlilik Politikası",
+  'pf.agree': "Hesap oluşturarak şunu kabul edersin:",
 };
