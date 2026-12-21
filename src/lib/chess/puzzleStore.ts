@@ -24,9 +24,9 @@ export const LEVELS = [
   { key: 'pz.lvMax', offset: 600 },
 ] as const;
 
-type Store = { seen: string[]; rushBest: number; level: number; theme: number };
+type Store = { seen: string[]; rushBest: number; level: number; theme: number; daily: string };
 const KEY = 'brainup:puzzles';
-let store: Store = { seen: [], rushBest: 0, level: 1, theme: 0 };
+let store: Store = { seen: [], rushBest: 0, level: 1, theme: 0, daily: '' };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
@@ -84,3 +84,25 @@ export function nextPuzzle(target: number, theme: number, skip: Set<string> = ne
 }
 
 export const unseenCount = () => PUZZLES.filter((p) => !store.seen.includes(p.id)).length;
+
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+};
+
+/** Today's puzzle: the same all day, a mate in 2 near the player's rating */
+export function dailyPuzzle(rating: number): Puzzle {
+  const d = new Date();
+  const seed = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
+  const pool = PUZZLES.filter((p) => p.n === 2 && Math.abs(p.rating - rating) <= 150);
+  const list = pool.length ? pool : PUZZLES.filter((p) => p.n === 2);
+  return list[(seed * 7919) % list.length];
+}
+/** 'won' / 'lost' for today's puzzle, or null if not tried yet */
+export const dailyResult = (s: Store = store): 'won' | 'lost' | null => {
+  const [day, r] = s.daily.split('|');
+  return day === today() ? (r === '1' ? 'won' : 'lost') : null;
+};
+export const saveDaily = (won: boolean) => {
+  if (!dailyResult()) save({ daily: `${today()}|${won ? 1 : 0}` });
+};

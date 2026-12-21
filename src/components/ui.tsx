@@ -132,12 +132,16 @@ export const styles = StyleSheet.create({
 });
 
 /** Top bar with a back button and a pixel title */
-export function TopBar({ title, onBack, right }: { title: string; onBack: () => void; right?: React.ReactNode }) {
+export function TopBar({ title, onBack, right, noBack }: { title: string; onBack: () => void; right?: React.ReactNode; noBack?: boolean }) {
   return (
     <View style={[styles.headerRow, { marginBottom: 12, marginTop: 4 }]}>
-      <Pressable onPress={onBack} hitSlop={10} style={styles.close} accessibilityLabel={t('c.back')}>
-        <Text style={{ color: C.text, fontFamily: PIXEL, fontSize: 12 }}>{'<'}</Text>
-      </Pressable>
+      {noBack ? (
+        <View style={{ minWidth: 40 }} />
+      ) : (
+        <Pressable onPress={onBack} hitSlop={10} style={styles.close} accessibilityLabel={t('c.back')}>
+          <Text style={{ color: C.text, fontFamily: PIXEL, fontSize: 12 }}>{'<'}</Text>
+        </Pressable>
+      )}
       <Text style={styles.h2}>{title}</Text>
       <View style={{ minWidth: 40, alignItems: 'flex-end' }}>{right}</View>
     </View>

@@ -1,3 +1,4 @@
+import type React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -18,7 +19,7 @@ import { rankOf, useProgress, XP_PER_LEVEL } from '../lib/progress';
 import { play } from '../lib/sound';
 import { C, PIXEL } from '../lib/theme';
 
-export default function ProfileScreen() {
+export default function ProfileScreen({ embedded }: { embedded?: boolean } = {}) {
   const nav = useNav();
   const acc = useAccount();
   const { state, level, levelProgress, streak, brainScore } = useProgress();
@@ -72,11 +73,13 @@ export default function ProfileScreen() {
     ['puzzle', t('b.puzzles'), state.ratings.puzzles],
   ];
 
+  const Wrap = embedded ? EmbeddedWrap : Screen;
   return (
-    <Screen>
+    <Wrap>
       <TopBar
         title={t('pf.title')}
         onBack={nav.back}
+        noBack={embedded}
         right={
           <Pressable onPress={() => (play('tap'), setEdit((e) => !e))} style={st.topBtn} accessibilityLabel={t('pf.edit')} hitSlop={6}>
             <Text style={{ color: C.text, fontSize: 16 }}>{edit ? '✕' : '✎'}</Text>
@@ -214,9 +217,11 @@ export default function ProfileScreen() {
         )}
         {!!acc.email && <AccountCard recovery={nav.params.recovery === '1'} />}
       </ScrollView>
-    </Screen>
+    </Wrap>
   );
 }
+
+const EmbeddedWrap = ({ children }: { children: React.ReactNode }) => <View style={{ flex: 1, paddingTop: 4 }}>{children}</View>;
 
 // fixed "random" stars for the sky
 const STARS: [number, number][] = Array.from({ length: 24 }, (_, i) => [((i * 37 + 11) % 97) + 1, ((i * 53 + 7) % 64) + 4]);

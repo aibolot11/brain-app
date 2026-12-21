@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { play } from '../lib/sound';
@@ -68,9 +69,11 @@ export function petSprite(mood: Mood, level: number): string[] {
 
 const LINES = new Proxy({} as Record<Mood, string[]>, { get: (_, mood) => tl(`pet.${String(mood)}` as Key) });
 
-export function Pet({ mood, level, size = 132 }: { mood: Mood; level: number; size?: number }) {
+export function Pet({ mood, level, size = 132, say, compact, children }: { mood: Mood; level: number; size?: number; say?: string; compact?: boolean; children?: React.ReactNode }) {
   const rows = useMemo(() => petSprite(mood, level), [mood, level]);
   const [line, setLine] = useState(() => LINES[mood][0]);
+  const [poked, setPoked] = useState(false);
+  const text = say && !poked ? say : line;
   const y = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -92,16 +95,33 @@ export function Pet({ mood, level, size = 132 }: { mood: Mood; level: number; si
     play('pet');
     const all = LINES[mood === 'sleep' ? 'ok' : mood];
     setLine(all[Math.floor(Math.random() * all.length)]);
+    setPoked(true);
     Animated.sequence([
       Animated.timing(y, { toValue: -18, duration: 120, useNativeDriver: true }),
       Animated.timing(y, { toValue: 0, duration: 160, easing: Easing.bounce, useNativeDriver: true }),
     ]).start();
   };
 
+  if (compact)
+    return (
+      <View style={st.row}>
+        <Pressable onPress={poke} accessibilityLabel={t('pet.name')}>
+          <Animated.View style={{ transform: [{ translateY: y }] }}>
+            <PixelSprite rows={rows} palette={PET_PALETTE} size={size} outline={C.bg} />
+          </Animated.View>
+        </Pressable>
+        <View style={{ flex: 1, gap: 7 }}>
+          <View style={st.bubbleRow}>
+            <Text style={st.bubbleTxt}>{text}</Text>
+          </View>
+          {children}
+        </View>
+      </View>
+    );
   return (
     <Pressable onPress={poke} style={st.box} accessibilityLabel={t('pet.name')}>
       <View style={st.bubble}>
-        <Text style={st.bubbleTxt}>{line}</Text>
+        <Text style={st.bubbleTxt}>{text}</Text>
       </View>
       <Animated.View style={{ transform: [{ translateY: y }], marginTop: 8 }}>
         <PixelSprite rows={rows} palette={PET_PALETTE} size={size} outline={C.bg} />
@@ -124,6 +144,8 @@ const st = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0,
   },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#2b3266', borderWidth: 3, borderColor: C.border, padding: 10 },
+  bubbleRow: { backgroundColor: '#fff', borderWidth: 3, borderColor: C.bg, paddingHorizontal: 8, paddingVertical: 6, alignSelf: 'flex-start' },
   bubble: { position: 'absolute', top: 10, right: 10, backgroundColor: '#fff', borderWidth: 3, borderColor: C.bg, paddingHorizontal: 8, paddingVertical: 6, maxWidth: 150 },
   bubbleTxt: { fontFamily: PIXEL, fontSize: 8, lineHeight: 13, color: C.bg },
 });

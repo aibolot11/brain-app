@@ -26,11 +26,13 @@ type Mode = { kind: 'menu' } | { kind: 'bot'; level: 1 | 2 | 3; you: Color; tc: 
 
 export default function ChessScreen() {
   const nav = useNav();
-  const [mode, setMode] = useState<Mode>({ kind: 'menu' });
+  const daily = nav.params.mode === 'daily';
+  const direct = daily || nav.params.mode === 'puzzles'; // opened straight into puzzles
+  const [mode, setMode] = useState<Mode>(direct ? { kind: 'puzzles' } : { kind: 'menu' });
   const [round, setRound] = useState(0);
   const menu = () => setMode({ kind: 'menu' });
   if (mode.kind === 'menu') return <Menu onBack={nav.back} onPick={setMode} />;
-  if (mode.kind === 'puzzles') return <Puzzles onBack={menu} />;
+  if (mode.kind === 'puzzles') return <Puzzles onBack={direct ? nav.back : menu} daily={daily} />;
   return <Game key={JSON.stringify(mode) + round} mode={mode} onMenu={menu} onAgain={() => setRound((r) => r + 1)} />;
 }
 

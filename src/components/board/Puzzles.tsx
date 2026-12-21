@@ -8,7 +8,7 @@ import { ChessPiece } from './Pieces';
 import { Button, Card, PixelText, Screen, TopBar } from '../ui';
 import { fromFEN, legalMoves, makeMove, Move, Position } from '../../lib/chess/engine';
 import { bestDefense, hintMove, isMated } from '../../lib/chess/mate';
-import { LEVELS, markSeen, nextPuzzle, Puzzle, PUZZLES, saveRush, setPuzzlePrefs, usePuzzleStore } from '../../lib/chess/puzzleStore';
+import { dailyPuzzle, LEVELS, markSeen, saveDaily, nextPuzzle, Puzzle, PUZZLES, saveRush, setPuzzlePrefs, usePuzzleStore } from '../../lib/chess/puzzleStore';
 import { RateResult, rankOf, useProgress } from '../../lib/progress';
 import { play } from '../../lib/sound';
 import { C, PIXEL } from '../../lib/theme';
@@ -17,9 +17,9 @@ import { t, tn } from '../../lib/i18n';
 const RUSH_MS = 3 * 60_000;
 const RUSH_LIVES = 3;
 
-export function Puzzles({ onBack }: { onBack: () => void }) {
-  const [run, setRun] = useState<null | 'rated' | 'rush'>(null);
-  if (run) return <Solver key={run} rush={run === 'rush'} onExit={() => setRun(null)} />;
+export function Puzzles({ onBack, daily }: { onBack: () => void; daily?: boolean }) {
+  const [run, setRun] = useState<null | 'rated' | 'rush' | 'daily'>(daily ? 'daily' : null);
+  if (run) return <Solver key={run} rush={run === 'rush'} daily={run === 'daily'} onExit={() => (run === 'daily' ? onBack() : setRun(null))} />;
   return <PuzzleMenu onBack={onBack} onStart={setRun} />;
 }
 
@@ -85,7 +85,7 @@ function PuzzleMenu({ onBack, onStart }: { onBack: () => void; onStart: (r: 'rat
 
 type Phase = 'solve' | 'reply' | 'right' | 'wrong' | 'over';
 
-function Solver({ rush, onExit }: { rush: boolean; onExit: () => void }) {
+function Solver({ rush, daily, onExit }: { rush: boolean; daily?: boolean; onExit: () => void }) {
   const { width } = useWindowDimensions();
   const size = boardSize(width);
   const { state, rate } = useProgress();
@@ -99,7 +99,13 @@ function Solver({ rush, onExit }: { rush: boolean; onExit: () => void }) {
     return p;
   };
 
-  const [puz, setPuz] = useState<Puzzle>(pick);
+  const [puz, setPuz] = useState<Puzzle>(() => {
+    if (!daily) return pick();
+    const p = dailyPuzzle(state.ratings.puzzles);
+    used.current.add(p.id);
+    return p;
+  });
+  const isDaily = useRef(!!daily);
   const [pos, setPos] = useState<Position>(() => fromFEN(puz.fen));
   const [left, setLeft] = useState(puz.n); // attacker moves still to make
   const [sel, setSel] = useState<number | null>(null);
@@ -148,6 +154,7 @@ function Solver({ rush, onExit }: { rush: boolean; onExit: () => void }) {
     setPhase('right');
     setStreak((s) => s + 1);
     markSeen(puz.id);
+    if (isDaily.current) saveDaily(true);
     if (rush) {
       setScore((s) => s + 1);
       setTimeout(next, 700);
@@ -159,6 +166,7 @@ function Solver({ rush, onExit }: { rush: boolean; onExit: () => void }) {
     shaker.shake();
     setStreak(0);
     markSeen(puz.id);
+    if (isDaily.current) saveDaily(false);
     const h = hintMove(before, left, first && puz.n <= 2);
     if (h) setHint([h.from, h.to]);
     if (rush) {
@@ -218,6 +226,7 @@ function Solver({ rush, onExit }: { rush: boolean; onExit: () => void }) {
 
   function next() {
     const p = pick();
+    isDaily.current = false;
     setPuz(p);
     setPos(fromFEN(p.fen));
     setLeft(p.n);

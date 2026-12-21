@@ -86,6 +86,16 @@ export async function leaderboard(kind: Kind, limit = 20): Promise<Profile[]> {
   return (data ?? []) as Profile[];
 }
 
+/** Place of a rating in the table (1 = best) among players with games */
+export async function placeOf(kind: Kind, rating: number): Promise<number | null> {
+  const { count, error } = await sb
+    .from('profiles')
+    .select('id', { count: 'exact', head: true })
+    .or('chess_games.gt.0,checkers_games.gt.0')
+    .gt(kind, rating);
+  return error || count == null ? null : count + 1;
+}
+
 /** Calls the "play" server function; throws an Error with a Russian message on failure */
 export async function api<T = { game: OnlineGame }>(action: string, body: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await sb.functions.invoke('play', { body: { action, ...body } });
