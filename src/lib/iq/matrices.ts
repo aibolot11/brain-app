@@ -1,5 +1,5 @@
 // Original "matrix reasoning" items: a 3×3 grid of figures that follow row rules; the last cell is
-// missing and the player picks it from 6 options. Items are generated from a seed, easiest first.
+// missing and the player picks it from 8 options. Items are generated from a seed; the test is adaptive.
 // Rules: constant, progression (+1 per column), "three of each" (every row a permutation of three
 // values), and for the hardest items count arithmetic (third = first + second).
 
@@ -87,27 +87,32 @@ const PLANS: [Attr, Rule][][] = [
   [['count', 'sum'], ['fill', 'three'], ['rot', 'prog']],
   [['shape', 'three'], ['inner', 'three'], ['fill', 'three'], ['size', 'prog']],
   [['count', 'sum'], ['shape', 'three'], ['fill', 'three'], ['inner', 'three']],
+  [['count', 'prog'], ['shape', 'three'], ['fill', 'three'], ['size', 'three']],
+  [['rot', 'prog'], ['count', 'sum'], ['fill', 'three'], ['size', 'three']],
+  [['shape', 'three'], ['inner', 'three'], ['fill', 'three'], ['size', 'three'], ['count', 'prog']],
+  [['count', 'sum'], ['shape', 'three'], ['inner', 'three'], ['fill', 'three'], ['size', 'three']],
 ];
 export const LEVELS = PLANS.length;
+/** Number of answer options (8, as in the harder classic matrix tests: a blind guess is right 1 time in 8) */
+export const OPTIONS = 8;
 
 const same = (a: Figure, b: Figure) => a.shape === b.shape && a.count === b.count && a.size === b.size && a.fill === b.fill && a.rot === b.rot && a.inner === b.inner;
 
-/** A wrong answer: the right figure with one attribute changed (so it cannot be guessed by elimination) */
-function distractor(f: Figure, attrs: Attr[], g: R): Figure {
-  const a = g.pick(attrs);
+/** Another value of one attribute (never the current one) */
+function alt(f: Figure, a: Attr, g: R, noSolid: boolean): Figure {
   const d = { ...f };
   if (a === 'shape') d.shape = g.pick(SHAPES.filter((s) => s !== f.shape));
-  if (a === 'inner') d.inner = g.pick([null, ...SHAPES].filter((s) => s !== f.inner));
+  if (a === 'inner') d.inner = g.pick(SHAPES.filter((s) => s !== f.inner));
   if (a === 'count') d.count = g.pick([1, 2, 3, 4].filter((n) => n !== f.count));
   if (a === 'size') d.size = g.pick([0.55, 0.75, 0.95].filter((n) => n !== f.size));
-  if (a === 'fill') d.fill = g.pick(FILLS.filter((x) => x !== f.fill));
+  if (a === 'fill') d.fill = g.pick(FILLS.filter((x) => x !== f.fill && !(noSolid && x === 'solid')));
   if (a === 'rot') d.rot = g.pick(ROTS.filter((x) => x !== f.rot));
   return d;
 }
 
 export function makeItem(level: number, seed: number): Item {
   const g = rng(seed);
-  const plan = PLANS[Math.min(level, PLANS.length - 1)];
+  const plan = PLANS[Math.max(0, Math.min(level, PLANS.length - 1))];
   const base: Figure = { shape: g.pick(SHAPES), count: 1, size: 0.75, fill: g.pick(FILLS), rot: 0, inner: null };
   const cells: Figure[] = Array.from({ length: 9 }, () => ({ ...base }));
   for (const [attr, rule] of plan) {
@@ -116,52 +121,94 @@ export function makeItem(level: number, seed: number): Item {
   }
   // only a triangle shows every turn clearly (a turned square or circle can look unchanged)
   const turns = plan.some(([a]) => a === 'rot');
+  const inner = plan.some(([a]) => a === 'inner');
   if (turns) cells.forEach((c) => (c.shape = 'triangle'));
-  if (plan.some(([a]) => a === 'inner')) cells.forEach((c) => c.fill === 'solid' && (c.fill = 'empty')); // keep the inner figure visible
+  if (inner) cells.forEach((c) => c.fill === 'solid' && (c.fill = 'empty')); // keep the inner figure visible
 
   const right = cells[8];
-  // distractors mostly change an attribute the rules use, sometimes another one
-  const used = plan.map(([a]) => a);
-  const other: Attr[] = (['shape', 'count', 'fill', 'size'] as Attr[]).filter((a) => !used.includes(a));
-  const opts: Figure[] = [right];
-  let guard = 0;
-  while (opts.length < 6 && guard++ < 200) {
-    const d = distractor(right, g.r() < 0.8 || !other.length ? used : other, g);
-    if (turns && d.shape !== 'triangle') continue;
-    if (plan.some(([a]) => a === 'inner') && d.fill === 'solid') continue;
-    if (!opts.some((o) => same(o, d))) opts.push(d);
+  // Balanced distractors: pick 3 attributes (the rule ones first) and an other value for each, then
+  // take all 2×2×2 combinations. Every value then shows in exactly 4 of the 8 options, so the answer
+  // cannot be found by "pick the most common features" without solving the matrix.
+  const used = g.shuffle(plan.map(([a]) => a));
+  const spare = g.shuffle((['count', 'size', 'fill', 'shape'] as Attr[]).filter((a) => !used.includes(a) && !(turns && a === 'shape')));
+  const axes = [...used, ...spare].slice(0, 3);
+  const alts = axes.map((a) => alt(right, a, g, inner));
+  const opts: Figure[] = [];
+  for (let m = 0; m < 8; m++) {
+    const f = { ...right };
+    axes.forEach((a, i) => m & (1 << i) && ((f as any)[a] = (alts[i] as any)[a]));
+    opts.push(f);
   }
   const options = g.shuffle(opts);
   return { cells, options, answer: options.findIndex((o) => same(o, right)), level };
 }
 
-/** A full test: `n` items from easiest to hardest. A different seed gives a different (equal) form. */
+/** A fixed form: `n` items from easiest to hardest (used for the practice items and tests) */
 export function makeTest(seed: number, n = 24): Item[] {
   return Array.from({ length: n }, (_, i) => makeItem(Math.floor((i * PLANS.length) / n), seed * 1000 + i));
 }
 
-/**
- * IQ estimate from the answers (Rasch model): each level has a difficulty on the IQ scale; we find
- * the ability that best explains which items were right. Mean 100, SD 15, kept within 55..145.
+/*
+ * Scoring: item response theory (3-parameter logistic model) on the IQ scale (mean 100, SD 15).
+ * Each level has a difficulty b; the chance to solve it is c + (1 - c) / (1 + e^(-a(θ - b))),
+ * with c = 1/8 for a blind guess. The ability θ is the mean of the posterior (EAP) with the
+ * population as the prior, N(100, 15), and its SD gives the measurement error.
  */
-export const LEVEL_IQ = [62, 70, 78, 86, 93, 100, 106, 112, 118, 124, 131, 138];
-export function estimateIQ(items: Item[], right: boolean[]): number {
-  const k = 1.7 / 15; // slope per IQ point
-  let best = 100;
-  let bestLL = -Infinity;
-  for (let iq = 55; iq <= 145; iq++) {
-    let ll = -((iq - 100) ** 2) / (2 * 30 ** 2); // gentle pull towards the middle for very short tests
-    items.forEach((it, i) => {
-      const p = 1 / (1 + Math.exp(-k * (iq - LEVEL_IQ[it.level])));
-      const pp = 1 / 6 + (5 / 6) * p; // guessing: 1 of 6 options
-      ll += Math.log(right[i] ? pp : 1 - pp);
-    });
-    if (ll > bestLL) {
-      bestLL = ll;
-      best = iq;
+export const LEVEL_IQ = [60, 66, 72, 78, 84, 90, 95, 100, 105, 110, 115, 120, 126, 132, 138, 145];
+const A = 1.7 / 15;
+const GUESS = 1 / OPTIONS;
+/** Extra uncertainty because the difficulties are set by design, not measured on a large norm group */
+const MODEL_SE = 4;
+export type Resp = { level: number; right: boolean; ms?: number; skip?: boolean };
+
+const pRight = (iq: number, level: number) => GUESS + (1 - GUESS) / (1 + Math.exp(-A * (iq - LEVEL_IQ[level])));
+
+export function estimate(resp: Resp[]): { iq: number; se: number; lo: number; hi: number } {
+  let sw = 0;
+  let sm = 0;
+  let s2 = 0;
+  for (let iq = 40; iq <= 170; iq += 0.5) {
+    let ll = -((iq - 100) ** 2) / (2 * 15 ** 2);
+    for (const r of resp) {
+      const p = pRight(iq, r.level);
+      ll += Math.log(r.right ? p : 1 - p);
     }
+    const w = Math.exp(ll);
+    sw += w;
+    sm += w * iq;
+    s2 += w * iq * iq;
   }
-  return best;
+  const mean = sm / sw;
+  const se = Math.sqrt(Math.max(0, s2 / sw - mean * mean));
+  const all = Math.sqrt(se * se + MODEL_SE * MODEL_SE);
+  const iq = Math.round(Math.min(150, Math.max(50, mean)));
+  // 90% range
+  return { iq, se: all, lo: Math.round(Math.max(45, mean - 1.645 * all)), hi: Math.round(Math.min(160, mean + 1.645 * all)) };
+}
+
+/** Fisher information of a level at ability iq */
+function info(iq: number, level: number) {
+  const p = pRight(iq, level);
+  return (A * A * (p - GUESS) ** 2 * (1 - p)) / ((1 - GUESS) ** 2 * p);
+}
+
+/**
+ * Adaptive choice of the next item: the level that measures best at the current estimate (each
+ * level at most 3 times; one of the two best at random so retakes differ). The first item is easy.
+ */
+export function nextLevel(resp: Resp[], g: R): number {
+  if (!resp.length) return 3;
+  const { iq } = estimate(resp);
+  const uses = (l: number) => resp.filter((r) => r.level === l).length;
+  const ranked = LEVEL_IQ.map((_, l) => l)
+    .filter((l) => uses(l) < 3)
+    .sort((x, y) => info(iq, y) - info(iq, x));
+  return ranked.length > 1 && g.r() < 0.3 ? ranked[1] : ranked[0] ?? 0;
+}
+
+/** Old results (before the adaptive test) were kept without a range */
+export function estimateIQ(items: Item[], right: boolean[]): number {
+  return estimate(items.map((it, i) => ({ level: it.level, right: right[i] }))).iq;
 }
 
 /** Share of people with a lower IQ (normal distribution), in percent */
