@@ -50,6 +50,7 @@ export const ICONS = {
   compass: ["...WWWWWW...", "..WbbbbbbW..", ".WbbbrrbbbW.", "WbbbbrrbbbbW", "WbbbbrrbbbbW", "WbbbbWWbbbbW", "WbbbbssbbbbW", "WbbbbssbbbbW", ".WbbbssbbbW.", "..WbbbbbbW..", "...WWWWWW...", "............"],
   medal: [".bb......rr.", "..bb....rr..", "...bb..rr...", "....bbrr....", "....yyyy....", "...yyyyyy...", "..yyyWyyyy..", "..yyWyyyyy..", "..yyyyyyyy..", "...yyyyyy...", "....yyyy....", "............"],
   chart: ["............", "..........gg", "..........gg", ".......bb.gg", ".......bb.gg", "....vv.bb.gg", "....vv.bb.gg", ".yy.vv.bb.gg", ".yy.vv.bb.gg", ".yy.vv.bb.gg", "ssssssssssss", "............"],
+  music: ["............", "....vvvvvvvv", "....vvvvvvvv", "....v......v", "....v......v", "....v......v", "....v......v", "..vvv....vvv", ".vvvv...vvvv", ".vvvv...vvvv", "..vv.....vv.", "............"],
   speaker: ["............", "....ss......", "...sss...b..", "..ssss.b..b.", "ssssss..b.b.", "ssssss..b.b.", "ssssss..b.b.", "ssssss..b.b.", "..ssss.b..b.", "...sss...b..", "....ss......", "............"],
   phone: ["...ssssss...", "...sbbbbs...", "b..sbbbbs..b", ".b.sbbbbs.b.", "b..sbbbbs..b", ".b.sbbbbs.b.", "b..sbbbbs..b", "...sbbbbs...", "...ssssss...", "...sssWss...", "...ssssss...", "............"],
   party: ["y....r....b.", "..b.....y...", "....r.......", ".y.....b..r.", "...yy.......", "..yyyy..g...", "..yyyyyy....", ".yyyyyyyy...", ".yyyyyyyyy..", "yyyyyyyyyyy.", "oooooooooooo", "............"],

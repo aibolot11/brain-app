@@ -50,6 +50,8 @@ export default function Settings() {
               if (v) tapLight();
             }}
           />
+          <View style={st.sep} />
+          <Row icon="music" label={t('set.music')} sub={t('set.musicSub')} value={s.music} onChange={(v) => setSetting('music', v)} />
           {native && (
             <>
               <View style={st.sep} />

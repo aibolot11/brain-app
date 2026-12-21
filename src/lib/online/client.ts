@@ -127,3 +127,7 @@ export function clockNow(g: OnlineGame, side: Side, serverOffset = 0): number | 
   if (g.status !== 'active' || !g.last_move_at || g.turn !== side) return base;
   return Math.max(0, base - (Date.now() + serverOffset - Date.parse(g.last_move_at)));
 }
+
+/** Web address of the app; ?join=CODE opens the game straight away (see MemoryApp) */
+export const APP_LINK = 'https://aibolot11.github.io/brain-app/';
+export const inviteLink = (code: string) => `${APP_LINK}?join=${code}`;

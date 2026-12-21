@@ -9,7 +9,8 @@ import { Button, Card, PixelText, Screen, TopBar } from '../../components/ui';
 import * as chess from '../../lib/chess/engine';
 import * as ck from '../../lib/checkers/engine';
 import { useNav } from '../../lib/nav';
-import { api, clockNow, ensureUser, getProfile, getProfiles, Kind, leaderboard, OnlineGame, Profile, Side, watchGame } from '../../lib/online/client';
+import * as Clipboard from 'expo-clipboard';
+import { api, clockNow, ensureUser, inviteLink, getProfile, getProfiles, Kind, leaderboard, OnlineGame, Profile, Side, watchGame } from '../../lib/online/client';
 import { RateResult, rankOf, useProgress } from '../../lib/progress';
 import { play } from '../../lib/sound';
 import { C, PIXEL } from '../../lib/theme';
@@ -32,6 +33,30 @@ export default function OnlineScreen() {
   const [uid, setUid] = useState('');
   const [me, setMe] = useState<Profile | null>(null);
   const [phase, setPhase] = useState<Phase>({ k: 'loading' });
+  // Opened from an invite link (?join=123456) or from Friends (?invite=1&tc=5): do that once signed in
+  const pending = useRef<{ action: string; body: Record<string, unknown> } | null>(
+    nav.params.join
+      ? { action: 'join', body: { code: String(nav.params.join).replace(/\D/g, '').slice(0, 6) } }
+      : nav.params.invite
+        ? { action: 'create', body: { kind, tc: Number(nav.params.tc) || null } }
+        : null,
+  );
+
+  const runPending = useCallback(async () => {
+    const job = pending.current;
+    pending.current = null;
+    if (!job) return setPhase({ k: 'lobby' });
+    setPhase({ k: 'loading' });
+    try {
+      const r = await api(job.action, job.body);
+      play(r.game.status === 'active' ? 'start' : 'pop');
+      setKind(r.game.kind);
+      setPhase(r.game.status === 'waiting' ? { k: 'waiting', game: r.game } : { k: 'game', game: r.game });
+    } catch (e: any) {
+      play('bad');
+      setPhase({ k: 'error', msg: tx(e?.message ?? 'Нет связи с сервером') });
+    }
+  }, []);
 
   const start = useCallback(async () => {
     setPhase({ k: 'loading' });
@@ -40,11 +65,12 @@ export default function OnlineScreen() {
       setUid(id);
       const p = await getProfile(id);
       setMe(p);
-      setPhase(p ? { k: 'lobby' } : { k: 'nick' });
+      if (p) await runPending();
+      else setPhase({ k: 'nick' });
     } catch (e: any) {
       setPhase({ k: 'error', msg: tx(e?.message ?? 'Нет связи с сервером') });
     }
-  }, []);
+  }, [runPending]);
   useEffect(() => {
     start();
   }, [start]);
@@ -79,7 +105,7 @@ export default function OnlineScreen() {
         <NickForm
           onDone={(p) => {
             setMe(p);
-            setPhase({ k: 'lobby' });
+            runPending();
           }}
         />
       )}
@@ -283,9 +309,16 @@ function Lobby({
 
 function Waiting({ game, onStart, onCancel }: { game: OnlineGame; onStart: (g: OnlineGame) => void; onCancel: () => void }) {
   useEffect(() => watchGame(game.id, (g) => g.status === 'active' && (play('start'), onStart(g))), [game.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const link = inviteLink(game.code ?? '');
+  const [copied, setCopied] = useState(false);
   const share = () => {
     play('tap');
-    Share.share({ message: t('on.share', { kind: game.kind === 'chess' ? t('on.shareChess') : t('on.shareCheckers'), code: game.code ?? '' }) }).catch(() => {});
+    Share.share({ message: t('on.shareLink', { kind: game.kind === 'chess' ? t('on.shareChess') : t('on.shareCheckers'), code: game.code ?? '', link }) }).catch(() => {});
+  };
+  const copy = () => {
+    play('coin');
+    Clipboard.setStringAsync(link).catch(() => {});
+    setCopied(true);
   };
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18 }}>
@@ -300,7 +333,11 @@ function Waiting({ game, onStart, onCancel }: { game: OnlineGame; onStart: (g: O
           <PixelText size={36} color={C.warn} style={{ letterSpacing: 6, lineHeight: 50 }}>
             {game.code}
           </PixelText>
-          <Text style={[st.sub, { textAlign: 'center' }]}>{t('on.codeHint')}</Text>
+          <Pressable onPress={copy} style={st.link}>
+            <Text style={st.linkTxt} numberOfLines={1}>{link.replace('https://', '')}</Text>
+            <PixelText size={8} color={copied ? C.good : C.warn}>{copied ? t('on.copied') : t('on.copy')}</PixelText>
+          </Pressable>
+          <Text style={[st.sub, { textAlign: 'center' }]}>{t('on.linkHint')}</Text>
         </PopIn>
       )}
       <Text style={st.sub}>
@@ -576,6 +613,8 @@ const st = StyleSheet.create({
   segBtn: { flex: 1, paddingVertical: 12, alignItems: 'center', backgroundColor: C.card },
   segOn: { backgroundColor: C.warn },
   segTxt: { fontFamily: PIXEL, fontSize: 9, color: C.text },
+  link: { alignSelf: 'stretch', alignItems: 'center', gap: 8, padding: 12, backgroundColor: C.card, borderWidth: 3, borderColor: C.border, borderStyle: 'dashed' },
+  linkTxt: { color: C.text, fontSize: 14 },
   lbRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 6 },
   promo: { position: 'absolute', left: 20, right: 20, top: '35%', backgroundColor: C.card, borderWidth: 4, borderColor: C.text, padding: 16, alignItems: 'center', zIndex: 5 },
   promoBtn: { backgroundColor: '#c9d1ff', padding: 4, borderWidth: 3, borderColor: C.bg },

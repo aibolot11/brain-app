@@ -4,6 +4,9 @@ import { SOUNDS, SoundName } from './soundSpecs';
 
 let ctx: AudioContext | null = null;
 
+/** Shared with the background music */
+export const getAudioContext = () => getCtx();
+
 const getCtx = () => {
   if (ctx) return ctx;
   const AC = (globalThis as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext ??

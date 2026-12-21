@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Loading } from '../components/Loading';
 import { useAppFonts } from '../lib/fonts';
 import { useLang } from '../lib/i18n';
+import { useMusic } from '../lib/music';
 import { ProgressProvider } from '../lib/progress';
 import { C } from '../lib/theme';
 
@@ -18,6 +19,7 @@ export default function RootLayout() {
   const [booting, setBooting] = useState(true);
   // A new language redraws every screen (the stack starts again from home)
   const lang = useLang();
+  useMusic();
   useEffect(() => {
     if (fontsReady) SplashScreen.hideAsync().catch(() => {});
   }, [fontsReady]);
@@ -33,6 +35,7 @@ export default function RootLayout() {
           <Stack.Screen name="workout" options={{ gestureEnabled: false }} />
           <Stack.Screen name="stats" />
           <Stack.Screen name="settings" />
+          <Stack.Screen name="friends" />
           <Stack.Screen name="chess" options={{ gestureEnabled: false }} />
           <Stack.Screen name="checkers" options={{ gestureEnabled: false }} />
           <Stack.Screen name="online/[kind]" options={{ gestureEnabled: false }} />

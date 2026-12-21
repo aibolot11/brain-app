@@ -12,14 +12,23 @@ import Settings from '../app/settings';
 import Chess from '../app/chess';
 import Checkers from '../app/checkers';
 import Online from '../app/online/[kind]';
+import Friends from '../app/friends';
 import { Loading } from '../components/Loading';
 import { play } from '../lib/sound';
 import { MemoryNavContext, Nav } from '../lib/nav';
 import { useLang } from '../lib/i18n';
+import { useMusic } from '../lib/music';
 import { ProgressProvider } from '../lib/progress';
 import { C } from '../lib/theme';
 
-const route = (path: string) => {
+const route = (full: string) => {
+  const [path, search = ''] = full.split('?');
+  const query = Object.fromEntries(new URLSearchParams(search));
+  const r = matchPath(path);
+  return { Screen: r.Screen, params: { ...query, ...r.params } as Record<string, string> };
+};
+
+const matchPath = (path: string) => {
   const game = path.match(/^\/game\/([\w-]+)$/);
   if (game) return { Screen: GameScreen, params: { id: game[1] } };
   const online = path.match(/^\/online\/(chess|checkers)$/);
@@ -27,16 +36,30 @@ const route = (path: string) => {
   if (path === '/stats') return { Screen: Stats, params: {} };
   if (path === '/workout') return { Screen: Workout, params: {} };
   if (path === '/settings') return { Screen: Settings, params: {} };
+  if (path === '/friends') return { Screen: Friends, params: {} };
   if (path === '/chess') return { Screen: Chess, params: {} };
   if (path === '/checkers') return { Screen: Checkers, params: {} };
   return { Screen: Home, params: {} };
 };
 
+/** An invite link (…/brain-app/?join=123456) opens straight into that online game */
+function initialStack() {
+  const stack = [{ path: '/', key: 0 }];
+  if (typeof location === 'undefined') return stack;
+  const join = new URLSearchParams(location.search).get('join')?.replace(/\D/g, '').slice(0, 6);
+  if (join?.length === 6) {
+    stack.push({ path: `/online/chess?join=${join}`, key: 1 });
+    history.replaceState(null, '', location.pathname);
+  }
+  return stack;
+}
+
 export default function MemoryApp() {
   const [booting, setBooting] = useState(true);
   const lang = useLang();
+  useMusic();
   const dir = useRef(1);
-  const [stack, setStack] = useState<{ path: string; key: number }[]>([{ path: '/', key: 0 }]);
+  const [stack, setStack] = useState<{ path: string; key: number }[]>(initialStack);
   const top = stack[stack.length - 1];
   const { Screen, params } = route(top.path);
 

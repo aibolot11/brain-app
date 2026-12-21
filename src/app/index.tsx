@@ -118,6 +118,14 @@ export default function Home() {
             </View>
             <PixelText size={14} color={C.good}>▸</PixelText>
           </Pressable>
+          <Pressable onPress={() => router.push('/friends')} style={({ pressed }) => [s.online, pressed && s.tileOn]}>
+            <Icon name="star" size={34} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <PixelText size={11}>{t('home.friends')}</PixelText>
+              <Text style={s.tileSub}>{t('home.friendsSub')}</Text>
+            </View>
+            <PixelText size={14} color={C.good}>▸</PixelText>
+          </Pressable>
         </FadeUp>
 
         <FadeUp delay={320} style={{ gap: 16 }}>
