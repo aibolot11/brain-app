@@ -937,6 +937,35 @@ export {
 </div>
 
 <div class="step">
+  <h2><span class="n">4</span>Почта для восстановления пароля</h2>
+  <p>Встроенная почта Supabase пишет только участникам проекта и пару писем в час. Для игроков подключи бесплатный <b>Brevo</b> (300 писем в день, свой домен не нужен).</p>
+  <ol>
+    <li>Зайди на <b>brevo.com</b> и зарегистрируйся (бесплатный тариф).</li>
+    <li>В Brevo: меню профиля → <b>Senders, Domains &amp; Dedicated IPs</b> → <b>Senders</b> → <b>Add a sender</b>: имя <b>BrainUp</b> и твой email. Подтверди его по письму.</li>
+    <li>В Brevo: меню профиля → <b>SMTP &amp; API</b> → вкладка <b>SMTP</b> → <b>Generate a new SMTP key</b>. Скопируй ключ (он показывается один раз). Там же видны <b>Login</b> и сервер <b>smtp-relay.brevo.com</b>, порт <b>587</b>.</li>
+    <li>В Supabase: <b>Authentication</b> → <b>Emails</b> → вкладка <b>SMTP Settings</b> → включи <b>Enable custom SMTP</b> и заполни:
+      <br>Sender email — подтверждённый в Brevo email, Sender name — <b>BrainUp</b>,
+      <br>Host — <b>smtp-relay.brevo.com</b>, Port — <b>587</b>,
+      <br>Username — Login из Brevo, Password — SMTP-ключ. Нажми <b>Save</b>.</li>
+    <li>Там же вкладка <b>Templates</b> → <b>Reset password</b>: вставь тему и текст письма ниже и сохрани.</li>
+    <li><b>Authentication</b> → <b>Rate Limits</b>: «emails per hour» поставь <b>60</b>.</li>
+  </ol>
+  <p>Тема письма:</p>
+  <pre id="mailSubject">BrainUp: код для нового пароля / password reset code</pre>
+  <button data-copy="mailSubject">Скопировать тему</button>
+  <p>Текст письма (Message body):</p>
+  <pre id="mailBody">&lt;div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;background:#1b1f3a;color:#e8f0ff;border-radius:8px"&gt;
+  &lt;h2 style="margin:0 0 12px"&gt;BrainUp&lt;/h2&gt;
+  &lt;p&gt;Код для восстановления пароля&lt;br&gt;&lt;span style="color:#9fb0ff"&gt;Your password reset code&lt;/span&gt;&lt;/p&gt;
+  &lt;p style="font-size:34px;font-weight:bold;letter-spacing:8px;color:#ffcf3f;margin:16px 0"&gt;{{ .Token }}&lt;/p&gt;
+  &lt;p&gt;Введи его в приложении. Если это был не ты, просто не обращай внимания на письмо.&lt;br&gt;
+  &lt;span style="color:#9fb0ff"&gt;Enter it in the app. If it wasn't you, just ignore this email.&lt;/span&gt;&lt;/p&gt;
+&lt;/div&gt;</pre>
+  <button data-copy="mailBody">Скопировать текст письма</button>
+  <p class="warn">SMTP-ключ вставляй только в Supabase — мне его присылать не нужно.</p>
+</div>
+
+<div class="step">
   <h2><span class="n">✓</span>Готово</h2>
   <p>Напиши в чат «готово» — я сам проверю, что всё работает.</p>
   <p class="warn">Никому не отправляй ключи secret / service_role — они не нужны.</p>

@@ -78,6 +78,43 @@ export async function signIn(email: string, password: string) {
   await refreshAccount();
 }
 
+const authError = (m: string) =>
+  /rate|security purposes|seconds/i.test(m)
+    ? 'Слишком часто, подожди минуту'
+    : /expired|invalid|otp|token/i.test(m)
+      ? 'Неверный или устаревший код'
+      : /smtp|sending|mail/i.test(m)
+        ? 'Не удалось отправить письмо'
+        : /password/i.test(m)
+          ? 'Пароль: от 8 до 72 символов'
+          : 'Нет связи с сервером';
+
+/** Step 1 of a password reset: a 6-digit code is sent to the e-mail */
+export async function requestReset(email: string) {
+  const { error } = await sb.auth.resetPasswordForEmail(email.trim().toLowerCase());
+  if (error) throw new Error(authError(error.message));
+}
+
+/** Step 2: the code from the letter signs in, then the new password is set */
+export async function resetWithCode(email: string, code: string, password: string) {
+  if (password.length < 8 || password.length > 72) throw new Error('Пароль: от 8 до 72 символов');
+  const { data } = await sb.auth.getSession();
+  const guest = data.session && !data.session.user.email;
+  if (guest && acc.profile && acc.profile.chess_games + acc.profile.checkers_games === 0) await api('delete_me').catch(() => {});
+  const { error } = await sb.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'recovery' });
+  if (error) throw new Error(authError(error.message));
+  const { error: e2 } = await sb.auth.updateUser({ password });
+  if (e2) throw new Error(authError(e2.message));
+  await refreshAccount();
+}
+
+/** For a signed-in player */
+export async function changePassword(password: string) {
+  if (password.length < 8 || password.length > 72) throw new Error('Пароль: от 8 до 72 символов');
+  const { error } = await sb.auth.updateUser({ password });
+  if (error) throw new Error(authError(error.message));
+}
+
 export async function signOut() {
   await sb.auth.signOut().catch(() => {});
   set({ uid: null, email: null, profile: null, syncedAt: null });

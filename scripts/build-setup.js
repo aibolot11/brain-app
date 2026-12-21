@@ -9,6 +9,15 @@ const fn = fs.readFileSync(path.join(root, 'docs', 'setup', 'play.ts'), 'utf8');
 // The version tag changes whenever the server code changes, so Supabase cannot reuse a cached old copy
 const ver = require('crypto').createHash('sha256').update(fs.readFileSync(path.join(root, 'docs', 'setup', 'play.js'))).digest('hex').slice(0, 8);
 
+const mailSubject = 'BrainUp: код для нового пароля / password reset code';
+const mailBody = `<div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;background:#1b1f3a;color:#e8f0ff;border-radius:8px">
+  <h2 style="margin:0 0 12px">BrainUp</h2>
+  <p>Код для восстановления пароля<br><span style="color:#9fb0ff">Your password reset code</span></p>
+  <p style="font-size:34px;font-weight:bold;letter-spacing:8px;color:#ffcf3f;margin:16px 0">{{ .Token }}</p>
+  <p>Введи его в приложении. Если это был не ты, просто не обращай внимания на письмо.<br>
+  <span style="color:#9fb0ff">Enter it in the app. If it wasn't you, just ignore this email.</span></p>
+</div>`;
+
 const html = `<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -66,6 +75,29 @@ const html = `<!DOCTYPE html>
   <pre id="short">import "https://raw.githubusercontent.com/aibolot11/brain-app/claude/charming-davinci-2icnz9/docs/setup/play.js?v=${ver}";</pre>
   <button data-copy="short">Скопировать одну строку</button>
   <details><summary>Посмотреть код</summary><pre id="fn">${esc(fn)}</pre></details>
+</div>
+
+<div class="step">
+  <h2><span class="n">4</span>Почта для восстановления пароля</h2>
+  <p>Встроенная почта Supabase пишет только участникам проекта и пару писем в час. Для игроков подключи бесплатный <b>Brevo</b> (300 писем в день, свой домен не нужен).</p>
+  <ol>
+    <li>Зайди на <b>brevo.com</b> и зарегистрируйся (бесплатный тариф).</li>
+    <li>В Brevo: меню профиля → <b>Senders, Domains &amp; Dedicated IPs</b> → <b>Senders</b> → <b>Add a sender</b>: имя <b>BrainUp</b> и твой email. Подтверди его по письму.</li>
+    <li>В Brevo: меню профиля → <b>SMTP &amp; API</b> → вкладка <b>SMTP</b> → <b>Generate a new SMTP key</b>. Скопируй ключ (он показывается один раз). Там же видны <b>Login</b> и сервер <b>smtp-relay.brevo.com</b>, порт <b>587</b>.</li>
+    <li>В Supabase: <b>Authentication</b> → <b>Emails</b> → вкладка <b>SMTP Settings</b> → включи <b>Enable custom SMTP</b> и заполни:
+      <br>Sender email — подтверждённый в Brevo email, Sender name — <b>BrainUp</b>,
+      <br>Host — <b>smtp-relay.brevo.com</b>, Port — <b>587</b>,
+      <br>Username — Login из Brevo, Password — SMTP-ключ. Нажми <b>Save</b>.</li>
+    <li>Там же вкладка <b>Templates</b> → <b>Reset password</b>: вставь тему и текст письма ниже и сохрани.</li>
+    <li><b>Authentication</b> → <b>Rate Limits</b>: «emails per hour» поставь <b>60</b>.</li>
+  </ol>
+  <p>Тема письма:</p>
+  <pre id="mailSubject">${esc(mailSubject)}</pre>
+  <button data-copy="mailSubject">Скопировать тему</button>
+  <p>Текст письма (Message body):</p>
+  <pre id="mailBody">${esc(mailBody)}</pre>
+  <button data-copy="mailBody">Скопировать текст письма</button>
+  <p class="warn">SMTP-ключ вставляй только в Supabase — мне его присылать не нужно.</p>
 </div>
 
 <div class="step">

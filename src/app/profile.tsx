@@ -6,7 +6,7 @@ import { Avatar } from '../components/Avatar';
 import { GameList } from '../components/GameList';
 import { Icon } from '../components/Icon';
 import { Button, Card, PixelText, Screen, TopBar } from '../components/ui';
-import { ensureAccount, register, saveProfile, signIn, signOut, useAccount } from '../lib/account';
+import { changePassword, ensureAccount, register, requestReset, resetWithCode, saveProfile, signIn, signOut, useAccount } from '../lib/account';
 import { AVATAR_COLORS, AVATAR_ICONS, DEFAULT_AVATAR, parseAvatar } from '../lib/avatars';
 import { badges } from '../lib/badges';
 import { usePuzzleStore } from '../lib/chess/puzzleStore';
@@ -204,11 +204,27 @@ function EditProfile({ onDone }: { onDone: () => void }) {
 
 function AccountCard() {
   const acc = useAccount();
-  const [mode, setMode] = useState<'register' | 'login'>('register');
+  const [mode, setMode] = useState<'register' | 'login' | 'reset'>('register');
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [msg, setMsg] = useState('');
+  const run = async (f: () => Promise<void>, ok?: string) => {
+    setBusy(true);
+    setErr('');
+    setMsg('');
+    try {
+      await f();
+      if (ok) setMsg(ok);
+    } catch (e: any) {
+      play('bad');
+      setErr(tx(e?.message ?? 'Нет связи с сервером'));
+    }
+    setBusy(false);
+  };
 
   if (!acc.ready) return <ActivityIndicator color={C.sub} />;
 
@@ -223,7 +239,98 @@ function AccountCard() {
         <PixelText size={10}>{t('pf.account')}</PixelText>
         <Text style={st.txt}>{acc.email}</Text>
         <Text style={st.sub}>{acc.syncedAt ? t('pf.synced', { time: new Date(acc.syncedAt).toLocaleTimeString().slice(0, 5) }) : t('pf.syncOn')}</Text>
+        <TextInput
+          value={pass}
+          onChangeText={setPass}
+          placeholder={t('pf.newPassword')}
+          placeholderTextColor={C.sub}
+          secureTextEntry
+          autoCapitalize="none"
+          textContentType="newPassword"
+          autoComplete="new-password"
+          style={st.input}
+        />
+        {!!err && <Text style={[st.sub, { color: C.bad }]}>{err}</Text>}
+        {!!msg && <Text style={[st.sub, { color: C.good }]}>{msg}</Text>}
+        {pass.length > 0 && (
+          <Button
+            title={busy ? t('on.saving') : t('pf.changePass')}
+            disabled={busy || pass.length < 8}
+            onPress={() => run(async () => (await changePassword(pass), setPass(''), play('coin')), t('pf.passChanged'))}
+          />
+        )}
         <Button title={t('pf.logout')} onPress={logout} />
+      </Card>
+    );
+  }
+
+  if (mode === 'reset') {
+    return (
+      <Card style={{ gap: 10 }}>
+        <PixelText size={10}>{t('pf.resetTitle')}</PixelText>
+        <Text style={st.sub}>{sent ? t('pf.resetSent', { email }) : t('pf.resetNote')}</Text>
+        <TextInput
+          value={email}
+          onChangeText={setEmail}
+          editable={!sent}
+          placeholder="email@example.com"
+          placeholderTextColor={C.sub}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          autoComplete="email"
+          style={[st.input, sent && { opacity: 0.6 }]}
+        />
+        {sent && (
+          <>
+            <TextInput
+              value={code}
+              onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 10))}
+              placeholder={t('pf.code')}
+              placeholderTextColor={C.sub}
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoComplete="one-time-code"
+              style={[st.input, { letterSpacing: 4, fontSize: 20 }]}
+            />
+            <TextInput
+              value={pass}
+              onChangeText={setPass}
+              placeholder={t('pf.newPassword')}
+              placeholderTextColor={C.sub}
+              secureTextEntry
+              autoCapitalize="none"
+              textContentType="newPassword"
+              autoComplete="new-password"
+              style={st.input}
+            />
+          </>
+        )}
+        {!!err && <Text style={[st.sub, { color: C.bad }]}>{err}</Text>}
+        {sent ? (
+          <Button
+            title={busy ? t('on.saving') : t('pf.resetSave')}
+            color={C.good}
+            disabled={busy || code.length < 6 || pass.length < 8}
+            onPress={() => run(async () => (await resetWithCode(email, code, pass), play('win'), setPass(''), setCode(''), setSent(false), setMode('login')))}
+          />
+        ) : (
+          <Button
+            title={busy ? t('on.saving') : t('pf.sendCode')}
+            color={C.good}
+            disabled={busy || !email.includes('@')}
+            onPress={() => run(async () => (await requestReset(email), play('coin'), setSent(true)))}
+          />
+        )}
+        {sent && (
+          <Pressable onPress={() => run(() => requestReset(email), t('pf.resent'))} disabled={busy} hitSlop={6}>
+            <Text style={[st.sub, { textAlign: 'center', textDecorationLine: 'underline' }]}>{t('pf.resend')}</Text>
+          </Pressable>
+        )}
+        {!!msg && <Text style={[st.sub, { color: C.good, textAlign: 'center' }]}>{msg}</Text>}
+        <Pressable onPress={() => (setMode('login'), setSent(false), setErr(''))} hitSlop={6}>
+          <Text style={[st.sub, { textAlign: 'center' }]}>‹ {t('pf.backToLogin')}</Text>
+        </Pressable>
       </Card>
     );
   }
@@ -285,6 +392,11 @@ function AccountCard() {
         disabled={busy || !email.includes('@') || pass.length < (mode === 'register' ? 8 : 1)}
         onPress={submit}
       />
+      {mode === 'login' && (
+        <Pressable onPress={() => (play('tap'), setMode('reset'), setErr(''))} hitSlop={6}>
+          <Text style={[st.sub, { textAlign: 'center', textDecorationLine: 'underline' }]}>{t('pf.forgot')}</Text>
+        </Pressable>
+      )}
     </Card>
   );
 }
