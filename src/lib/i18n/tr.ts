@@ -456,4 +456,6 @@ export const tr: Dict = {
   'pf.forgot': "Şifreni mi unuttun?",
   'x.badCode': "Kod yanlış veya süresi dolmuş",
   'x.mailFail': "E-posta gönderilemedi",
+  'pf.recoveryNote': "E-postadaki bağlantıyla giriş yaptın. Aşağıya yeni şifreni gir ve \"Şifreyi değiştir\"e dokun.",
+  'pf.linkExpired': "Bağlantının süresi dolmuş veya kullanılmış. Yenisini iste: \"Giriş\" → \"Şifreni mi unuttun?\".",
 };

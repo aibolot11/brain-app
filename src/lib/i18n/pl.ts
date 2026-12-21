@@ -456,4 +456,6 @@ export const pl: Dict = {
   'pf.forgot': "Nie pamiętasz hasła?",
   'x.badCode': "Zły lub wygasły kod",
   'x.mailFail': "Nie udało się wysłać maila",
+  'pf.recoveryNote': "Zalogowano linkiem z maila. Wpisz poniżej nowe hasło i stuknij „Zmień hasło”.",
+  'pf.linkExpired': "Link wygasł lub został już użyty. Poproś o nowy: „Logowanie” → „Nie pamiętasz hasła?”.",
 };

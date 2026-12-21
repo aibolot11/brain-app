@@ -456,4 +456,6 @@ export const pt: Dict = {
   'pf.forgot': "Esqueceu a senha?",
   'x.badCode': "Código errado ou expirado",
   'x.mailFail': "Não foi possível enviar o email",
+  'pf.recoveryNote': "Você entrou pelo link do email. Digite uma nova senha abaixo e toque em «Mudar senha».",
+  'pf.linkExpired': "O link expirou ou já foi usado. Peça outro: «Entrar» → «Esqueceu a senha?».",
 };

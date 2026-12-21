@@ -21,6 +21,7 @@ import { play } from '../lib/sound';
 import { MemoryNavContext, Nav } from '../lib/nav';
 import { useLang } from '../lib/i18n';
 import { useMusic } from '../lib/music';
+import { startRecovery } from '../lib/account';
 import { ProgressProvider } from '../lib/progress';
 import { C } from '../lib/theme';
 
@@ -57,6 +58,15 @@ function initialStack() {
     stack.push({ path: `/online/chess?join=${join}`, key: 1 });
     history.replaceState(null, '', location.pathname);
   }
+  // Link from a "reset password" email: …/brain-app/#access_token=…&refresh_token=…&type=recovery
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+  if (hash.get('type') === 'recovery' && hash.get('access_token') && hash.get('refresh_token')) {
+    startRecovery(hash.get('access_token')!, hash.get('refresh_token')!);
+    stack.push({ path: '/profile?recovery=1', key: 1 });
+  } else if (hash.get('error_code')) {
+    stack.push({ path: '/profile?recovery=expired', key: 1 });
+  }
+  if (hash.toString()) history.replaceState(null, '', location.pathname);
   return stack;
 }
 

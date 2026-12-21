@@ -456,4 +456,6 @@ export const de: Dict = {
   'pf.forgot': "Passwort vergessen?",
   'x.badCode': "Falscher oder abgelaufener Code",
   'x.mailFail': "E-Mail konnte nicht gesendet werden",
+  'pf.recoveryNote': "Du bist über den Link aus der E-Mail angemeldet. Gib unten ein neues Passwort ein und tippe auf „Passwort ändern“.",
+  'pf.linkExpired': "Der Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an: „Anmelden“ → „Passwort vergessen?“.",
 };

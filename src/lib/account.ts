@@ -108,6 +108,14 @@ export async function resetWithCode(email: string, code: string, password: strin
   await refreshAccount();
 }
 
+/** Signs in with the tokens from a reset-password link (the player then sets a new password) */
+export function startRecovery(access_token: string, refresh_token: string) {
+  sb.auth
+    .setSession({ access_token, refresh_token })
+    .then(() => refreshAccount())
+    .catch(() => {});
+}
+
 /** For a signed-in player */
 export async function changePassword(password: string) {
   if (password.length < 8 || password.length > 72) throw new Error('Пароль: от 8 до 72 символов');

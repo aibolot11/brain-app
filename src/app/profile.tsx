@@ -139,6 +139,17 @@ export default function ProfileScreen() {
           </>
         )}
 
+        {nav.params.recovery === '1' && acc.email && (
+          <Card style={{ borderColor: C.warn, gap: 4 }}>
+            <PixelText size={10} color={C.warn}>{t('pf.resetTitle')}</PixelText>
+            <Text style={st.sub}>{t('pf.recoveryNote')}</Text>
+          </Card>
+        )}
+        {nav.params.recovery === 'expired' && (
+          <Card style={{ borderColor: C.bad }}>
+            <Text style={[st.sub, { color: C.bad }]}>{t('pf.linkExpired')}</Text>
+          </Card>
+        )}
         <AccountCard />
       </ScrollView>
     </Screen>

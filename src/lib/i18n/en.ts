@@ -456,4 +456,6 @@ export const en: Dict = {
   'pf.forgot': "Forgot password?",
   'x.badCode': "Wrong or expired code",
   'x.mailFail': "Could not send the email",
+  'pf.recoveryNote': "You signed in with the link from the email. Enter a new password below and tap \"Change password\".",
+  'pf.linkExpired': "The link has expired or was already used. Ask for a new one: \"Sign in\" → \"Forgot password?\".",
 };

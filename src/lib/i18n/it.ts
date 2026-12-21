@@ -456,4 +456,6 @@ export const it: Dict = {
   'pf.forgot': "Password dimenticata?",
   'x.badCode': "Codice errato o scaduto",
   'x.mailFail': "Impossibile inviare l'email",
+  'pf.recoveryNote': "Sei entrato con il link dell'email. Inserisci una nuova password qui sotto e tocca «Cambia password».",
+  'pf.linkExpired': "Il link è scaduto o già usato. Chiedine un altro: «Accedi» → «Password dimenticata?».",
 };
