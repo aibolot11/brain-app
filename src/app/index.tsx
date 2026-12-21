@@ -128,6 +128,17 @@ export default function Home() {
           </Pressable>
         </FadeUp>
 
+        <FadeUp delay={280}>
+          <Pressable onPress={() => router.push('/iq')} style={({ pressed }) => [s.online, { borderColor: C.warn }, pressed && s.tileOn]}>
+            <Icon name="brain" size={34} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <PixelText size={11} color={C.warn}>{t('home.iq')}</PixelText>
+              <Text style={s.tileSub}>{t('home.iqSub')}</Text>
+            </View>
+            <PixelText size={14} color={C.warn}>▸</PixelText>
+          </Pressable>
+        </FadeUp>
+
         <FadeUp delay={320} style={{ gap: 16 }}>
         <PixelText size={12} style={{ marginTop: 4 }}>{t('home.trainers')}</PixelText>
         <View style={s.grid}>
