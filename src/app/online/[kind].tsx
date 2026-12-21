@@ -10,7 +10,8 @@ import * as chess from '../../lib/chess/engine';
 import * as ck from '../../lib/checkers/engine';
 import { useNav } from '../../lib/nav';
 import * as Clipboard from 'expo-clipboard';
-import { api, clockNow, ensureUser, inviteLink, getProfile, getProfiles, Kind, leaderboard, OnlineGame, Profile, Side, watchGame } from '../../lib/online/client';
+import { confirmAsk, notify } from '../../lib/confirm';
+import { api, clockNow, ensureUser, inviteLink, reportPlayer, getProfile, getProfiles, Kind, leaderboard, OnlineGame, Profile, Side, watchGame } from '../../lib/online/client';
 import { RateResult, rankOf, useProgress } from '../../lib/progress';
 import { play } from '../../lib/sound';
 import { C, PIXEL } from '../../lib/theme';
@@ -297,6 +298,7 @@ function Lobby({
               {p.nick}
             </Text>
             <PixelText size={10} color={C.text}>{kind === 'chess' ? p.chess : p.checkers}</PixelText>
+            {p.id !== me.id && <ReportButton id={p.id} nick={p.nick} />}
           </View>
         ))}
       </Card>
@@ -304,6 +306,28 @@ function Lobby({
         {t('on.fair')}
       </Text>
     </ScrollView>
+  );
+}
+
+/** ⚑ button: report a rude nickname */
+function ReportButton({ id, nick }: { id: string; nick: string }) {
+  const [sent, setSent] = useState(false);
+  const report = async () => {
+    if (sent) return;
+    play('tap');
+    if (!(await confirmAsk(t('on.reportTitle'), t('on.reportMsg', { nick }), t('on.reportOk')))) return;
+    try {
+      await reportPlayer(id);
+      setSent(true);
+      notify(t('on.reported'));
+    } catch (e: any) {
+      notify(tx(e?.message ?? 'Нет связи с сервером'));
+    }
+  };
+  return (
+    <Pressable onPress={report} hitSlop={8} style={{ paddingHorizontal: 6 }} accessibilityLabel={t('on.reportTitle')}>
+      <Text style={{ color: sent ? C.sub : C.bad, fontSize: 14 }}>⚑</Text>
+    </Pressable>
   );
 }
 
@@ -493,6 +517,7 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
     const r = p ? (isChess ? p.chess : p.checkers) : null;
     return { name: (p?.nick ?? '…').toUpperCase() + (s === mine ? t('on.youTag') : ''), sub: r ? `${r} · ${rankOf(r)}` : '' };
   };
+  const oppId = (mine === 'w' ? g.black : g.white) ?? null;
   const pieceColor = (s: Side) => (s === 'w' ? '#f6f1e3' : '#2b2b2b');
   const check = isChess && cpos && view.status === 'active' && chess.inCheck(cpos);
   const kingSq = check ? cpos!.b.indexOf(cpos!.turn === 'w' ? 'K' : 'k') : null;
@@ -511,7 +536,11 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
 
   return (
     <Screen>
-      <TopBar title={t('on.titleKind', { kind: NAMES[g.kind] })} onBack={onExit} />
+      <TopBar
+        title={t('on.titleKind', { kind: NAMES[g.kind] })}
+        onBack={onExit}
+        right={oppId ? <ReportButton id={oppId} nick={players[oppId]?.nick ?? ''} /> : null}
+      />
       <View style={{ gap: 10 }}>
         <PlayerRow {...who(topSide)} color={pieceColor(topSide)} active={view.status === 'active' && view.turn === topSide} clock={clockNow(view, topSide)} />
         <Board

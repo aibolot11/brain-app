@@ -63,6 +63,17 @@ create policy "players see their games" on public.games for select to authentica
 -- No insert/update/delete policies: with RLS on, clients cannot change anything directly.
 revoke insert, update, delete on public.profiles, public.games from anon, authenticated;
 
+-- Reports of rude nicknames (written only by the server)
+create table if not exists public.reports (
+  reporter uuid not null references public.profiles (id) on delete cascade,
+  target uuid not null references public.profiles (id) on delete cascade,
+  reason text,
+  created_at timestamptz not null default now(),
+  primary key (reporter, target)
+);
+alter table public.reports enable row level security;
+revoke all on public.reports from anon, authenticated;
+
 -- Live updates of a game to both players
 do $$ begin
   alter publication supabase_realtime add table public.games;

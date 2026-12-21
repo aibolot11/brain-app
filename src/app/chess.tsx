@@ -7,7 +7,7 @@ import { ChessPiece } from '../components/board/Pieces';
 import { ModeMenu } from '../components/board/ModeMenu';
 import { Button, Card, PixelText, Screen, TopBar } from '../components/ui';
 import { botMove, Color, colorOf, fromFEN, legalMoves, makeMove, matingMoves, Move, Position, positionKey, status, Status } from '../lib/chess/engine';
-import { MATE_IN_ONE } from '../lib/chess/puzzles';
+import { Puzzles } from '../components/board/Puzzles';
 import { BOTS } from '../lib/bots';
 import { useNav } from '../lib/nav';
 import { RateResult, rankOf, useProgress } from '../lib/progress';
@@ -259,126 +259,6 @@ function Game({ mode, onMenu, onAgain }: { mode: Extract<Mode, { kind: 'bot' } |
           onMenu={onMenu}
         />
       )}
-    </Screen>
-  );
-}
-
-function Puzzles({ onBack }: { onBack: () => void }) {
-  const { width } = useWindowDimensions();
-  const size = boardSize(width);
-  const { state, rate } = useProgress();
-  const seen = useRef<Set<number>>(new Set());
-  const pick = useCallback(() => {
-    const r = state.ratings.puzzles;
-    const pool = MATE_IN_ONE.map((p, i) => ({ ...p, i })).filter((p) => !seen.current.has(p.i));
-    const list = (pool.length ? pool : MATE_IN_ONE.map((p, i) => ({ ...p, i }))).sort((a, b) => Math.abs(a.rating - r) - Math.abs(b.rating - r)).slice(0, 8);
-    const p = list[Math.floor(Math.random() * list.length)];
-    seen.current.add(p.i);
-    return p;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const [puz, setPuz] = useState(pick);
-  const [pos, setPos] = useState(() => fromFEN(puz.fen));
-  const [sel, setSel] = useState<number | null>(null);
-  const shaker = useShake();
-  const [phase, setPhase] = useState<'solve' | 'right' | 'wrong'>('solve');
-  const [hint, setHint] = useState<number[]>([]);
-  const [last, setLast] = useState<number[]>([]);
-  const [streak, setStreak] = useState(0);
-  const [res, setRes] = useState<RateResult | null>(null);
-
-  const legal = useMemo(() => legalMoves(pos), [pos]);
-  const targets = sel === null || phase !== 'solve' ? [] : legal.filter((m) => m.from === sel).map((m) => m.to);
-  const side = fromFEN(puz.fen).turn;
-
-  const press = (i: number) => {
-    if (phase !== 'solve') return;
-    const x = pos.b[i];
-    if (sel !== null && targets.includes(i)) {
-      const mates = matingMoves(fromFEN(puz.fen));
-      const ok = mates.find((m) => m.from === sel && m.to === i);
-      const mv = ok ?? legal.find((m) => m.from === sel && m.to === i && (!m.promo || m.promo.toLowerCase() === 'q'))!;
-      setPos(makeMove(pos, mv));
-      setLast([mv.from, mv.to]);
-      setSel(null);
-      if (ok) {
-        play('win');
-        setPhase('right');
-        setStreak((s) => s + 1);
-        setRes(rate('puzzles', puz.rating, 'win', 10));
-      } else {
-        play('lose');
-        setPhase('wrong');
-        shaker.shake();
-        setStreak(0);
-        setHint([mates[0].from, mates[0].to]);
-        setRes(rate('puzzles', puz.rating, 'loss', 2));
-      }
-      return;
-    }
-    if (x && (x === x.toUpperCase() ? 'w' : 'b') === side) {
-      play('tap');
-      setSel(i);
-    } else setSel(null);
-  };
-
-  const next = () => {
-    const p = pick();
-    setPuz(p);
-    setPos(fromFEN(p.fen));
-    setPhase('solve');
-    setHint([]);
-    setLast([]);
-    setSel(null);
-    setRes(null);
-  };
-
-  return (
-    <Screen>
-      <TopBar title={t('b.puzzles')} onBack={onBack} right={<PixelText size={10} color={C.warn}>{state.ratings.puzzles}</PixelText>} />
-      <View style={{ gap: 12 }}>
-        <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <View>
-            <PixelText size={11}>{side === 'w' ? t('pz.whiteMove') : t('pz.blackMove')}</PixelText>
-            <Text style={st.sub}>{t('pz.task')}</Text>
-          </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <PixelText size={8} color={C.sub}>{t('pz.puzzle')}</PixelText>
-            <PixelText size={11} color={C.warn}>{puz.rating}</PixelText>
-          </View>
-        </Card>
-        {phase === 'right' && <Confetti count={30} />}
-        <Animated.View style={shaker.style}>
-        <Board
-          size={size}
-          flipped={side === 'b'}
-          coords
-          selected={sel}
-          targets={targets}
-          last={last}
-          hint={hint}
-          onPress={press}
-          renderPiece={(i, cell) => (pos.b[i] ? <ChessPiece piece={pos.b[i]} size={cell} /> : null)}
-        />
-        </Animated.View>
-        {phase === 'solve' ? (
-          <Text style={[st.sub, { textAlign: 'center' }]}>{t('pz.streak', { n: streak })}</Text>
-        ) : (
-          <PopIn>
-          <Card style={{ gap: 8, alignItems: 'center' }}>
-            <PixelText size={13} color={phase === 'right' ? C.good : C.bad}>{phase === 'right' ? t('pz.right') : t('pz.wrong')}</PixelText>
-            {phase === 'wrong' && <Text style={st.sub}>{t('pz.shown')}</Text>}
-            {res && (
-              <PixelText size={10} color={res.delta >= 0 ? C.good : C.bad}>
-                {res.before} → {res.after} ({res.delta >= 0 ? '+' : ''}
-                {res.delta})
-              </PixelText>
-            )}
-            <Button title={t('pz.next')} color={C.good} onPress={next} style={{ alignSelf: 'stretch' }} />
-          </Card>
-          </PopIn>
-        )}
-      </View>
     </Screen>
   );
 }

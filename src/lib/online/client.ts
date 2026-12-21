@@ -131,3 +131,14 @@ export function clockNow(g: OnlineGame, side: Side, serverOffset = 0): number | 
 /** Web address of the app; ?join=CODE opens the game straight away (see MemoryApp) */
 export const APP_LINK = 'https://aibolot11.github.io/brain-app/';
 export const inviteLink = (code: string) => `${APP_LINK}?join=${code}`;
+
+/** Reports a player's nickname as rude (3 reports from different players replace it) */
+export const reportPlayer = (target: string) => api<{ ok: boolean }>('report', { target, reason: 'nick' });
+
+/** Deletes the online account (nick, rating, games) and signs out of it */
+export async function deleteOnlineAccount(): Promise<void> {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) return;
+  await api<{ ok: boolean }>('delete_me');
+  await sb.auth.signOut().catch(() => {});
+}

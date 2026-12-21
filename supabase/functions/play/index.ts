@@ -65,6 +65,26 @@ const other = (s: Side): Side => (s === 'w' ? 'b' : 'w');
 const colorOf = (g: Game, uid: string): Side | null => (g.white === uid ? 'w' : g.black === uid ? 'b' : null);
 const now = () => Date.now();
 
+// Nicknames are seen by other players, so rude words and fake "official" names are refused.
+// Both a Latin and a Cyrillic reading of the nick are checked (0→o, 3→e, @→a, х↔x, р↔p…),
+// with repeated letters squeezed, so "fuuuck", "f u c k" and "хуй" written in Latin are caught.
+const BAD = [
+  'хуй', 'хуе', 'хуи', 'хуя', 'пизд', 'ебат', 'ебан', 'ебал', 'еблан', 'бляд', 'блят', 'сука', 'суки', 'мудак', 'мудил', 'пидор', 'пидар', 'гандон', 'шлюх', 'залуп', 'дроч',
+  'fuck', 'fuk', 'shit', 'bitch', 'cunt', 'pussy', 'whore', 'slut', 'nigg', 'faggot', 'retard', 'porn', 'nazi', 'hitler', 'asshole',
+  'puta', 'mierda', 'pendej', 'caralho', 'porra', 'scheis', 'fotze', 'putain', 'salope', 'connard', 'cazzo', 'stronz', 'orospu', 'siktir', 'kurwa', 'chuj', 'pierdol',
+];
+const RESERVED = ['admin', 'moder', 'support', 'brainup', 'official', 'админ', 'модер', 'поддержк'];
+const LAT: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', $: 's', а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', у: 'y', х: 'x', к: 'k', м: 'm', н: 'h', в: 'b', т: 't', и: 'u', й: 'u', ё: 'e' };
+const CYR: Record<string, string> = { '0': 'о', s: 'с', '3': 'е', '@': 'а', '6': 'б', a: 'а', e: 'е', o: 'о', p: 'р', c: 'с', y: 'у', x: 'х', k: 'к', m: 'м', h: 'н', b: 'в', t: 'т', u: 'и', i: 'и', ё: 'е', й: 'и' };
+const squeeze = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}@$]/gu, '').replace(/(.)\1+/g, '$1');
+const map = (s: string, m: Record<string, string>) => [...s].map((ch) => m[ch] ?? ch).join('');
+export function rudeNick(nick: string): boolean {
+  const s = squeeze(nick);
+  const forms = [s, squeeze(map(s, LAT)), squeeze(map(s, CYR)), squeeze(map(s, { ...CYR, u: 'у' }))];
+  const words = [...BAD, ...RESERVED].flatMap((w) => [squeeze(w), squeeze(map(w, LAT)), squeeze(map(w, CYR))]);
+  return forms.some((f) => words.some((w) => f.includes(w)));
+}
+
 function cleanNick(raw: unknown): string {
   const s = String(raw ?? '')
     .replace(/[^\p{L}\p{N}_\- ]/gu, '')
@@ -72,7 +92,20 @@ function cleanNick(raw: unknown): string {
     .trim()
     .slice(0, 16);
   if (s.length < 2) fail(400, 'Ник: от 2 до 16 букв или цифр');
+  if (rudeNick(s)) fail(400, 'Такой ник нельзя, выбери другой');
   return s;
+}
+
+// Simple flood guard (per server instance): at most 90 requests a minute per player,
+// and at most 12 wrong invite codes a minute (so codes cannot be guessed).
+const hits = new Map<string, number[]>();
+function limit(key: string, max: number) {
+  const t = now();
+  const list = (hits.get(key) ?? []).filter((x) => t - x < 60_000);
+  if (list.length >= max) fail(429, 'Слишком часто, подожди минуту');
+  list.push(t);
+  hits.set(key, list);
+  if (hits.size > 5000) hits.clear();
 }
 
 function startState(kind: Kind) {
@@ -170,7 +203,10 @@ const handlers: Record<string, (uid: string, b: any) => Promise<unknown>> = {
   async join(uid, b) {
     const code = String(b.code ?? '').replace(/\D/g, '');
     const { data } = await db.from('games').select('*').eq('code', code).eq('status', 'waiting').maybeSingle();
-    if (!data) fail(404, 'Игра с таким кодом не найдена');
+    if (!data) {
+      limit('code:' + uid, 12);
+      fail(404, 'Игра с таким кодом не найдена');
+    }
     const g = await join(uid, data as Game);
     if (!g) fail(409, 'Кто-то уже присоединился к этой игре');
     return { game: g };
@@ -275,6 +311,30 @@ const handlers: Record<string, (uid: string, b: any) => Promise<unknown>> = {
     return { game: await finish(g, other(me!), 'Сдача') };
   },
 
+  /** Deletes the player's online account: open games are cancelled or lost, then the user is removed */
+  async delete_me(uid) {
+    await db.from('games').update({ status: 'cancelled', code: null, updated_at: new Date().toISOString() }).eq('created_by', uid).eq('status', 'waiting');
+    const { data } = await db.from('games').select('*').eq('status', 'active').or(`white.eq.${uid},black.eq.${uid}`);
+    for (const g of (data ?? []) as Game[]) await finish(g, other(colorOf(g, uid)!), 'Сдача');
+    const { error } = await db.auth.admin.deleteUser(uid);
+    if (error) fail(500, error.message);
+    return { ok: true };
+  },
+
+  /** Reports a rude nickname. After 3 different players report it, the nick is replaced. */
+  async report(uid, b) {
+    const target = String(b.target ?? '');
+    if (!/^[0-9a-f-]{36}$/.test(target) || target === uid) fail(400, 'Нельзя пожаловаться');
+    limit('report:' + uid, 10);
+    await db.from('reports').upsert({ reporter: uid, target, reason: String(b.reason ?? 'nick').slice(0, 40) });
+    const { count } = await db.from('reports').select('reporter', { count: 'exact', head: true }).eq('target', target);
+    if ((count ?? 0) >= 3) {
+      await db.from('profiles').update({ nick: 'Player' + target.slice(0, 4) }).eq('id', target);
+      await db.from('reports').delete().eq('target', target);
+    }
+    return { ok: true };
+  },
+
   /** Ends the game when the opponent ran out of time or went away */
   async claim(uid, b) {
     const g = await load(b.id);
@@ -297,9 +357,10 @@ Deno.serve(async (req) => {
     const { data: auth } = await db.auth.getUser(token);
     if (!auth?.user) fail(401, 'Нужно войти');
     const body = await req.json().catch(() => ({}));
-    const h = handlers[String(body.action)];
+    const h = Object.hasOwn(handlers, String(body.action)) ? handlers[String(body.action)] : null;
     if (!h) fail(400, 'Неизвестное действие');
-    if (body.action !== 'hello') {
+    limit('req:' + auth.user!.id, 90);
+    if (body.action !== 'hello' && body.action !== 'delete_me') {
       const { data: prof } = await db.from('profiles').select('id').eq('id', auth.user!.id).maybeSingle();
       if (!prof) fail(400, 'Сначала выбери ник');
     }

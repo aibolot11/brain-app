@@ -8,7 +8,9 @@ import { useNav } from '../lib/nav';
 import { useProgress } from '../lib/progress';
 import { setSetting, useSettings } from '../lib/settings';
 import { C, PIXEL } from '../lib/theme';
-import { LANGS, setLang, t } from '../lib/i18n';
+import { LANGS, setLang, t, tx } from '../lib/i18n';
+import { confirmAsk, notify } from '../lib/confirm';
+import { deleteOnlineAccount } from '../lib/online/client';
 
 export default function Settings() {
   const nav = useNav();
@@ -26,6 +28,16 @@ export default function Settings() {
         { text: t('c.cancel'), style: 'cancel' },
         { text: t('set.resetOk'), style: 'destructive', onPress: reset },
       ]);
+    }
+  };
+
+  const deleteAccount = async () => {
+    if (!(await confirmAsk(t('set.delAcc'), t('set.delAccMsg'), t('set.delAccOk')))) return;
+    try {
+      await deleteOnlineAccount();
+      notify(t('set.delAccDone'));
+    } catch (e: any) {
+      notify(tx(e?.message ?? 'Нет связи с сервером'));
     }
   };
 
@@ -85,7 +97,13 @@ export default function Settings() {
           <Text style={st.h}>{t('set.about')}</Text>
           <Text style={st.sub}>{t('set.version', { v: APP_VERSION })}</Text>
           <Text style={st.sub}>{t('set.aboutText', { n: GAMES.length })}</Text>
+          <Text style={st.small}>{t('set.credits')}</Text>
         </Card>
+
+        <Pressable onPress={deleteAccount} style={({ pressed }) => [st.danger, pressed && { opacity: 0.7 }]}>
+          <Text style={{ color: C.bad, fontSize: 16, fontWeight: '700' }}>{t('set.delAcc')}</Text>
+          <Text style={[st.small, { textAlign: 'center' }]}>{t('set.delAccSub')}</Text>
+        </Pressable>
 
         <Pressable onPress={confirmReset} style={({ pressed }) => [st.danger, pressed && { opacity: 0.7 }]}>
           <Text style={{ color: C.bad, fontSize: 16, fontWeight: '700' }}>{t('set.reset')}</Text>
@@ -118,7 +136,7 @@ const st = StyleSheet.create({
   small: { color: C.sub, fontSize: 13, marginTop: 2 },
   h: { color: C.text, fontSize: 11, fontFamily: PIXEL },
   sub: { color: C.sub, fontSize: 15, lineHeight: 21 },
-  danger: { alignSelf: 'center', padding: 14 },
+  danger: { alignSelf: 'center', alignItems: 'center', padding: 14 },
   langs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   lang: { width: '48%', flexGrow: 1, paddingVertical: 11, alignItems: 'center', backgroundColor: C.bg, borderWidth: 3, borderColor: C.border },
   langOn: { backgroundColor: C.warn, borderColor: C.warn },
