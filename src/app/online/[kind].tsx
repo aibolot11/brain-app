@@ -13,6 +13,10 @@ import * as Clipboard from 'expo-clipboard';
 import { confirmAsk, notify } from '../../lib/confirm';
 import { Avatar } from '../../components/Avatar';
 import { refreshAccount, useAccount } from '../../lib/account';
+import { material, replay } from '../../lib/chess/notation';
+import { MoveList, ReviewArrows, ToolBar } from '../../components/board/ChessTools';
+import { nextTheme } from '../../lib/boardTheme';
+import { setSetting, useSettings } from '../../lib/settings';
 import { activeGame, api, clockNow, ensureUser, inviteLink, isGame, reportPlayer, getProfile, getProfiles, Kind, leaderboard, OnlineGame, Profile, Side, watchGame } from '../../lib/online/client';
 import { RateResult, rankOf, useProgress } from '../../lib/progress';
 import { play } from '../../lib/sound';
@@ -410,6 +414,9 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
   const [sel, setSel] = useState<number | null>(null);
   const [promo, setPromo] = useState<{ from: number; to: number } | null>(null);
   const [err, setErr] = useState('');
+  const [look, setLook] = useState<number | null>(null); // chess: a past position being looked at
+  const [turned, setTurned] = useState(false);
+  const settings = useSettings();
   const [, tick] = useState(0);
   const rewarded = useRef(false);
 
@@ -472,8 +479,15 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
       : isChess
         ? legalC.filter((m) => m.from === sel).map((m) => m.to)
         : legalK.filter((m) => m.path[0] === sel).map((m) => m.path[m.path.length - 1]);
+  // chess: replay the moves for notation, review and taken pieces
+  const rep = useMemo(() => (isChess ? replay(view.moves) : null), [isChess, view.moves]);
+  const total = rep ? rep.moves.length : 0;
+  const at = rep && look !== null && look < total ? look : total;
+  const live = at === total;
+  const shownC = rep && !live ? rep.positions[at] : cpos;
   const lastMove = view.moves[view.moves.length - 1];
-  const last: number[] = !lastMove ? [] : isChess ? [lastMove.from, lastMove.to] : lastMove.path;
+  const last: number[] = rep ? (at > 0 ? [rep.moves[at - 1].from, rep.moves[at - 1].to] : []) : !lastMove ? [] : lastMove.path;
+  const mat = shownC ? material(shownC.b) : null;
 
   const send = async (move: any, optimisticState: any) => {
     setSel(null);
@@ -493,6 +507,7 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
   };
 
   const press = (i: number) => {
+    if (!live) return setLook(null);
     if (!myTurn || promo) return;
     if (isChess && cpos) {
       if (sel !== null && targets.includes(i)) {
@@ -527,14 +542,16 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
     send({ from: m.from, to: m.to, promo: m.promo ?? null }, { fen: chess.toFEN(n), keys: view.state.keys });
   };
 
-  const resign = () => {
+  const [review, setReview] = useState(false);
+  const resign = async () => {
     if (g.status !== 'active') return;
+    if (!(await confirmAsk(t('b.resign'), t('ch.resignMsg'), t('b.resign')))) return;
     api('resign', { id: g.id })
       .then((r) => isGame(r.game) && setG(r.game))
       .catch((e) => setErr(tx(e.message)));
   };
 
-  const flipped = mine === 'b';
+  const flipped = (mine === 'b') !== turned;
   const topSide: Side = flipped ? 'w' : 'b';
   const bottomSide: Side = flipped ? 'b' : 'w';
   const who = (s: Side) => {
@@ -544,8 +561,10 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
   };
   const oppId = (mine === 'w' ? g.black : g.white) ?? null;
   const pieceColor = (s: Side) => (s === 'w' ? '#f6f1e3' : '#2b2b2b');
-  const check = isChess && cpos && view.status === 'active' && chess.inCheck(cpos);
-  const kingSq = check ? cpos!.b.indexOf(cpos!.turn === 'w' ? 'K' : 'k') : null;
+  const check = isChess && cpos && live && view.status === 'active' && chess.inCheck(cpos);
+  const kingSq = shownC && chess.inCheck(shownC) ? shownC.b.indexOf(shownC.turn === 'w' ? 'K' : 'k') : null;
+  const taken = (s: Side) => (!mat ? undefined : s === 'w' ? mat.byWhite : mat.byBlack.map((k) => k.toUpperCase()));
+  const adv = (s: Side) => (!mat ? undefined : s === 'w' ? mat.diff : -mat.diff);
 
   // result
   let title = '';
@@ -566,19 +585,19 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
         onBack={onExit}
         right={oppId ? <ReportButton id={oppId} nick={players[oppId]?.nick ?? ''} /> : null}
       />
-      <View style={{ gap: 10 }}>
-        <PlayerRow {...who(topSide)} color={pieceColor(topSide)} active={view.status === 'active' && view.turn === topSide} clock={clockNow(view, topSide)} />
+      <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
+        <PlayerRow {...who(topSide)} color={pieceColor(topSide)} active={view.status === 'active' && view.turn === topSide} clock={clockNow(view, topSide)} taken={taken(topSide)} adv={adv(topSide)} />
         <Board
           size={size}
           flipped={flipped}
           coords={isChess}
-          selected={sel}
-          targets={targets}
+          selected={live ? sel : null}
+          targets={live ? targets : []}
           last={last}
           danger={kingSq}
           onPress={press}
           renderPiece={(i, cell) => {
-            if (isChess) return cpos!.b[i] ? <ChessPiece piece={cpos!.b[i]} size={cell} /> : null;
+            if (isChess) return shownC!.b[i] ? <ChessPiece piece={shownC!.b[i]} size={cell} /> : null;
             return kpos!.b[i] ? <CheckerPiece piece={kpos!.b[i]} size={cell} /> : null;
           }}
         />
@@ -587,7 +606,14 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
           color={pieceColor(bottomSide)}
           active={view.status === 'active' && view.turn === bottomSide}
           clock={clockNow(view, bottomSide)}
+          taken={taken(bottomSide)}
+          adv={adv(bottomSide)}
         />
+        {!live && (
+          <Pressable onPress={() => setLook(null)} style={{ backgroundColor: C.warn, paddingVertical: 6 }}>
+            <Text style={[st.sub, { color: C.bg, textAlign: 'center', fontWeight: '700' }]}>{t('ch.past', { n: at })}</Text>
+          </Pressable>
+        )}
         {!!err && <Text style={[st.sub, { color: C.bad, textAlign: 'center' }]}>{err}</Text>}
         {check && (
           <Pulse style={{ alignSelf: 'center' }}>
@@ -599,8 +625,16 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
             {t('b.mustCapture')}
           </PixelText>
         )}
-        {g.status === 'active' && <Button title={t('b.resign')} variant="ghost" onPress={resign} />}
-      </View>
+        {rep && <MoveList sans={rep.sans} at={at} onPick={(n) => setLook(n >= total ? null : n)} />}
+        {rep && total > 0 && <ReviewArrows at={at} total={total} onGo={(n) => setLook(n >= total ? null : n)} />}
+        <ToolBar
+          tools={[
+            { key: 'flip', label: t('ch.flip'), glyph: '⇅', onPress: () => (play('tap'), setTurned((x) => !x)) },
+            { key: 'theme', label: t('ch.theme'), icon: 'palette', onPress: () => (play('select'), setSetting('board', nextTheme(settings.board))) },
+            ...(g.status === 'active' ? [{ key: 'resign', label: t('b.resign'), icon: 'flag' as const, onPress: resign }] : []),
+          ]}
+        />
+      </ScrollView>
 
       {promo && cpos && (
         <View style={st.promo}>
@@ -626,8 +660,9 @@ function OnlineGameView({ uid, initial, onExit }: { uid: string; initial: Online
         </View>
       )}
 
-      {g.status === 'finished' && (
+      {g.status === 'finished' && !review && (
         <ResultOverlay
+          onReview={isChess && total > 0 ? () => (play('tap'), setReview(true), setLook(0)) : undefined}
           title={title}
           reason={g.reason ?? ''}
           win={win}

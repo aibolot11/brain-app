@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { FadeUp, PopIn } from '../components/anim';
 import { Avatar } from '../components/Avatar';
 import { GameList } from '../components/GameList';
-import { Icon } from '../components/Icon';
+import { Icon, IconName } from '../components/Icon';
 import { Button, Card, PixelText, Screen, TopBar } from '../components/ui';
 import { changePassword, ensureAccount, saveProfile, signOut, useAccount } from '../lib/account';
 import { AVATAR_COLORS, AVATAR_ICONS, DEFAULT_AVATAR, parseAvatar } from '../lib/avatars';
@@ -14,14 +14,15 @@ import { confirmAsk } from '../lib/confirm';
 import { t, tx } from '../lib/i18n';
 import { useNav } from '../lib/nav';
 import { playerCard, PlayerCard } from '../lib/online/client';
-import { rankOf, useProgress } from '../lib/progress';
+import { rankOf, useProgress, XP_PER_LEVEL } from '../lib/progress';
 import { play } from '../lib/sound';
-import { C } from '../lib/theme';
+import { C, PIXEL } from '../lib/theme';
 
 export default function ProfileScreen() {
   const nav = useNav();
   const acc = useAccount();
-  const { state, level, streak, brainScore } = useProgress();
+  const { state, level, levelProgress, streak, brainScore } = useProgress();
+  const [tab, setTab] = useState<'ratings' | 'badges' | 'games'>('ratings');
   const pz = usePuzzleStore();
   const [edit, setEdit] = useState(false);
   const [iqDone, setIqDone] = useState(false);
@@ -57,88 +58,147 @@ export default function ProfileScreen() {
   const got = list.filter((b) => b.have >= b.need).length;
   const shown = list.find((b) => b.id === badge);
 
-  const stats: [string, string | number, string?][] = [
-    [t('pf.level'), level],
-    [t('pf.streak'), streak],
-    [t('pf.brain'), brainScore],
-    [t('b.chess'), state.ratings.chess, rankOf(state.ratings.chess)],
-    [t('b.checkers'), state.ratings.checkers, rankOf(state.ratings.checkers)],
-    [t('b.puzzles'), state.ratings.puzzles],
+  const rank = rankOf(Math.max(state.ratings.chess, p?.chess ?? 0));
+  const xpIn = Math.round(levelProgress * XP_PER_LEVEL);
+  const ratings: [IconName, string, number, string?][] = [
+    ...(p
+      ? ([
+          ['swords', t('pf.onlineChess'), p.chess, t('on.record', { w: p.wins, l: p.losses, d: p.draws })],
+          ['disc', t('pf.onlineCheckers'), p.checkers],
+        ] as [IconName, string, number, string?][])
+      : []),
+    ['crown', t('pf.botChess'), state.ratings.chess, rankOf(state.ratings.chess)],
+    ['disc', t('pf.botCheckers'), state.ratings.checkers, rankOf(state.ratings.checkers)],
+    ['puzzle', t('b.puzzles'), state.ratings.puzzles],
   ];
-  if (p) {
-    stats.push([t('pf.onlineChess'), p.chess], [t('pf.onlineCheckers'), p.checkers], [t('pf.record'), `${p.wins}/${p.losses}/${p.draws}`]);
-  }
 
   return (
     <Screen>
-      <TopBar title={t('pf.title')} onBack={nav.back} />
-      <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <FadeUp>
-          <Card style={st.head}>
-            <Pressable onPress={() => (play('tap'), setEdit((e) => !e))} accessibilityLabel={t('pf.edit')}>
-              <Avatar value={p?.avatar} size={84} ring={C.warn} />
-            </Pressable>
-            <View style={{ flex: 1, gap: 6 }}>
-              <PixelText size={13}>{p?.nick ?? t('pf.noNick')}</PixelText>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <View style={[st.dot, { backgroundColor: acc.email ? C.good : C.warn }]} />
-                <Text style={st.small} numberOfLines={1}>{acc.email ? t('au.signedIn') : t('au.guest')}</Text>
-              </View>
-              <PixelText size={8} color={C.warn}>
-                LV {level} · {t('pf.badgesGot', { n: got, all: list.length })}
-              </PixelText>
-              <Pressable onPress={() => (play('tap'), setEdit((e) => !e))} style={st.editBtn} hitSlop={6}>
-                <Text style={[st.small, { color: C.text, fontWeight: '700' }]}>✎ {edit ? t('c.cancel') : t('pf.edit')}</Text>
-              </Pressable>
+      <TopBar
+        title={t('pf.title')}
+        onBack={nav.back}
+        right={
+          <Pressable onPress={() => (play('tap'), setEdit((e) => !e))} style={st.topBtn} accessibilityLabel={t('pf.edit')} hitSlop={6}>
+            <Text style={{ color: C.text, fontSize: 16 }}>{edit ? '✕' : '✎'}</Text>
+          </Pressable>
+        }
+      />
+      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <FadeUp style={{ gap: 10 }}>
+          <View style={st.sky}>
+            {STARS.map(([x, y], i) => (
+              <View key={i} style={[st.star, { left: `${x}%`, top: `${y}%` }]} />
+            ))}
+            <View style={st.hill}>
+              {Array.from({ length: 20 }, (_, i) => (
+                <View key={i} style={{ flex: 1, backgroundColor: i % 2 ? '#3ddc97' : '#1c7a50' }} />
+              ))}
             </View>
-          </Card>
+          </View>
+          <Pressable onPress={() => (play('tap'), setEdit((e) => !e))} style={st.heroAv} accessibilityLabel={t('pf.edit')}>
+            <Avatar value={p?.avatar} size={104} ring={C.warn} />
+          </Pressable>
+          <View style={{ alignItems: 'center', gap: 8 }}>
+            <PixelText size={18}>{p?.nick ?? t('pf.noNick')}</PixelText>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <View style={st.chip}>
+                <PixelText size={7} color={C.warn}>{rank.toUpperCase()}</PixelText>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                <View style={[st.dot, { backgroundColor: acc.email ? C.good : C.warn }]} />
+                <Text style={st.small}>{acc.email ? t('pf.cloud') : t('pf.device')}</Text>
+              </View>
+            </View>
+          </View>
         </FadeUp>
 
         {edit && <EditProfile onDone={() => setEdit(false)} />}
-        {acc.ready && !acc.email && <AccountCard recovery={false} />}
 
-        <View style={st.grid}>
-          {stats.map(([label, value, sub]) => (
-            <View key={label} style={st.stat}>
-              <PixelText size={13} color={C.warn}>{value}</PixelText>
-              <Text style={st.statLabel} numberOfLines={1}>{label}</Text>
-              {!!sub && <Text style={st.statSub} numberOfLines={1}>{sub}</Text>}
+        <Card style={{ gap: 7 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <PixelText size={10} color={C.warn}>LV {level}</PixelText>
+            <Text style={st.small}>{t('pf.toNext', { xp: xpIn, all: XP_PER_LEVEL, lv: level + 1 })}</Text>
+          </View>
+          <View style={st.xpBar}>
+            <View style={[st.xpFill, { width: `${Math.max(3, levelProgress * 100)}%` }]} />
+          </View>
+        </Card>
+
+        <View style={st.three}>
+          {(
+            [
+              ['fire', streak, t('pf.streakShort'), C.warn],
+              ['brain', brainScore, t('pf.brainShort'), C.warn],
+              ['medal', `${got}/${list.length}`, t('pf.badgesShort'), C.warn],
+            ] as [IconName, string | number, string, string][]
+          ).map(([icon, v, label, color]) => (
+            <View key={label} style={st.tile}>
+              <Icon name={icon} size={26} />
+              <PixelText size={13} color={color}>{v}</PixelText>
+              <Text style={st.tileLabel} numberOfLines={1}>{label}</Text>
             </View>
           ))}
         </View>
 
-        <PixelText size={10}>{t('pf.badges')}</PixelText>
-        <View style={st.badges}>
-          {list.map((b) => {
-            const on = b.have >= b.need;
-            return (
-              <Pressable key={b.id} onPress={() => (play('select'), setBadge(b.id === badge ? null : b.id))} style={[st.badge, badge === b.id && { borderColor: C.warn }]}>
-                <View style={{ opacity: on ? 1 : 0.25 }}>
-                  <Icon name={b.icon} size={26} />
-                </View>
-                {!on && b.need > 1 && <View style={[st.badgeBar, { width: `${(b.have / b.need) * 100}%` }]} />}
-              </Pressable>
-            );
-          })}
+        {acc.ready && !acc.email && <AccountCard recovery={false} />}
+
+        <View style={st.tabs}>
+          {(['ratings', 'badges', 'games'] as const).map((k) => (
+            <Pressable key={k} onPress={() => (play('select'), setTab(k))} style={[st.tab, tab === k && st.tabOn]}>
+              <Text style={[st.tabTxt, tab === k && { color: C.bg }]}>{t(`pf.tab_${k}`)}</Text>
+            </Pressable>
+          ))}
         </View>
-        {shown && (
-          <PopIn>
-            <Card style={{ gap: 4 }}>
-              <PixelText size={10} color={shown.have >= shown.need ? C.good : C.text}>{t(shown.title)}</PixelText>
-              <Text style={st.sub}>
-                {t(shown.desc)} · {shown.have}/{shown.need}
-              </Text>
-            </Card>
-          </PopIn>
+
+        {tab === 'ratings' && (
+          <Card style={{ paddingVertical: 2 }}>
+            {ratings.map(([icon, name, value, sub], i) => (
+              <View key={name} style={[st.rl, i === ratings.length - 1 && { borderBottomWidth: 0 }]}>
+                <Icon name={icon} size={24} />
+                <View style={{ flex: 1 }}>
+                  <Text style={st.txt}>{name}</Text>
+                  {!!sub && <Text style={st.small}>{sub}</Text>}
+                </View>
+                <PixelText size={12} color={C.warn}>{value}</PixelText>
+              </View>
+            ))}
+          </Card>
         )}
 
-        {card && (
+        {tab === 'badges' && (
           <>
-            <PixelText size={10}>{t('pf.games')}</PixelText>
-            <Card>
-              <GameList card={card} onOpen={(id) => nav.push(`/player?id=${id}`)} />
-            </Card>
+            <View style={st.badges}>
+              {list.map((b) => {
+                const on = b.have >= b.need;
+                return (
+                  <Pressable key={b.id} onPress={() => (play('select'), setBadge(b.id === badge ? null : b.id))} style={[st.badge, badge === b.id && { borderColor: C.warn }]}>
+                    <View style={{ opacity: on ? 1 : 0.25 }}>
+                      <Icon name={b.icon} size={26} />
+                    </View>
+                    {!on && b.need > 1 && <View style={[st.badgeBar, { width: `${(b.have / b.need) * 100}%` }]} />}
+                  </Pressable>
+                );
+              })}
+            </View>
+            {shown ? (
+              <PopIn>
+                <Card style={{ gap: 4 }}>
+                  <PixelText size={10} color={shown.have >= shown.need ? C.good : C.text}>{t(shown.title)}</PixelText>
+                  <Text style={st.sub}>
+                    {t(shown.desc)} · {shown.have}/{shown.need}
+                  </Text>
+                </Card>
+              </PopIn>
+            ) : (
+              <Text style={[st.small, { textAlign: 'center' }]}>{t('pf.badgeTap')}</Text>
+            )}
           </>
+        )}
+
+        {tab === 'games' && (
+          <Card>
+            {card ? <GameList card={card} onOpen={(id) => nav.push(`/player?id=${id}`)} /> : <Text style={st.sub}>{t('pf.noGames')}</Text>}
+          </Card>
         )}
 
         {nav.params.recovery === '1' && acc.email && (
@@ -157,6 +217,9 @@ export default function ProfileScreen() {
     </Screen>
   );
 }
+
+// fixed "random" stars for the sky
+const STARS: [number, number][] = Array.from({ length: 24 }, (_, i) => [((i * 37 + 11) % 97) + 1, ((i * 53 + 7) % 64) + 4]);
 
 function EditProfile({ onDone }: { onDone: () => void }) {
   const acc = useAccount();
@@ -311,15 +374,25 @@ function AccountCard({ recovery }: { recovery: boolean }) {
 }
 
 const st = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  pen: { position: 'absolute', right: -6, bottom: -6, backgroundColor: C.card, borderWidth: 2, borderColor: C.border, padding: 3 },
+  topBtn: { width: 40, height: 40, borderWidth: 3, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
+  sky: { height: 118, borderWidth: 3, borderColor: C.border, backgroundColor: '#33287a', overflow: 'hidden' },
+  star: { position: 'absolute', width: 3, height: 3, backgroundColor: '#fff', opacity: 0.85 },
+  hill: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 20, flexDirection: 'row' },
+  heroAv: { alignSelf: 'center', marginTop: -72 },
+  chip: { borderWidth: 2, borderColor: C.warn, paddingHorizontal: 7, paddingVertical: 3 },
+  xpBar: { height: 14, borderWidth: 2, borderColor: C.border, backgroundColor: C.bg },
+  xpFill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: C.good },
+  three: { flexDirection: 'row', gap: 8 },
+  tile: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 10, backgroundColor: C.card, borderWidth: 3, borderColor: C.border },
+  tileLabel: { color: C.sub, fontSize: 11 },
+  tabs: { flexDirection: 'row', borderWidth: 3, borderColor: C.border },
+  tab: { flex: 1, paddingVertical: 11, alignItems: 'center', backgroundColor: C.card },
+  tabOn: { backgroundColor: C.warn },
+  tabTxt: { fontFamily: PIXEL, fontSize: 8, color: C.text },
+  rl: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, borderBottomWidth: 2, borderBottomColor: C.border, borderStyle: 'dashed' },
   txt: { color: C.text, fontSize: 15 },
   sub: { color: C.sub, fontSize: 13, lineHeight: 19 },
   small: { color: C.sub, fontSize: 12 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  stat: { width: '31.5%', flexGrow: 1, alignItems: 'center', gap: 4, paddingVertical: 10, backgroundColor: C.card, borderWidth: 3, borderColor: C.border },
-  statLabel: { color: C.sub, fontSize: 11 },
-  statSub: { color: C.sub, fontSize: 10, opacity: 0.8 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   badge: { width: '22%', flexGrow: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card, borderWidth: 3, borderColor: C.border, overflow: 'hidden' },
   badgeBar: { position: 'absolute', left: 0, bottom: 0, height: 4, backgroundColor: C.good },

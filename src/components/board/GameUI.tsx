@@ -1,4 +1,5 @@
 import { Icon } from '../Icon';
+import { ChessPiece } from './Pieces';
 import { Confetti, CountUp, PopIn, Pulse } from '../anim';
 import { fmtClock } from '../../lib/useClock';
 import React from 'react';
@@ -14,12 +15,17 @@ export function PlayerRow({
   active,
   color,
   clock,
+  taken,
+  adv,
 }: {
   name: string;
   sub?: string;
   active?: boolean;
   color: string;
   clock?: number | null;
+  /** chess pieces this player has taken (as piece codes) and the material lead */
+  taken?: string[];
+  adv?: number;
 }) {
   const low = clock != null && clock < 20_000;
   return (
@@ -28,6 +34,16 @@ export function PlayerRow({
       <View style={{ flex: 1 }}>
         <PixelText size={10}>{name}</PixelText>
         {!!sub && <Text style={st.sub}>{sub}</Text>}
+        {(!!taken?.length || !!adv) && (
+          <View style={st.taken}>
+            {taken?.map((pc, i) => (
+              <View key={i} style={{ marginRight: i < taken.length - 1 && taken[i + 1] === pc ? -7 : 1 }}>
+                <ChessPiece piece={pc} size={15} />
+              </View>
+            ))}
+            {!!adv && adv > 0 && <Text style={st.adv}>+{adv}</Text>}
+          </View>
+        )}
       </View>
       {clock != null ? (
         <Pulse on={!!active && clock < 10_000}>
@@ -52,6 +68,7 @@ export function ResultOverlay({
   onAgain,
   onMenu,
   againLabel,
+  onReview,
 }: {
   title: string;
   reason: string;
@@ -60,6 +77,7 @@ export function ResultOverlay({
   onAgain: () => void;
   onMenu: () => void;
   againLabel?: string;
+  onReview?: () => void;
 }) {
   return (
     <View style={st.overlay}>
@@ -89,6 +107,7 @@ export function ResultOverlay({
         )}
         <View style={{ gap: 10, alignSelf: 'stretch', marginTop: 14 }}>
           <Button title={againLabel ?? t('b.anotherGame')} color={C.good} onPress={onAgain} />
+          {onReview && <Button title={t('ch.review')} color="#6bc5ff" onPress={onReview} />}
           <Button title={t('c.menu')} variant="ghost" onPress={onMenu} />
         </View>
       </PopIn>
@@ -102,6 +121,8 @@ const st = StyleSheet.create({
   rnum: { fontFamily: PIXEL, fontSize: 16, color: C.warn },
   chip: { width: 18, height: 18, borderWidth: 3, borderColor: C.bg },
   sub: { color: C.sub, fontSize: 12, marginTop: 2 },
+  taken: { flexDirection: 'row', alignItems: 'center', marginTop: 3, minHeight: 16 },
+  adv: { color: C.sub, fontSize: 12, fontWeight: '700', marginLeft: 4 },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(11,12,24,0.82)', alignItems: 'center', justifyContent: 'center', padding: 24, zIndex: 10 },
   box: { backgroundColor: C.card, borderWidth: 4, borderColor: C.text, padding: 20, alignItems: 'center', width: '100%', maxWidth: 380 },
   big: { fontFamily: PIXEL, fontSize: 34, color: C.warn, marginBottom: 8 },

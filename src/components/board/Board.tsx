@@ -2,9 +2,8 @@ import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { C } from '../../lib/theme';
 import { PopIn, SlideIn } from '../anim';
+import { useBoardTheme } from '../../lib/boardTheme';
 
-export const LIGHT = '#eeeed2';
-export const DARK = '#769656';
 
 type Props = {
   size: number;
@@ -20,6 +19,8 @@ type Props = {
 };
 
 function BoardBase({ size, flipped, renderPiece, onPress, selected, targets = [], last = [], danger, hint = [], coords }: Props) {
+  const th = useBoardTheme();
+  const LIGHT = th.light, DARK = th.dark;
   const cell = size / 8;
   // the last move's piece slides from its start square (display coordinates respect flipping)
   const to = last.length > 1 ? last[last.length - 1] : -1;
@@ -28,7 +29,7 @@ function BoardBase({ size, flipped, renderPiece, onPress, selected, targets = []
   const dx = to >= 0 ? ((disp(from) & 7) - (disp(to) & 7)) * cell : 0;
   const dy = to >= 0 ? ((disp(from) >> 3) - (disp(to) >> 3)) * cell : 0;
   return (
-    <View style={[st.frame, { width: size + 8, height: size + 8 }]}>
+    <View style={[st.frame, { width: size + 8, height: size + 8, borderColor: th.frame }]}>
       <View style={{ width: size, height: size, flexDirection: 'row', flexWrap: 'wrap' }}>
         {Array.from({ length: 64 }, (_, k) => {
           const i = flipped ? 63 - k : k;

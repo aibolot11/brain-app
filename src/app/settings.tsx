@@ -7,6 +7,7 @@ import { play } from '../lib/sound';
 import { useNav } from '../lib/nav';
 import { useProgress } from '../lib/progress';
 import { setSetting, useSettings } from '../lib/settings';
+import { BOARD_THEMES, boardTheme } from '../lib/boardTheme';
 import { C, PIXEL } from '../lib/theme';
 import { LANGS, setLang, t, tx } from '../lib/i18n';
 import { confirmAsk, notify } from '../lib/confirm';
@@ -70,6 +71,27 @@ export default function Settings() {
               <Row icon="phone" label={t('set.haptics')} value={s.haptics} onChange={(v) => setSetting('haptics', v)} />
             </>
           )}
+        </Card>
+
+        <Card style={{ gap: 10 }}>
+          <Text style={st.h}>{t('ch.boardTitle')}</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {BOARD_THEMES.map((b) => {
+              const on = boardTheme(s.board).id === b.id;
+              return (
+                <Pressable
+                  key={b.id}
+                  accessibilityLabel={b.id}
+                  onPress={() => (play('select'), setSetting('board', b.id))}
+                  style={{ flex: 1, aspectRatio: 1, borderWidth: 3, borderColor: on ? C.warn : C.border, flexDirection: 'row', flexWrap: 'wrap' }}
+                >
+                  {[0, 1, 2, 3].map((k) => (
+                    <View key={k} style={{ width: '50%', height: '50%', backgroundColor: k === 0 || k === 3 ? b.light : b.dark }} />
+                  ))}
+                </Pressable>
+              );
+            })}
+          </View>
         </Card>
 
         <Card style={{ gap: 10 }}>
