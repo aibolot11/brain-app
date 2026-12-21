@@ -63,6 +63,18 @@ create policy "players see their games" on public.games for select to authentica
 -- No insert/update/delete policies: with RLS on, clients cannot change anything directly.
 revoke insert, update, delete on public.profiles, public.games from anon, authenticated;
 
+-- Avatar ("icon.colour", see src/lib/avatars.ts)
+alter table public.profiles add column if not exists avatar text not null default 'brain.5';
+
+-- Cloud save of the app's progress; each player reads only their own (writes go through the server)
+create table if not exists public.progress (
+  id uuid primary key references auth.users (id) on delete cascade,
+  data jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.progress enable row level security;
+revoke all on public.progress from anon, authenticated;
+
 -- Reports of rude nicknames (written only by the server)
 create table if not exists public.reports (
   reporter uuid not null references public.profiles (id) on delete cascade,

@@ -6,6 +6,7 @@ import { play } from './sound';
 import { View } from 'react-native';
 import { LevelToast } from '../components/LevelToast';
 import { Key, t } from './i18n';
+import { loadCloud, markSynced, saveCloud, useAccount } from './account';
 
 const KEY = 'brainup:v1';
 
@@ -38,6 +39,14 @@ const EMPTY: State = {
   board: { chess: { w: 0, l: 0, d: 0 }, checkers: { w: 0, l: 0, d: 0 }, puzzles: { w: 0, l: 0, d: 0 } },
   bonusXP: 0,
 };
+
+const normalize = (saved: any): State => ({
+  ...EMPTY,
+  ...saved,
+  ratings: { ...EMPTY.ratings, ...saved.ratings },
+  board: { ...EMPTY.board, ...saved.board },
+});
+const xpOf = (s: State) => s.plays.reduce((a, p) => a + p.p, 0) + s.bonusXP;
 
 export const RANKS = [0, 1000, 1200, 1400, 1600, 1800];
 export const rankOf = (r: number) => t(`rank.${RANKS.filter((m) => r >= m).length - 1}` as Key);
@@ -99,13 +108,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
         if (raw) {
-          const saved = JSON.parse(raw);
-          setState({
-            ...EMPTY,
-            ...saved,
-            ratings: { ...EMPTY.ratings, ...saved.ratings },
-            board: { ...EMPTY.board, ...saved.board },
-          });
+          setState(normalize(JSON.parse(raw)));
         }
       })
       .catch(() => {})
@@ -115,6 +118,32 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (ready) AsyncStorage.setItem(KEY, JSON.stringify(state)).catch(() => {});
   }, [state, ready]);
+
+  // Cloud save for registered players: on sign-in keep whichever progress has more XP,
+  // then upload changes 15 s after they happen.
+  const { email } = useAccount();
+  const syncedFor = React.useRef<string | null>(null);
+  useEffect(() => {
+    if (!ready || !email || syncedFor.current === email) return;
+    syncedFor.current = email;
+    loadCloud()
+      .then((cloud) => {
+        if (cloud?.plays && xpOf(normalize(cloud)) > xpOf(state)) {
+          setState(normalize(cloud));
+          markSynced();
+        } else return saveCloud(state);
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, email]);
+  useEffect(() => {
+    if (!ready || !email || syncedFor.current !== email) return;
+    const id = setTimeout(() => saveCloud(state).catch(() => {}), 15_000);
+    return () => clearTimeout(id);
+  }, [state, ready, email]);
+  useEffect(() => {
+    if (!email) syncedFor.current = null;
+  }, [email]);
 
   const save = useCallback(
     (g: GameId, score: number): SaveResult => {

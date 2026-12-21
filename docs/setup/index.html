@@ -104,6 +104,18 @@ create policy "players see their games" on public.games for select to authentica
 -- No insert/update/delete policies: with RLS on, clients cannot change anything directly.
 revoke insert, update, delete on public.profiles, public.games from anon, authenticated;
 
+-- Avatar ("icon.colour", see src/lib/avatars.ts)
+alter table public.profiles add column if not exists avatar text not null default 'brain.5';
+
+-- Cloud save of the app's progress; each player reads only their own (writes go through the server)
+create table if not exists public.progress (
+  id uuid primary key references auth.users (id) on delete cascade,
+  data jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.progress enable row level security;
+revoke all on public.progress from anon, authenticated;
+
 -- Reports of rude nicknames (written only by the server)
 create table if not exists public.reports (
   reporter uuid not null references public.profiles (id) on delete cascade,
@@ -206,7 +218,7 @@ grant execute on function public.finish_game(uuid, text, text) to service_role;
     <li>Нажми <b>Deploy function</b> и дождись зелёной галочки.</li>
   </ol>
   <p><b>С телефона</b> вставлять 600 строк неудобно — можно вставить всего одну строку:</p>
-  <pre id="short">import "https://raw.githubusercontent.com/aibolot11/brain-app/claude/charming-davinci-2icnz9/docs/setup/play.js?v=b3e1b9fe";</pre>
+  <pre id="short">import "https://raw.githubusercontent.com/aibolot11/brain-app/claude/charming-davinci-2icnz9/docs/setup/play.js?v=7920ece2";</pre>
   <button data-copy="short">Скопировать одну строку</button>
   <details><summary>Посмотреть код</summary><pre id="fn">// @ts-nocheck
 // BrainUp "play" Edge Function: bundled by scripts/build-function.js from supabase/functions/play/index.ts
@@ -510,6 +522,32 @@ function status2(p) {
   return { over: false };
 }
 
+// src/lib/avatars.ts
+var AVATAR_ICONS = [
+  "brain",
+  "ghost",
+  "cactus",
+  "mushroom",
+  "fish",
+  "rocket",
+  "crown",
+  "star",
+  "fire",
+  "moon",
+  "sun",
+  "cherry",
+  "donut",
+  "apple",
+  "ball",
+  "gem",
+  "key",
+  "bell",
+  "tree",
+  "heart"
+];
+var DEFAULT_AVATAR = "brain.5";
+var validAvatar = (a) =&gt; typeof a === "string" &amp;&amp; /^[a-z]{2,12}\.[0-7]$/.test(a) &amp;&amp; AVATAR_ICONS.includes(a.split(".")[0]);
+
 // supabase/functions/play/index.ts
 var CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -692,9 +730,57 @@ async function join(uid, g) {
 var handlers = {
   async hello(uid, b) {
     const nick = cleanNick(b.nick);
-    const { data, error } = await db.from("profiles").upsert({ id: uid, nick, seen_at: (/* @__PURE__ */ new Date()).toISOString() }).select("*").single();
+    const row = { id: uid, nick, seen_at: (/* @__PURE__ */ new Date()).toISOString() };
+    if (validAvatar(b.avatar)) row.avatar = b.avatar;
+    const { data, error } = await db.from("profiles").upsert(row).select("*").single();
     if (error) fail(500, error.message);
     return { profile: data };
+  },
+  /** Changes the nick and/or the avatar */
+  async profile(uid, b) {
+    const patch = { seen_at: (/* @__PURE__ */ new Date()).toISOString() };
+    if (b.nick !== void 0) patch.nick = cleanNick(b.nick);
+    if (b.avatar !== void 0) patch.avatar = validAvatar(b.avatar) ? b.avatar : DEFAULT_AVATAR;
+    const { data, error } = await db.from("profiles").update(patch).eq("id", uid).select("*").single();
+    if (error) fail(500, error.message);
+    return { profile: data };
+  },
+  /** Turns the guest account into a real one: e-mail + password, to sign in on another phone */
+  async register(uid, b) {
+    limit("register:" + uid, 5);
+    const email = String(b.email ?? "").trim().toLowerCase();
+    const password = String(b.password ?? "");
+    if (!/^[^\s@]{1,64}@[^\s@]{1,255}\.[a-z]{2,}$/.test(email) || email.length &gt; 200) fail(400, "\u041D\u0435\u0432\u0435\u0440\u043D\u044B\u0439 email");
+    if (password.length &lt; 8 || password.length &gt; 72) fail(400, "\u041F\u0430\u0440\u043E\u043B\u044C: \u043E\u0442 8 \u0434\u043E 72 \u0441\u0438\u043C\u0432\u043E\u043B\u043E\u0432");
+    const { data: u } = await db.auth.admin.getUserById(uid);
+    if (u?.user?.email) fail(400, "\u0423 \u0430\u043A\u043A\u0430\u0443\u043D\u0442\u0430 \u0443\u0436\u0435 \u0435\u0441\u0442\u044C email");
+    const { error } = await db.auth.admin.updateUserById(uid, { email, password, email_confirm: true });
+    if (error) fail(400, /already|exists|registered/i.test(error.message) ? "\u042D\u0442\u043E\u0442 email \u0443\u0436\u0435 \u0437\u0430\u043D\u044F\u0442" : "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u0430\u043A\u043A\u0430\u0443\u043D\u0442");
+    return { ok: true, email };
+  },
+  /** Cloud save of the app's progress (only the owner can read it back) */
+  async save_progress(uid, b) {
+    limit("save:" + uid, 10);
+    const text = JSON.stringify(b.data ?? null);
+    if (text.length &gt; 2e5) fail(400, "\u0421\u043B\u0438\u0448\u043A\u043E\u043C \u0431\u043E\u043B\u044C\u0448\u043E\u0439 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441");
+    const { error } = await db.from("progress").upsert({ id: uid, data: b.data, updated_at: (/* @__PURE__ */ new Date()).toISOString() });
+    if (error) fail(500, error.message);
+    return { ok: true };
+  },
+  async load_progress(uid) {
+    const { data } = await db.from("progress").select("data, updated_at").eq("id", uid).maybeSingle();
+    return { data: data?.data ?? null, updated_at: data?.updated_at ?? null };
+  },
+  /** A player's public card: profile and the last finished games */
+  async player(_uid, b) {
+    const id = String(b.id ?? "");
+    if (!/^[0-9a-f-]{36}$/.test(id)) fail(400, "\u0418\u0433\u0440\u043E\u043A \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D");
+    const { data: p } = await db.from("profiles").select("*").eq("id", id).maybeSingle();
+    if (!p) fail(404, "\u0418\u0433\u0440\u043E\u043A \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D");
+    const { data: games } = await db.from("games").select("id, kind, white, black, result, reason, rated, white_delta, black_delta, updated_at").eq("status", "finished").or(`white.eq.${id},black.eq.${id}`).order("updated_at", { ascending: false }).limit(10);
+    const ids = [...new Set((games ?? []).flatMap((g) =&gt; [g.white, g.black]).filter((x) =&gt; x &amp;&amp; x !== id))];
+    const { data: opps } = ids.length ? await db.from("profiles").select("id, nick, avatar").in("id", ids) : { data: [] };
+    return { profile: p, games: games ?? [], opponents: opps ?? [] };
   },
   async create(uid, b) {
     const kind = b.kind === "checkers" ? "checkers" : "chess";
@@ -833,7 +919,7 @@ Deno.serve(async (req) =&gt; {
     const h = Object.hasOwn(handlers, String(body.action)) ? handlers[String(body.action)] : null;
     if (!h) fail(400, "\u041D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u043E\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435");
     limit("req:" + auth.user.id, 90);
-    if (body.action !== "hello" &amp;&amp; body.action !== "delete_me") {
+    if (!["hello", "delete_me", "register", "save_progress", "load_progress"].includes(body.action)) {
       const { data: prof } = await db.from("profiles").select("id").eq("id", auth.user.id).maybeSingle();
       if (!prof) fail(400, "\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u0432\u044B\u0431\u0435\u0440\u0438 \u043D\u0438\u043A");
     }

@@ -5,6 +5,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import * as chess from '../../../src/lib/chess/engine.ts';
 import * as ck from '../../../src/lib/checkers/engine.ts';
+import { DEFAULT_AVATAR, validAvatar } from '../../../src/lib/avatars.ts';
 
 type Kind = 'chess' | 'checkers';
 type Side = 'w' | 'b';
@@ -189,9 +190,68 @@ async function join(uid: string, g: Game): Promise<Game | null> {
 const handlers: Record<string, (uid: string, b: any) => Promise<unknown>> = {
   async hello(uid, b) {
     const nick = cleanNick(b.nick);
-    const { data, error } = await db.from('profiles').upsert({ id: uid, nick, seen_at: new Date().toISOString() }).select('*').single();
+    const row: Record<string, unknown> = { id: uid, nick, seen_at: new Date().toISOString() };
+    if (validAvatar(b.avatar)) row.avatar = b.avatar;
+    const { data, error } = await db.from('profiles').upsert(row).select('*').single();
     if (error) fail(500, error.message);
     return { profile: data };
+  },
+
+  /** Changes the nick and/or the avatar */
+  async profile(uid, b) {
+    const patch: Record<string, unknown> = { seen_at: new Date().toISOString() };
+    if (b.nick !== undefined) patch.nick = cleanNick(b.nick);
+    if (b.avatar !== undefined) patch.avatar = validAvatar(b.avatar) ? b.avatar : DEFAULT_AVATAR;
+    const { data, error } = await db.from('profiles').update(patch).eq('id', uid).select('*').single();
+    if (error) fail(500, error.message);
+    return { profile: data };
+  },
+
+  /** Turns the guest account into a real one: e-mail + password, to sign in on another phone */
+  async register(uid, b) {
+    limit('register:' + uid, 5);
+    const email = String(b.email ?? '').trim().toLowerCase();
+    const password = String(b.password ?? '');
+    if (!/^[^\s@]{1,64}@[^\s@]{1,255}\.[a-z]{2,}$/.test(email) || email.length > 200) fail(400, 'Неверный email');
+    if (password.length < 8 || password.length > 72) fail(400, 'Пароль: от 8 до 72 символов');
+    const { data: u } = await db.auth.admin.getUserById(uid);
+    if (u?.user?.email) fail(400, 'У аккаунта уже есть email');
+    const { error } = await db.auth.admin.updateUserById(uid, { email, password, email_confirm: true });
+    if (error) fail(400, /already|exists|registered/i.test(error.message) ? 'Этот email уже занят' : 'Не удалось создать аккаунт');
+    return { ok: true, email };
+  },
+
+  /** Cloud save of the app's progress (only the owner can read it back) */
+  async save_progress(uid, b) {
+    limit('save:' + uid, 10);
+    const text = JSON.stringify(b.data ?? null);
+    if (text.length > 200_000) fail(400, 'Слишком большой прогресс');
+    const { error } = await db.from('progress').upsert({ id: uid, data: b.data, updated_at: new Date().toISOString() });
+    if (error) fail(500, error.message);
+    return { ok: true };
+  },
+
+  async load_progress(uid) {
+    const { data } = await db.from('progress').select('data, updated_at').eq('id', uid).maybeSingle();
+    return { data: data?.data ?? null, updated_at: data?.updated_at ?? null };
+  },
+
+  /** A player's public card: profile and the last finished games */
+  async player(_uid, b) {
+    const id = String(b.id ?? '');
+    if (!/^[0-9a-f-]{36}$/.test(id)) fail(400, 'Игрок не найден');
+    const { data: p } = await db.from('profiles').select('*').eq('id', id).maybeSingle();
+    if (!p) fail(404, 'Игрок не найден');
+    const { data: games } = await db
+      .from('games')
+      .select('id, kind, white, black, result, reason, rated, white_delta, black_delta, updated_at')
+      .eq('status', 'finished')
+      .or(`white.eq.${id},black.eq.${id}`)
+      .order('updated_at', { ascending: false })
+      .limit(10);
+    const ids = [...new Set((games ?? []).flatMap((g: any) => [g.white, g.black]).filter((x: string | null) => x && x !== id))];
+    const { data: opps } = ids.length ? await db.from('profiles').select('id, nick, avatar').in('id', ids) : { data: [] };
+    return { profile: p, games: games ?? [], opponents: opps ?? [] };
   },
 
   async create(uid, b) {
@@ -360,7 +420,7 @@ Deno.serve(async (req) => {
     const h = Object.hasOwn(handlers, String(body.action)) ? handlers[String(body.action)] : null;
     if (!h) fail(400, 'Неизвестное действие');
     limit('req:' + auth.user!.id, 90);
-    if (body.action !== 'hello' && body.action !== 'delete_me') {
+    if (!['hello', 'delete_me', 'register', 'save_progress', 'load_progress'].includes(body.action)) {
       const { data: prof } = await db.from('profiles').select('id').eq('id', auth.user!.id).maybeSingle();
       if (!prof) fail(400, 'Сначала выбери ник');
     }

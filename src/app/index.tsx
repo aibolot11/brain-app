@@ -1,5 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '../components/Icon';
+import { Avatar } from '../components/Avatar';
+import { useAccount } from '../lib/account';
 import { FadeUp } from '../components/anim';
 import { Pet } from '../components/Pet';
 import { CheckerPiece, ChessPiece } from '../components/board/Pieces';
@@ -12,6 +14,7 @@ import { t } from '../lib/i18n';
 
 export default function Home() {
   const router = useNav();
+  const account = useAccount();
   const { streak, level, levelProgress, brainScore, categoryScore, todayWorkout, workoutDoneToday, state, ready, petMood } = useProgress();
   if (!ready) return <Screen>{null}</Screen>;
 
@@ -19,6 +22,9 @@ export default function Home() {
     <Screen>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32, gap: 16 }}>
         <View style={s.top}>
+          <Pressable onPress={() => router.push('/profile')} hitSlop={8} accessibilityLabel={t('pf.title')}>
+            <Avatar value={account.profile?.avatar} size={34} ring={C.border} />
+          </Pressable>
           <View style={s.row}>
             <Icon name="fire" size={16} />
             <PixelText size={9} color={C.sub}>{t('home.day', { n: Math.max(streak, 0) })}</PixelText>

@@ -11,6 +11,8 @@ import * as ck from '../../lib/checkers/engine';
 import { useNav } from '../../lib/nav';
 import * as Clipboard from 'expo-clipboard';
 import { confirmAsk, notify } from '../../lib/confirm';
+import { Avatar } from '../../components/Avatar';
+import { refreshAccount } from '../../lib/account';
 import { api, clockNow, ensureUser, inviteLink, reportPlayer, getProfile, getProfiles, Kind, leaderboard, OnlineGame, Profile, Side, watchGame } from '../../lib/online/client';
 import { RateResult, rankOf, useProgress } from '../../lib/progress';
 import { play } from '../../lib/sound';
@@ -106,6 +108,7 @@ export default function OnlineScreen() {
         <NickForm
           onDone={(p) => {
             setMe(p);
+            refreshAccount();
             runPending();
           }}
         />
@@ -193,6 +196,7 @@ function Lobby({
   onGame: (g: OnlineGame) => void;
   onRename: () => void;
 }) {
+  const nav = useNav();
   const [tci, setTci] = useState(3);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -290,16 +294,17 @@ function Lobby({
         {top === null && <ActivityIndicator color={C.sub} />}
         {top?.length === 0 && <Text style={st.sub}>{t('on.topEmpty')}</Text>}
         {top?.map((p, i) => (
-          <View key={p.id} style={[st.lbRow, p.id === me.id && { backgroundColor: C.cardHi }]}>
+          <Pressable key={p.id} onPress={() => (play('tap'), nav.push(p.id === me.id ? '/profile' : `/player?id=${p.id}`))} style={[st.lbRow, p.id === me.id && { backgroundColor: C.cardHi }]}>
             <PixelText size={9} color={i < 3 ? C.warn : C.sub} style={{ width: 30 }}>
               {i + 1}
             </PixelText>
+            <Avatar value={p.avatar} size={26} />
             <Text style={[st.txt, { flex: 1 }]} numberOfLines={1}>
               {p.nick}
             </Text>
             <PixelText size={10} color={C.text}>{kind === 'chess' ? p.chess : p.checkers}</PixelText>
             {p.id !== me.id && <ReportButton id={p.id} nick={p.nick} />}
-          </View>
+          </Pressable>
         ))}
       </Card>
       <Text style={st.sub}>

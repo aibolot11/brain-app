@@ -17,6 +17,7 @@ export type Side = 'w' | 'b';
 export type Profile = {
   id: string;
   nick: string;
+  avatar?: string;
   chess: number;
   checkers: number;
   chess_games: number;
@@ -142,3 +143,7 @@ export async function deleteOnlineAccount(): Promise<void> {
   await api<{ ok: boolean }>('delete_me');
   await sb.auth.signOut().catch(() => {});
 }
+
+export type PlayerGame = { id: string; kind: Kind; white: string | null; black: string | null; result: Side | 'draw' | null; reason: string | null; rated: boolean; white_delta: number | null; black_delta: number | null; updated_at: string };
+export type PlayerCard = { profile: Profile; games: PlayerGame[]; opponents: Pick<Profile, 'id' | 'nick' | 'avatar'>[] };
+export const playerCard = (id: string) => api<PlayerCard>('player', { id });

@@ -14,6 +14,8 @@ import Checkers from '../app/checkers';
 import Online from '../app/online/[kind]';
 import Friends from '../app/friends';
 import IQTest from '../app/iq';
+import Profile from '../app/profile';
+import Player from '../app/player';
 import { Loading } from '../components/Loading';
 import { play } from '../lib/sound';
 import { MemoryNavContext, Nav } from '../lib/nav';
@@ -39,6 +41,8 @@ const matchPath = (path: string) => {
   if (path === '/settings') return { Screen: Settings, params: {} };
   if (path === '/friends') return { Screen: Friends, params: {} };
   if (path === '/iq') return { Screen: IQTest, params: {} };
+  if (path === '/profile') return { Screen: Profile, params: {} };
+  if (path === '/player') return { Screen: Player, params: {} };
   if (path === '/chess') return { Screen: Chess, params: {} };
   if (path === '/checkers') return { Screen: Checkers, params: {} };
   return { Screen: Home, params: {} };
