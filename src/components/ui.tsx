@@ -4,6 +4,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { play } from '../lib/sound';
 import { C, PIXEL, R } from '../lib/theme';
 import { t } from '../lib/i18n';
+import { useProgress } from '../lib/progress';
+import { useWide } from '../lib/useWide';
+import { Icon } from './Icon';
+import { Pet } from './Pet';
 
 /** darker shade of a #rrggbb color, for pixel-button bottoms */
 export const shade = (hex: string, k = 0.6) => {
@@ -12,12 +16,37 @@ export const shade = (hex: string, k = 0.6) => {
   return `#${f(n >> 16)}${f((n >> 8) & 255)}${f(n & 255)}`;
 };
 
-export function Screen({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+/**
+ * A screen with a centered column. On a computer: `wide` gives the whole width to the content,
+ * otherwise a panel stands on the left (`side`, or the pet).
+ */
+export function Screen({ children, style, wide: full, side }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; wide?: boolean; side?: React.ReactNode }) {
+  const { wide } = useWide();
+  if (wide && !full)
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <View style={styles.split}>
+          <View style={styles.side}>{side ?? <SidePet />}</View>
+          <View style={[styles.inner, styles.innerSplit, style]}>{children}</View>
+        </View>
+      </SafeAreaView>
+    );
+  if (wide)
+    return (
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+        <View style={[styles.inner, styles.innerWide, style]}>{children}</View>
+      </SafeAreaView>
+    );
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={[styles.inner, style]}>{children}</View>
     </SafeAreaView>
   );
+}
+
+function SidePet() {
+  const { petMood, level } = useProgress();
+  return <Pet mood={petMood} level={level} size={210} tall />;
 }
 
 export function Button({
@@ -90,6 +119,7 @@ export function GameHeader({
   score,
   scoreLabel,
   color = C.accent,
+  combo,
 }: {
   onClose: () => void;
   timeLeft?: number;
@@ -97,6 +127,8 @@ export function GameHeader({
   score: number | string;
   scoreLabel?: string;
   color?: string;
+  /** right answers in a row (shown from 3) and the bonus time */
+  combo?: { n: number; bonus: boolean };
 }) {
   return (
     <View style={{ gap: 12, marginBottom: 16 }}>
@@ -105,7 +137,14 @@ export function GameHeader({
           <Text style={{ color: C.sub, fontSize: 20 }}>✕</Text>
         </Pressable>
         {timeLeft !== undefined && (
-          <Text style={[styles.timer, timeLeft <= 5 && { color: C.bad }]}>{Math.ceil(timeLeft)}</Text>
+          <View>
+            <Text style={[styles.timer, timeLeft <= 5 && { color: C.bad }]}>{Math.ceil(timeLeft)}</Text>
+            {!!combo && combo.n >= 3 && (
+              <View style={styles.combo}>
+                {combo.bonus ? <PixelText size={11} color={C.good}>+3</PixelText> : <><Icon name="fire" size={16} /><PixelText size={11} color={C.warn}>{combo.n}</PixelText></>}
+              </View>
+            )}
+          </View>
         )}
         <View style={{ alignItems: 'flex-end' }}>
           <Text style={{ color: C.sub, fontSize: 12 }}>{scoreLabel ?? t('c.score')}</Text>
@@ -120,11 +159,16 @@ export function GameHeader({
 export const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.bg },
   inner: { flex: 1, paddingHorizontal: 20, paddingTop: 8, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  innerWide: { maxWidth: 1180, paddingHorizontal: 24 },
+  innerSplit: { maxWidth: 620, alignSelf: 'stretch', paddingVertical: 16 },
+  split: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 20, paddingHorizontal: 24 },
+  side: { width: 360, paddingVertical: 16 },
   btn: { paddingVertical: 16, paddingHorizontal: 16, borderRadius: R.sm, alignItems: 'center' },
   btnText: { color: '#fff', fontSize: 12, fontFamily: PIXEL, lineHeight: 18, textAlign: 'center' },
   card: { backgroundColor: C.card, borderRadius: R.sm, padding: 16, borderWidth: 3, borderColor: C.border },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   close: { width: 40, height: 40, borderRadius: R.sm, borderWidth: 3, borderColor: C.border, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+  combo: { position: 'absolute', left: '100%', marginLeft: 12, top: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: 4, width: 70 },
   timer: { color: C.text, fontSize: 18, fontFamily: PIXEL },
   h1: { color: C.text, fontSize: 20, fontFamily: PIXEL, lineHeight: 30 },
   h2: { color: C.text, fontSize: 14, fontFamily: PIXEL, lineHeight: 22 },

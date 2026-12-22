@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Confetti, PopIn, Pulse, useShake } from '../components/anim';
 import { Board } from '../components/board/Board';
 import { boardSize, PlayerRow, ResultOverlay } from '../components/board/GameUI';
@@ -17,6 +17,7 @@ import { BOTS } from '../lib/bots';
 import { useNav } from '../lib/nav';
 import { RateResult, rankOf, useProgress } from '../lib/progress';
 import { TC, TIME_CONTROLS, useClock } from '../lib/useClock';
+import { useWide } from '../lib/useWide';
 import { play } from '../lib/sound';
 import { C, PIXEL } from '../lib/theme';
 import { t } from '../lib/i18n';
@@ -60,8 +61,8 @@ function Menu({ onBack, onPick }: { onBack: () => void; onPick: (m: Mode) => voi
 const PROMOS = ['q', 'r', 'b', 'n'];
 
 function Game({ mode, onMenu, onAgain }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 'friend' }>; onMenu: () => void; onAgain: () => void }) {
-  const { width } = useWindowDimensions();
-  const size = boardSize(width);
+  const { wide, width, big } = useWide();
+  const size = wide ? big : boardSize(width);
   const { state, rate, playedFriendly } = useProgress();
   const settings = useSettings();
   // the whole game: positions after each move (0 = start), the moves and their notation
@@ -273,12 +274,10 @@ function Game({ mode, onMenu, onAgain }: { mode: Extract<Mode, { kind: 'bot' } |
         { key: 'resign', label: t('b.resign'), icon: 'flag', onPress: resign },
       ];
 
-  return (
-    <Screen>
-      <TopBar title={bot ? t('b.game') : t('b.together')} onBack={onMenu} />
-      <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
-        <PlayerRow {...label(top)} color={top === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === top} clock={clock?.[top]} taken={taken(top)} adv={adv(top)} />
-        <Board
+  const topRow = <PlayerRow {...label(top)} color={top === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === top} clock={clock?.[top]} taken={taken(top)} adv={adv(top)} />;
+  const bottomRow = <PlayerRow {...label(bottom)} color={bottom === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === bottom} clock={clock?.[bottom]} taken={taken(bottom)} adv={adv(bottom)} />;
+  const board = (
+    <Board
           size={size}
           flipped={flipped}
           coords
@@ -290,7 +289,9 @@ function Game({ mode, onMenu, onAgain }: { mode: Extract<Mode, { kind: 'bot' } |
           onPress={press}
           renderPiece={(i, cell) => (shown.b[i] ? <ChessPiece piece={shown.b[i]} size={cell} /> : null)}
         />
-        <PlayerRow {...label(bottom)} color={bottom === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === bottom} clock={clock?.[bottom]} taken={taken(bottom)} adv={adv(bottom)} />
+  );
+  const notes = (
+    <>
         {!live && (
           <Pressable onPress={() => setView(null)} style={st.pastNote}>
             <Text style={[st.sub, { color: C.bg, textAlign: 'center', fontWeight: '700' }]}>{t('ch.past', { n: at })}</Text>
@@ -302,13 +303,41 @@ function Game({ mode, onMenu, onAgain }: { mode: Extract<Mode, { kind: 'bot' } |
           </Pulse>
         )}
         {assisted && !st8.over && <Text style={[st.sub, { textAlign: 'center' }]}>{t('ch.unrated')}</Text>}
-        <MoveList sans={sans} at={at} onPick={(n) => setView(n === moves.length ? null : n)} />
-        {moves.length > 0 && <ReviewArrows at={at} total={moves.length} onGo={(n) => setView(n === moves.length ? null : n)} />}
-        <ToolBar tools={tools} />
-      </ScrollView>
+    </>
+  );
+  const moveList = <MoveList sans={sans} at={at} tall={wide} onPick={(n) => setView(n === moves.length ? null : n)} />;
+  const arrows = moves.length > 0 && <ReviewArrows at={at} total={moves.length} onGo={(n) => setView(n === moves.length ? null : n)} />;
+
+  return (
+    <Screen wide>
+      <TopBar title={bot ? t('b.game') : t('b.together')} onBack={onMenu} />
+      {wide ? (
+        <View style={st.split}>
+          {board}
+          <View style={[st.panel, { height: size + 8 }]}>
+            {topRow}
+            {moveList ?? null}
+            {notes}
+            <View style={{ flexGrow: 1 }} />
+            {arrows}
+            <ToolBar tools={tools} />
+            {bottomRow}
+          </View>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 20 }} showsVerticalScrollIndicator={false}>
+          {topRow}
+          {board}
+          {bottomRow}
+          {notes}
+          {moveList}
+          {arrows}
+          <ToolBar tools={tools} />
+        </ScrollView>
+      )}
 
       {promo && (
-        <View style={st.promo}>
+        <View style={[st.promo, wide && st.promoWide]}>
           <PixelText size={10}>{t('b.promote')}</PixelText>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
             {PROMOS.map((k) => {
@@ -358,6 +387,9 @@ const st = StyleSheet.create({
   segBtn: { flex: 1, paddingVertical: 12, alignItems: 'center', backgroundColor: C.card },
   segOn: { backgroundColor: C.warn },
   segTxt: { fontFamily: PIXEL, fontSize: 9, color: C.text },
+  split: { flexDirection: 'row', justifyContent: 'center', gap: 24 },
+  panel: { width: 360, gap: 10 },
+  promoWide: { left: 120, right: undefined, width: 460 },
   promo: { position: 'absolute', left: 20, right: 20, top: '35%', backgroundColor: C.card, borderWidth: 4, borderColor: C.text, padding: 16, alignItems: 'center', zIndex: 5 },
   pastNote: { backgroundColor: C.warn, paddingVertical: 6 },
   promoBtn: { backgroundColor: '#c9d1ff', padding: 4, borderWidth: 3, borderColor: C.bg },

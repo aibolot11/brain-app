@@ -1,7 +1,7 @@
 export const APP_VERSION = '3.0.0';
 
 export type Category = 'memory' | 'speed' | 'logic' | 'attention';
-export type GameId = 'memory' | 'reaction' | 'math' | 'stroop' | 'sequence' | 'odd' | 'pairs' | 'compare';
+export type GameId = 'memory' | 'reaction' | 'math' | 'stroop' | 'sequence' | 'odd' | 'pairs' | 'compare' | 'flash' | 'arrows' | 'sum' | 'numbers';
 
 import type { IconName } from '../components/Icon';
 import { Key, t, tn } from './i18n';
@@ -59,6 +59,10 @@ export const GAMES: GameMeta[] = [
   game('odd', 'eye', 'attention', 25, 'u.found'),
   game('pairs', 'cards', 'memory', 20, 'u.pairs'),
   game('compare', 'scales', 'logic', 25, 'u.points'),
+  game('flash', 'flash', 'memory', 60, 'u.points'),
+  game('arrows', 'arrows', 'speed', 50, 'u.points'),
+  game('sum', 'sum', 'logic', 16, 'u.correct'),
+  game('numbers', 'numbers', 'attention', 60, 'u.points'),
 ];
 
 /** "12 очков" / "12 points" */

@@ -1,7 +1,7 @@
 import { adsReady, rewardedAd } from '../lib/ads';
 import type React from 'react';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FadeUp, PopIn } from '../components/anim';
 import { BLUE, GemCount } from '../components/GemCount';
 import { Icon } from '../components/Icon';
@@ -15,6 +15,8 @@ import { PETS, petById } from '../lib/pets';
 import { FREEZE, GEMS, useProgress } from '../lib/progress';
 import { useFestive } from '../lib/season';
 import { setSetting, useSettings } from '../lib/settings';
+import { useWide } from '../lib/useWide';
+import { Two } from '../components/Two';
 import { play } from '../lib/sound';
 import { C } from '../lib/theme';
 import { WEAR, WEAR_COLORS, wearById } from '../lib/wear';
@@ -26,7 +28,7 @@ const NY_COLOR = '#ff6b6b';
 /** The shop: pets, things to wear, board themes and streak freezes, all for gems */
 export default function Shop() {
   const nav = useNav();
-  const { width } = useWindowDimensions();
+  const { wide, width } = useWide();
   const { state, level, buy, buyPet, choosePet, putOn } = useProgress();
   const settings = useSettings();
   const ny = useFestive();
@@ -34,7 +36,7 @@ export default function Shop() {
   const [lookPet, setLookPet] = useState(state.pet);
   const [lookItem, setLookItem] = useState<string | null>(null);
   const [lookBoard, setLookBoard] = useState(boardTheme(settings.board).id);
-  const tile = Math.floor((Math.min(width, 520) - 40 - 20) / 3);
+  const tile = wide ? Math.floor((Math.min(width, 1180) - 48 - 24) / 6 - 8) : Math.floor((Math.min(width, 520) - 40 - 20) / 3);
   const colors = (id: string) => ({ ...WEAR_COLORS, ...petById(id).colors });
 
   // what the big preview shows
@@ -47,12 +49,13 @@ export default function Shop() {
   const header = (
     <>
       <PopIn key={`${previewPet}-${lookItem}-${tab}`}>
-        <Pet kind={previewPet} worn={previewWear} mood="happy" level={level} size={118} say={tab === 'pets' && !state.pets.includes(previewPet) ? t('pets.wantMe') : undefined} />
+        <Pet kind={previewPet} worn={previewWear} mood="happy" level={level} size={wide ? 190 : 118} say={tab === 'pets' && !state.pets.includes(previewPet) ? t('pets.wantMe') : undefined} />
       </PopIn>
     </>
   );
 
-  let body: React.ReactNode = null;
+  let body: React.ReactNode = null; // the preview and its button
+  let tiles: React.ReactNode = null;
   if (tab === 'pets') {
     const pet = petById(lookPet);
     const owned = state.pets.includes(pet.id);
@@ -71,6 +74,9 @@ export default function Shop() {
             onPress={() => (owned ? (play('select'), choosePet(pet.id)) : buyOr(buyPet(pet.id, pet.price)))}
           />
         )}
+      </>
+    );
+    tiles = (
         <View style={st.grid}>
           {PETS.map((p, i) => (
             <Tile
@@ -88,7 +94,6 @@ export default function Shop() {
             </Tile>
           ))}
         </View>
-      </>
     );
   } else if (tab === 'wear') {
     const owned = !!item && state.items.includes(item.id);
@@ -119,6 +124,9 @@ export default function Shop() {
         ) : (
           <Text style={[st.sub, { textAlign: 'center' }]}>{t('wr.pick')}</Text>
         )}
+      </>
+    );
+    tiles = (
         <View style={st.grid}>
           {WEAR.map((w, i) => {
             const has = state.items.includes(w.id);
@@ -140,13 +148,12 @@ export default function Shop() {
             );
           })}
         </View>
-      </>
     );
   } else if (tab === 'boards') {
     const th = boardTheme(lookBoard);
     const owned = ownsTheme(th, state.boards);
     const chosen = boardTheme(settings.board).id === th.id;
-    const big = Math.min(width - 40, 260);
+    const big = wide ? 300 : Math.min(width - 40, 260);
     body = (
       <>
         <PopIn key={th.id} style={{ alignItems: 'center' }}>
@@ -167,6 +174,9 @@ export default function Shop() {
             }}
           />
         )}
+      </>
+    );
+    tiles = (
         <View style={st.grid}>
           {BOARD_THEMES.map((b, i) => {
             const has = ownsTheme(b, state.boards);
@@ -187,7 +197,6 @@ export default function Shop() {
             );
           })}
         </View>
-      </>
     );
   } else {
     const full = state.freezes >= FREEZE.max;
@@ -212,7 +221,7 @@ export default function Shop() {
   }
 
   return (
-    <Screen>
+    <Screen wide>
       <TopBar title={t('shop.title')} onBack={nav.back} right={<GemCount n={state.gems} />} />
       <View style={st.tabs}>
         {TABS.map((k) => (
@@ -222,8 +231,17 @@ export default function Shop() {
         ))}
       </View>
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 30, paddingTop: 12 }} showsVerticalScrollIndicator={false}>
-        {body}
-        {adsReady() && <AdCard />}
+        <Two
+          left={
+            <>
+              {body}
+              {wide && adsReady() && <AdCard />}
+            </>
+          }
+          right={
+            <>
+              {tiles}
+              {!wide && adsReady() && <AdCard />}
         <Card style={{ gap: 8 }}>
           <PixelText size={9} color={BLUE}>{t('pets.howTitle')}</PixelText>
           {(
@@ -241,6 +259,9 @@ export default function Shop() {
             </View>
           ))}
         </Card>
+            </>
+          }
+        />
       </ScrollView>
     </Screen>
   );

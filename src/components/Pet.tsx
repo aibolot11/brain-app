@@ -24,7 +24,7 @@ const LINES = new Proxy({} as Record<Mood, string[]>, {
   get: (_, mood) => (festive() && mood !== 'sleep' ? [...tl(`pet.${String(mood)}` as Key), ...tl('pet.ny')] : tl(`pet.${String(mood)}` as Key)),
 });
 
-export function Pet({ mood, level, size = 132, say, compact, children, kind, worn }: { mood: Mood; level: number; size?: number; say?: string; compact?: boolean; children?: React.ReactNode; kind?: string; worn?: Worn }) {
+export function Pet({ mood, level, size = 132, say, compact, tall, children, kind, worn }: { mood: Mood; level: number; size?: number; say?: string; compact?: boolean; /** fills the height (computer screens) */ tall?: boolean; children?: React.ReactNode; kind?: string; worn?: Worn }) {
   const { state } = useProgress();
   const pet = petById(kind ?? state.pet);
   const dressed = worn ?? state.wear;
@@ -79,7 +79,7 @@ export function Pet({ mood, level, size = 132, say, compact, children, kind, wor
       </View>
     );
   return (
-    <Pressable onPress={poke} style={st.box} accessibilityLabel={t('pet.name')}>
+    <Pressable onPress={poke} style={[st.box, tall && st.tall]} accessibilityLabel={t('pet.name')}>
       <View style={st.bubble}>
         <Text style={st.bubbleTxt}>{text}</Text>
       </View>
@@ -104,6 +104,7 @@ const st = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0,
   },
+  tall: { flex: 1, justifyContent: 'center', borderWidth: 3, borderColor: C.border },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#2b3266', borderWidth: 3, borderColor: C.border, padding: 10 },
   bubbleRow: { backgroundColor: '#fff', borderWidth: 3, borderColor: C.bg, paddingHorizontal: 8, paddingVertical: 6, alignSelf: 'flex-start' },
   bubble: { position: 'absolute', top: 10, right: 10, backgroundColor: '#fff', borderWidth: 3, borderColor: C.bg, paddingHorizontal: 8, paddingVertical: 6, maxWidth: 150 },

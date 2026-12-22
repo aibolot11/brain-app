@@ -45,7 +45,7 @@ export function GameRunner({
 
   if (phase === 'play') {
     return (
-      <Screen>
+      <Screen side={<Info meta={meta} best={state.best[meta.id]} />}>
         <Game key={run} meta={meta} onFinish={finish} onQuit={onExit} />
       </Screen>
     );
@@ -123,6 +123,24 @@ export function GameRunner({
   );
 }
 
+const KEYS: Partial<Record<GameMeta['id'], string>> = { math: '1  2  3  4', sequence: '1  2  3  4', stroop: '1  2  3  4  5', compare: '←  ↓  →', arrows: '←  ↑  ↓  →', sum: '1 – 6', reaction: '␣' };
+
+/** Computer screens: what this game is about, next to it */
+function Info({ meta, best }: { meta: GameMeta; best?: number }) {
+  const cat = CATEGORIES[meta.category];
+  return (
+    <Card style={{ flex: 1, justifyContent: 'center', gap: 18 }}>
+      <View style={[styles.badge, { backgroundColor: cat.color + '22' }]}>
+        <Icon name={meta.icon} size={64} />
+      </View>
+      <Text style={styles.title}>{meta.title}</Text>
+      <Text style={[styles.rules, { color: C.sub, textAlign: 'center' }]}>{meta.rules}</Text>
+      {best !== undefined && <Text style={[styles.best, { color: C.warn }]}>{t('run.yourBest', { v: fmtScore(meta, best) })}</Text>}
+      {KEYS[meta.id] && <Text style={styles.keys}>{t('kb.keys')}: {KEYS[meta.id]}</Text>}
+    </Card>
+  );
+}
+
 function Row({ label, value, color = C.text, icon }: { label: string; value: React.ReactNode; color?: string; icon?: IconName }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -136,6 +154,7 @@ function Row({ label, value, color = C.text, icon }: { label: string; value: Rea
 }
 
 const styles = StyleSheet.create({
+  keys: { color: C.sub, fontSize: 15, textAlign: 'center', borderWidth: 2, borderColor: C.border, paddingVertical: 8 },
   step: { color: C.sub, textAlign: 'center', fontFamily: PIXEL, fontSize: 10 },
   title: { color: C.text, fontSize: 20, fontFamily: PIXEL, textAlign: 'center', lineHeight: 30 },
   cat: { textAlign: 'center', fontSize: 16, fontWeight: '700', marginTop: -8 },

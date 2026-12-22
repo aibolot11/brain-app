@@ -21,6 +21,8 @@ function PixelSpriteBase({ rows, palette, size, outline }: { rows: string[]; pal
   }
   const pal = outline ? { ...palette, '#': outline } : palette;
   const px = size / grid[0].length;
+  // neighbours overlap a little, or a scaled screen shows thin lines between them
+  const over = Math.max(0.4, Math.min(1, px * 0.25));
   return (
     <View style={{ width: size, height: px * grid.length }}>
       {grid.map((row, r) => {
@@ -32,9 +34,9 @@ function PixelSpriteBase({ rows, palette, size, outline }: { rows: string[]; pal
           else runs.push({ ch, n: 1 });
         }
         return (
-          <View key={r} style={{ flexDirection: 'row', height: px + 0.4, marginBottom: -0.4 }}>
+          <View key={r} style={{ flexDirection: 'row', height: px + over, marginBottom: -over }}>
             {runs.map((run, i) => (
-              <View key={i} style={{ width: px * run.n + (i < runs.length - 1 ? 0.4 : 0), marginRight: i < runs.length - 1 ? -0.4 : 0, backgroundColor: pal[run.ch] ?? 'transparent' }} />
+              <View key={i} style={{ width: px * run.n + (i < runs.length - 1 ? over : 0), marginRight: i < runs.length - 1 ? -over : 0, backgroundColor: pal[run.ch] ?? 'transparent' }} />
             ))}
           </View>
         );

@@ -1,6 +1,6 @@
 // Chess puzzles: mate in 1, 2 and 3 with a puzzle rating, difficulty levels, themes and a timed "Storm".
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Confetti, PopIn, useShake } from '../anim';
 import { Board } from './Board';
 import { boardSize } from './GameUI';
@@ -10,6 +10,8 @@ import { fromFEN, legalMoves, makeMove, Move, Position } from '../../lib/chess/e
 import { bestDefense, hintMove, isMated } from '../../lib/chess/mate';
 import { dailyPuzzle, LEVELS, markSeen, saveDaily, nextPuzzle, Puzzle, PUZZLES, saveRush, setPuzzlePrefs, usePuzzleStore } from '../../lib/chess/puzzleStore';
 import { RateResult, rankOf, useProgress } from '../../lib/progress';
+import { Pet } from '../Pet';
+import { useWide } from '../../lib/useWide';
 import { play } from '../../lib/sound';
 import { C, PIXEL } from '../../lib/theme';
 import { t, tn } from '../../lib/i18n';
@@ -86,9 +88,9 @@ function PuzzleMenu({ onBack, onStart }: { onBack: () => void; onStart: (r: 'rat
 type Phase = 'solve' | 'reply' | 'retry' | 'right' | 'wrong' | 'over';
 
 function Solver({ rush, daily, onExit }: { rush: boolean; daily?: boolean; onExit: () => void }) {
-  const { width } = useWindowDimensions();
-  const size = boardSize(width);
-  const { state, rate } = useProgress();
+  const { wide, width, big } = useWide();
+  const size = wide ? big : boardSize(width);
+  const { state, rate, petMood, level } = useProgress();
   const store = usePuzzleStore();
   const used = useRef(new Set<string>());
   const theme = rush ? 0 : store.theme;
@@ -273,15 +275,8 @@ function Solver({ rush, daily, onExit }: { rush: boolean; daily?: boolean; onExi
     );
   }
 
-  return (
-    <Screen>
-      <TopBar
-        title={rush ? t('pz.rush') : t('b.puzzles')}
-        onBack={onExit}
-        right={<PixelText size={10} color={C.warn}>{rush ? clock : state.ratings.puzzles}</PixelText>}
-      />
-      <View style={{ gap: 12 }}>
-        <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+  const head = (
+    <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <View style={{ flex: 1, gap: 2 }}>
             <PixelText size={11}>{side === 'w' ? t('pz.whiteMove') : t('pz.blackMove')}</PixelText>
             <Text style={st.sub}>
@@ -301,8 +296,9 @@ function Solver({ rush, daily, onExit }: { rush: boolean; daily?: boolean; onExi
             </View>
           )}
         </Card>
-        {phase === 'right' && !rush && <Confetti count={30} />}
-        <Animated.View style={shaker.style}>
+  );
+  const board = (
+    <Animated.View style={shaker.style}>
           <Board
             size={size}
             flipped={side === 'b'}
@@ -315,7 +311,8 @@ function Solver({ rush, daily, onExit }: { rush: boolean; daily?: boolean; onExi
             renderPiece={(i, cell) => (pos.b[i] ? <ChessPiece piece={pos.b[i]} size={cell} /> : null)}
           />
         </Animated.View>
-        {phase === 'solve' || phase === 'reply' || phase === 'retry' || rush ? (
+  );
+  const status = phase === 'solve' || phase === 'reply' || phase === 'retry' || rush ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={[st.sub, { flex: 1 }, !rush && misses > 0 && { color: C.warn }]}>
               {!rush && misses > 0 ? t('pz.think') : rush && phase === 'right' ? t('pz.right') : rush && phase === 'wrong' ? t('pz.wrongShort') : t('pz.streak', { n: streak })}
@@ -342,8 +339,34 @@ function Solver({ rush, daily, onExit }: { rush: boolean; daily?: boolean; onExi
               <Button title={t('pz.next')} color={C.good} onPress={next} style={{ alignSelf: 'stretch' }} />
             </Card>
           </PopIn>
-        )}
-      </View>
+        );
+
+  return (
+    <Screen wide>
+      <TopBar
+        title={rush ? t('pz.rush') : t('b.puzzles')}
+        onBack={onExit}
+        right={<PixelText size={10} color={C.warn}>{rush ? clock : state.ratings.puzzles}</PixelText>}
+      />
+      {phase === 'right' && !rush && <Confetti count={30} />}
+      {wide ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 24 }}>
+          {board}
+          <View style={{ width: 360, gap: 14, height: size + 8 }}>
+            {head}
+            <View style={{ flex: 1 }}>
+              <Pet mood={petMood} level={level} size={170} tall />
+            </View>
+            {status}
+          </View>
+        </View>
+      ) : (
+        <View style={{ gap: 12 }}>
+          {head}
+          {board}
+          {status}
+        </View>
+      )}
     </Screen>
   );
 }

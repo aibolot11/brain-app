@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { C } from '../lib/theme';
+import { useKeys } from '../lib/useKeys';
 
 export function ChoiceGrid({
   options,
@@ -13,6 +14,12 @@ export function ChoiceGrid({
   flash?: { i: number; ok: boolean } | null;
   renderLabel?: (v: string | number) => React.ReactNode;
 }) {
+  useKeys((k) => {
+    const i = Number(k) - 1;
+    if (!(i in options)) return false;
+    onPick(options[i], i);
+    return true;
+  });
   return (
     <View style={styles.grid}>
       {options.map((o, i) => (

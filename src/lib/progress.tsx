@@ -42,6 +42,8 @@ type State = {
   frozeOn: string | null;
   /** the New Year season whose gift was opened */
   gift: string | null;
+  /** the biggest chest opened in this streak (3, 7, 14, 30 days) */
+  chest: number;
 };
 
 const EMPTY: State = {
@@ -63,6 +65,7 @@ const EMPTY: State = {
   freezes: 0,
   frozeOn: null,
   gift: null,
+  chest: 0,
 };
 
 const xpOf = (s: { plays: Play[]; bonusXP: number }) => s.plays.reduce((a, p) => a + p.p, 0) + (s.bonusXP ?? 0);
@@ -78,6 +81,7 @@ const normalize = (saved: any): State => ({
   items: Array.isArray(saved.items) ? saved.items : [],
   wear: saved.wear && typeof saved.wear === 'object' ? saved.wear : {},
   boards: Array.isArray(saved.boards) ? saved.boards : [],
+  chest: typeof saved.chest === 'number' ? saved.chest : 0,
   freezes: typeof saved.freezes === 'number' ? saved.freezes : 0,
 });
 
@@ -86,6 +90,9 @@ const normalize = (saved: any): State => ({
 export const FREEZE = { price: 50, max: 2 };
 /** The New Year gift: gems and a hat */
 export const GIFT = { gems: 50, item: 'santa' };
+
+/** Chests for playing several days in a row: day → gems */
+export const CHESTS: [number, number][] = [[3, 30], [7, 70], [14, 120], [30, 300]];
 
 export const GEMS = { play: 3, record: 5, win: 5, draw: 3, loss: 2, friendly: 2, plan: 20, level: 25, ad: 15 };
 
@@ -141,6 +148,7 @@ type Ctx = {
   putOn: (slot: Slot, id: string | null) => void;
   claimGift: (season: string, item: string, gems: number) => void;
   addGems: (n: number) => void;
+  openChest: () => void;
 };
 
 const ProgressCtx = createContext<Ctx | null>(null);
@@ -244,6 +252,20 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addGems = useCallback((n: number) => setState((s) => ({ ...s, gems: s.gems + n })), []);
+
+  /** Opens the chests that the streak has earned */
+  const openChest = useCallback(
+    () =>
+      setState((s) => {
+        const due = CHESTS.filter(([d]) => d <= s.streak && d > s.chest);
+        return due.length ? { ...s, chest: due[due.length - 1][0], gems: s.gems + due.reduce((a, [, g]) => a + g, 0) } : s;
+      }),
+    [],
+  );
+  // a new streak earns the chests again
+  useEffect(() => {
+    if (ready && state.chest > state.streak) setState((s) => (s.chest > s.streak ? { ...s, chest: 0 } : s));
+  }, [ready, state.chest, state.streak]);
 
   const playedFriendly = useCallback((xp: number) => {
     gameFinished();
@@ -388,8 +410,9 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       putOn,
       claimGift,
       addGems,
+      openChest,
     };
-  }, [state, ready, save, markWorkoutDone, reset, rate, playedFriendly, totalXPNow, buyPet, choosePet, buy, putOn, claimGift, addGems]);
+  }, [state, ready, save, markWorkoutDone, reset, rate, playedFriendly, totalXPNow, buyPet, choosePet, buy, putOn, claimGift, addGems, openChest]);
 
   return (
     <ProgressCtx.Provider value={value}>

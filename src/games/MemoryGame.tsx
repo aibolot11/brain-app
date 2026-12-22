@@ -7,6 +7,7 @@ import { tapBad, tapNote, tapOk } from '../lib/haptics';
 import { play } from '../lib/sound';
 import { rand } from '../lib/random';
 import { C } from '../lib/theme';
+import { useWide } from '../lib/useWide';
 import { GameProps } from './types';
 import { t } from '../lib/i18n';
 
@@ -14,6 +15,7 @@ type Phase = 'show' | 'input' | 'ok' | 'fail';
 
 export default function MemoryGame({ meta, onFinish, onQuit }: GameProps) {
   const color = CATEGORIES[meta.category].color;
+  const { gridMax } = useWide();
   const [round, setRound] = useState(1);
   const [lives, setLives] = useState(2);
   const [score, setScore] = useState(0);
@@ -95,7 +97,7 @@ export default function MemoryGame({ meta, onFinish, onQuit }: GameProps) {
       </View>
       <Text style={[styles.label, phase === 'ok' && { color: C.good }, phase === 'fail' && { color: C.bad }]}>{label}</Text>
       <View style={styles.gridWrap}>
-        <View style={styles.grid}>
+        <View style={[styles.grid, { maxWidth: gridMax(1, 1, 230), alignSelf: 'center' }]}>
           {Array.from({ length: size * size }).map((_, i) => (
             <Pressable
               key={`${size}-${i}`}

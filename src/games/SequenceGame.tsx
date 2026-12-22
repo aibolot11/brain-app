@@ -5,6 +5,7 @@ import { CATEGORIES } from '../lib/games';
 import { tapBad, tapOk } from '../lib/haptics';
 import { numberOptions, pick, rand } from '../lib/random';
 import { useCountdown } from '../lib/useCountdown';
+import { useCombo } from '../lib/useCombo';
 import { C } from '../lib/theme';
 import { GameProps } from './types';
 import { ChoiceGrid } from './ChoiceGrid';
@@ -41,12 +42,14 @@ export default function SequenceGame({ meta, onFinish, onQuit }: GameProps) {
   const [q, setQ] = useState(() => make(0));
   const [flash, setFlash] = useState<{ i: number; ok: boolean } | null>(null);
   const [reveal, setReveal] = useState(false);
-  const { left } = useCountdown(TOTAL, () => onFinish(ref.current));
+  const { left, penalize } = useCountdown(TOTAL, () => onFinish(ref.current));
+  const combo = useCombo(penalize, 5);
 
   const onPick = (v: string | number, i: number) => {
     if (flash) return;
     const ok = v === q.ans;
     setFlash({ i, ok });
+    combo.mark(ok);
     setReveal(true);
     if (ok) {
       tapOk();
@@ -62,7 +65,7 @@ export default function SequenceGame({ meta, onFinish, onQuit }: GameProps) {
 
   return (
     <View style={{ flex: 1 }}>
-      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={correct} scoreLabel={t('seq.label')} color={color} />
+      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={correct} scoreLabel={t('seq.label')} color={color} combo={combo} />
       <Text style={styles.hint}>{t('seq.hint')}</Text>
       <View style={styles.center}>
         <View style={styles.row}>

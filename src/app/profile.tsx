@@ -1,3 +1,5 @@
+import { useWide } from '../lib/useWide';
+import { Two } from '../components/Two';
 import type React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
@@ -75,7 +77,8 @@ export default function ProfileScreen({ embedded }: { embedded?: boolean } = {})
     ['puzzle', t('b.puzzles'), state.ratings.puzzles],
   ];
 
-  const Wrap = embedded ? EmbeddedWrap : Screen;
+  const both = useWide().wide && YANDEX; // room for the ratings and the badges at once
+  const Wrap = embedded ? EmbeddedWrap : FullWrap;
   return (
     <Wrap>
       <TopBar
@@ -91,6 +94,10 @@ export default function ProfileScreen({ embedded }: { embedded?: boolean } = {})
         }
       />
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <Two
+          gap={12}
+          left={
+            <>
         <FadeUp style={{ gap: 10 }}>
           <View style={st.sky}>
             {STARS.map(([x, y], i) => (
@@ -150,16 +157,19 @@ export default function ProfileScreen({ embedded }: { embedded?: boolean } = {})
         </View>
 
         {!YANDEX && acc.ready && !acc.email && <AccountCard recovery={false} />}
-
-        <View style={st.tabs}>
+            </>
+          }
+          right={
+            <>
+        {!both && <View style={st.tabs}>
           {(YANDEX ? (['ratings', 'badges'] as const) : (['ratings', 'badges', 'games'] as const)).map((k) => (
             <Pressable key={k} onPress={() => (play('select'), setTab(k))} style={[st.tab, tab === k && st.tabOn]}>
               <Text style={[st.tabTxt, tab === k && { color: C.bg }]}>{t(`pf.tab_${k}`)}</Text>
             </Pressable>
           ))}
-        </View>
+        </View>}
 
-        {tab === 'ratings' && (
+        {(both || tab === 'ratings') && (
           <Card style={{ paddingVertical: 2 }}>
             {ratings.map(([icon, name, value, sub], i) => (
               <View key={name} style={[st.rl, i === ratings.length - 1 && { borderBottomWidth: 0 }]}>
@@ -174,7 +184,7 @@ export default function ProfileScreen({ embedded }: { embedded?: boolean } = {})
           </Card>
         )}
 
-        {tab === 'badges' && (
+        {(both || tab === 'badges') && (
           <>
             <View style={st.badges}>
               {list.map((b) => {
@@ -209,6 +219,9 @@ export default function ProfileScreen({ embedded }: { embedded?: boolean } = {})
             {card ? <GameList card={card} onOpen={(id) => nav.push(`/player?id=${id}`)} /> : <Text style={st.sub}>{t('pf.noGames')}</Text>}
           </Card>
         )}
+            </>
+          }
+        />
 
         {nav.params.recovery === '1' && acc.email && (
           <Card style={{ borderColor: C.warn, gap: 4 }}>
@@ -227,6 +240,7 @@ export default function ProfileScreen({ embedded }: { embedded?: boolean } = {})
   );
 }
 
+const FullWrap = ({ children }: { children: React.ReactNode }) => <Screen wide>{children}</Screen>;
 const EmbeddedWrap = ({ children }: { children: React.ReactNode }) => <View style={{ flex: 1, paddingTop: 4 }}>{children}</View>;
 
 // fixed "random" stars for the sky
@@ -407,7 +421,7 @@ const st = StyleSheet.create({
   sub: { color: C.sub, fontSize: 13, lineHeight: 19 },
   small: { color: C.sub, fontSize: 12 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  badge: { width: '22%', flexGrow: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card, borderWidth: 3, borderColor: C.border, overflow: 'hidden' },
+  badge: { width: '22%', maxWidth: '23.5%', flexGrow: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card, borderWidth: 3, borderColor: C.border, overflow: 'hidden' },
   badgeBar: { position: 'absolute', left: 0, bottom: 0, height: 4, backgroundColor: C.good },
   input: { color: C.text, fontSize: 16, paddingHorizontal: 12, paddingVertical: 12, borderWidth: 3, borderColor: C.border, backgroundColor: C.bg },
   icons: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' },

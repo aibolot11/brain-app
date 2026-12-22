@@ -7,6 +7,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { RateResult, rankOf } from '../../lib/progress';
 import { C, PIXEL } from '../../lib/theme';
 import { Button, PixelText } from '../ui';
+import { useWide } from '../../lib/useWide';
 import { t, tx } from '../../lib/i18n';
 
 export function PlayerRow({
@@ -79,8 +80,9 @@ export function ResultOverlay({
   againLabel?: string;
   onReview?: () => void;
 }) {
+  const { wide } = useWide();
   return (
-    <View style={st.overlay}>
+    <View style={[st.overlay, wide && { left: -2000, right: -2000 }]}>
       {win === true && <Confetti />}
       <PopIn style={st.box} sound="pop" from={0.6}>
         <PopIn delay={250} from={0.2}>

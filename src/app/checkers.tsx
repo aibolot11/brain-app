@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Board } from '../components/board/Board';
 import { boardSize, PlayerRow, ResultOverlay } from '../components/board/GameUI';
 import { CheckerPiece } from '../components/board/Pieces';
@@ -10,6 +10,8 @@ import { BOTS } from '../lib/bots';
 import { useNav } from '../lib/nav';
 import { RateResult, rankOf, useProgress } from '../lib/progress';
 import { TC, TIME_CONTROLS, useClock } from '../lib/useClock';
+import { Pet } from '../components/Pet';
+import { useWide } from '../lib/useWide';
 import { play } from '../lib/sound';
 import { C, PIXEL } from '../lib/theme';
 import { t } from '../lib/i18n';
@@ -49,9 +51,9 @@ function Menu({ onBack, onPick }: { onBack: () => void; onPick: (m: Mode) => voi
 }
 
 function Game({ mode, onMenu, onAgain }: { mode: Extract<Mode, { kind: 'bot' } | { kind: 'friend' }>; onMenu: () => void; onAgain: () => void }) {
-  const { width } = useWindowDimensions();
-  const size = boardSize(width);
-  const { state, rate, playedFriendly } = useProgress();
+  const { wide, width, big } = useWide();
+  const size = wide ? big : boardSize(width);
+  const { state, rate, playedFriendly, level } = useProgress();
   const [pos, setPos] = useState<CPos>(startPos);
   const [stack, setStack] = useState<CPos[]>([]);
   const [sel, setSel] = useState<number | null>(null);
@@ -180,12 +182,10 @@ function Game({ mode, onMenu, onAgain }: { mode: Extract<Mode, { kind: 'bot' } |
     }
   }
 
-  return (
-    <Screen>
-      <TopBar title={bot ? t('b.game') : t('b.together')} onBack={onMenu} />
-      <View style={{ gap: 10 }}>
-        <PlayerRow {...label(top)} color={top === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === top} clock={clock?.[top]} />
-        <Board
+  const topRow = <PlayerRow {...label(top)} color={top === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === top} clock={clock?.[top]} />;
+  const bottomRow = <PlayerRow {...label(bottom)} color={bottom === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === bottom} clock={clock?.[bottom]} />;
+  const board = (
+    <Board
           size={size}
           flipped={flipped}
           selected={sel}
@@ -194,13 +194,40 @@ function Game({ mode, onMenu, onAgain }: { mode: Extract<Mode, { kind: 'bot' } |
           onPress={press}
           renderPiece={(i, cell) => (pos.b[i] ? <CheckerPiece piece={pos.b[i]} size={cell * 0.86} /> : null)}
         />
-        <PlayerRow {...label(bottom)} color={bottom === 'w' ? '#f6f1e3' : '#2b2b2b'} active={!st8.over && pos.turn === bottom} clock={clock?.[bottom]} />
-        {mustCapture && <PixelText size={10} color={C.warn} style={{ textAlign: 'center' }}>{t('b.mustCapture')}</PixelText>}
-        <View style={{ flexDirection: 'row', gap: 10 }}>
+  );
+  const must = mustCapture && <PixelText size={10} color={C.warn} style={{ textAlign: 'center' }}>{t('b.mustCapture')}</PixelText>;
+  const buttons = (
+    <View style={{ flexDirection: 'row', gap: 10 }}>
           {!bot && <Button title={t('b.undo')} variant="ghost" onPress={undo} style={{ flex: 1 }} />}
           <Button title={t('b.resign')} variant="ghost" onPress={resign} style={{ flex: 1 }} />
         </View>
-      </View>
+  );
+
+  return (
+    <Screen wide>
+      <TopBar title={bot ? t('b.game') : t('b.together')} onBack={onMenu} />
+      {wide ? (
+        <View style={st.split}>
+          {board}
+          <View style={[st.panel, { height: size + 8 }]}>
+            {topRow}
+            <View style={{ flex: 1 }}>
+              <Pet mood="happy" level={level} size={170} tall />
+            </View>
+            {must}
+            {buttons}
+            {bottomRow}
+          </View>
+        </View>
+      ) : (
+        <View style={{ gap: 10 }}>
+          {topRow}
+          {board}
+          {bottomRow}
+          {must}
+          {buttons}
+        </View>
+      )}
       {st8.over && (
         <ResultOverlay
           title={title}
@@ -217,6 +244,8 @@ function Game({ mode, onMenu, onAgain }: { mode: Extract<Mode, { kind: 'bot' } |
 
 const st = StyleSheet.create({
   sub: { color: C.sub, fontSize: 13, lineHeight: 19 },
+  split: { flexDirection: 'row', justifyContent: 'center', gap: 24 },
+  panel: { width: 360, gap: 12 },
   seg: { flexDirection: 'row', borderWidth: 3, borderColor: C.border },
   segTc: { paddingHorizontal: 2, justifyContent: 'center' },
   segTcTxt: { fontSize: 7, textAlign: 'center', lineHeight: 12 },

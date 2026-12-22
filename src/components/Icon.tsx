@@ -75,6 +75,10 @@ export const ICONS = {
   cherry: ["........G...", "......GGG...", ".....G..G...", "....G....G..", "...G.....G..", "..rrr...rrr.", ".rWrrr.rWrrr", ".rrrrr.rrrrr", ".rrrrr.rrrrr", "..rrr...rrr.", "............", "............"],
   snowflake: [".....b......", "...b.b.b....", "....bbb.....", ".b...b...b..", "..b..b..b...", "bbbbbwbbbbb.", "..b..b..b...", ".b...b...b..", "....bbb.....", "...b.b.b....", ".....b......", "............"],
   gift: ["...r...r....", "....r.r.....", ".rrrrrrrrrr.", ".rrrrRrrrrr.", ".yyyyyyyyyy.", "..rrrRrrrr..", "..rrrRrrrr..", "..yyyyyyyy..", "..rrrRrrrr..", "..rrrRrrrr..", "..rrrRrrrr..", "............"],
+  flash: ["............", ".yyy.vvv.vvv", ".yyy.vvv.vvv", ".yyy.vvv.vvv", "............", ".vvv.yyy.yyy", ".vvv.yyy.yyy", ".vvv.yyy.yyy", "............", ".yyy.vvv.vvv", ".yyy.vvv.vvv", ".yyy.vvv.vvv"],
+  arrows: ["............", "...bb.......", "..bb........", ".bbbbbbbbb..", "..bb........", "...bb..yy...", "........yy..", "..yyyyyyyyy.", "........yy..", ".......yy...", "............", "............"],
+  numbers: ["............", "..y..bbb....", ".yy....b....", "..y..bbb....", "..y..b......", ".yyy.bbb....", "............", ".rrr..g.g...", "...r..g.g...", ".rrr..ggg...", "...r....g...", ".rrr....g..."],
+  sum: ["............", ".ooooooooo..", ".ooo....oo..", "..ooo.......", "...ooo......", "....ooo.....", "...ooo......", "..ooo.......", ".ooo....oo..", ".ooooooooo..", "............", "............"],
   ghost: ["...vvvvvv...", "..vvvvvvvv..", ".vvvvvvvvvv.", ".vvWkvvWkvv.", ".vvWkvvWkvv.", ".vvvvvvvvvv.", ".vvvvvvvvvv.", ".vvvvvvvvvv.", ".vvvvvvvvvv.", ".v.vv.vv.vv.", "............", "............"],
 } as const;
 

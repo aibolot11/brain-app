@@ -9,6 +9,10 @@ import SequenceGame from './SequenceGame';
 import OddGame from './OddGame';
 import PairsGame from './PairsGame';
 import CompareGame from './CompareGame';
+import PatternGame from './PatternGame';
+import ArrowsGame from './ArrowsGame';
+import SumGame from './SumGame';
+import NumbersGame from './NumbersGame';
 
 export const GAME_COMPONENTS: Record<GameId, React.ComponentType<GameProps>> = {
   memory: MemoryGame,
@@ -19,4 +23,8 @@ export const GAME_COMPONENTS: Record<GameId, React.ComponentType<GameProps>> = {
   odd: OddGame,
   pairs: PairsGame,
   compare: CompareGame,
+  flash: PatternGame,
+  arrows: ArrowsGame,
+  sum: SumGame,
+  numbers: NumbersGame,
 };

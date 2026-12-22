@@ -6,6 +6,8 @@ import { CATEGORIES } from '../lib/games';
 import { tapBad, tapLight, tapOk } from '../lib/haptics';
 import { shuffle } from '../lib/random';
 import { useCountdown } from '../lib/useCountdown';
+import { useCombo } from '../lib/useCombo';
+import { useWide } from '../lib/useWide';
 import { C } from '../lib/theme';
 import { GameProps } from './types';
 import { t } from '../lib/i18n';
@@ -29,7 +31,11 @@ export default function PairsGame({ meta, onFinish, onQuit }: GameProps) {
   const [preview, setPreview] = useState(true);
   const [miss, setMiss] = useState<number[]>([]);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const { left } = useCountdown(TOTAL, () => onFinish(score.current));
+  const { left, penalize } = useCountdown(TOTAL, () => onFinish(score.current));
+  const combo = useCombo(penalize, 4);
+  const { wide, gridMax } = useWide();
+  // a computer screen is low: the first board lies on its side
+  const cols = wide ? 4 : board.cols;
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -47,6 +53,7 @@ export default function PairsGame({ meta, onFinish, onQuit }: GameProps) {
     if (next.length < 2) return;
     const [a, b] = next;
     if (board.cards[a] === board.cards[b]) {
+      combo.mark(true);
       tapOk();
       score.current += 1;
       setFound(score.current);
@@ -64,6 +71,7 @@ export default function PairsGame({ meta, onFinish, onQuit }: GameProps) {
         );
       }
     } else {
+      combo.mark(false);
       timers.current.push(setTimeout(tapBad, 250));
       setMiss(next);
       timers.current.push(
@@ -77,14 +85,14 @@ export default function PairsGame({ meta, onFinish, onQuit }: GameProps) {
 
   return (
     <View style={{ flex: 1 }}>
-      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={found} scoreLabel={t('pairs.label')} color={color} />
+      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={found} scoreLabel={t('pairs.label')} color={color} combo={combo} />
       <Text style={styles.hint}>{preview ? t('pairs.preview') : t('pairs.hint')}</Text>
       <View style={styles.center}>
-        <View style={styles.grid}>
+        <View style={[styles.grid, { width: '100%', maxWidth: gridMax(cols, board.cards.length / cols), alignSelf: 'center' }]}>
           {board.cards.map((face, i) => {
             const shown = preview || open.includes(i) || done.has(i);
             return (
-              <Pressable key={`${boardNo}-${i}`} onPress={() => press(i)} style={[styles.cellWrap, { width: `${100 / board.cols}%` }]}>
+              <Pressable key={`${boardNo}-${i}`} onPress={() => press(i)} style={[styles.cellWrap, { width: `${100 / cols}%` }]}>
                 <Flip
                   open={shown}
                   style={[

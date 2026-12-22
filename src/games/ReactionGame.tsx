@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GameHeader } from '../components/ui';
 import { tapBad, tapOk } from '../lib/haptics';
 import { C } from '../lib/theme';
+import { useKeys } from '../lib/useKeys';
 import { GameProps } from './types';
 import { t } from '../lib/i18n';
 
@@ -57,6 +58,8 @@ export default function ReactionGame({ onFinish, onQuit }: GameProps) {
       setPhase('result');
     }
   };
+
+  useKeys((k) => (k === ' ' || k === 'Enter' ? (press(), true) : false));
 
   const bg = phase === 'wait' ? '#B3263E' : phase === 'go' ? C.good : C.card;
   const avg = times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 0;

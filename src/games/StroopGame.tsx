@@ -5,6 +5,8 @@ import { CATEGORIES } from '../lib/games';
 import { tapBad, tapOk } from '../lib/haptics';
 import { pick, shuffle } from '../lib/random';
 import { useCountdown } from '../lib/useCountdown';
+import { useCombo } from '../lib/useCombo';
+import { useKeys } from '../lib/useKeys';
 import { C } from '../lib/theme';
 import { GameProps } from './types';
 import { t, tl } from '../lib/i18n';
@@ -32,21 +34,29 @@ export default function StroopGame({ meta, onFinish, onQuit }: GameProps) {
   const [score, setScore] = useState(0);
   const [q, setQ] = useState(() => make(0));
   const [fb, setFb] = useState<'ok' | 'bad' | null>(null);
-  const { left } = useCountdown(TOTAL, () => onFinish(Math.max(0, scoreRef.current)));
+  const { left, penalize } = useCountdown(TOTAL, () => onFinish(Math.max(0, scoreRef.current)));
+  const combo = useCombo(penalize);
 
   const choose = (hex: string) => {
     const ok = hex === q.ink.hex;
     scoreRef.current += ok ? 1 : -1;
     setScore(scoreRef.current);
+    combo.mark(ok);
     ok ? tapOk() : tapBad();
     setFb(ok ? 'ok' : 'bad');
     setTimeout(() => setFb(null), 250);
     setQ(make(Math.max(0, scoreRef.current)));
   };
 
+  useKeys((k) => {
+    const c = q.options[Number(k) - 1];
+    if (c) choose(c.hex);
+    return !!c;
+  });
+
   return (
     <View style={{ flex: 1 }}>
-      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={score} color={color} />
+      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={score} color={color} combo={combo} />
       <Text style={styles.hint}>{t('stroop.hint')}</Text>
       <View style={styles.center}>
         <Text

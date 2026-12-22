@@ -6,12 +6,12 @@ import { play } from '../../lib/sound';
 import { Icon, IconName } from '../Icon';
 
 /** "1. e4 e5 2. Nf3 …" — tap a move to see the board after it */
-export function MoveList({ sans, at, onPick }: { sans: string[]; at: number; onPick: (ply: number) => void }) {
+export function MoveList({ sans, at, onPick, tall }: { sans: string[]; at: number; tall?: boolean; onPick: (ply: number) => void }) {
   const ref = useRef<any>(null);
   useEffect(() => {
     if (at === sans.length) ref.current?.scrollToEnd({ animated: true });
   }, [sans.length, at]);
-  if (!sans.length) return null;
+  if (!sans.length && !tall) return null;
   const items: ReactNode[] = [];
   sans.forEach((s, i) => {
     if (i % 2 === 0) items.push(<Text key={`n${i}`} style={st.num}>{i / 2 + 1}.</Text>);
@@ -22,6 +22,21 @@ export function MoveList({ sans, at, onPick }: { sans: string[]; at: number; onP
       </Pressable>,
     );
   });
+  // on a computer: a column with one full move per line
+  if (tall)
+    return (
+      <ScrollView ref={ref} style={[st.list, { flexShrink: 1, flexGrow: 100 }]} contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 8 }}>
+        {sans.map((_, i) =>
+          i % 2 ? null : (
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 2 }}>
+              <View style={{ width: 44 }}>{items[(i / 2) * 3]}</View>
+              <View style={{ flex: 1, alignItems: 'flex-start' }}>{items[(i / 2) * 3 + 1]}</View>
+              <View style={{ flex: 1, alignItems: 'flex-start' }}>{items[(i / 2) * 3 + 2]}</View>
+            </View>
+          ),
+        )}
+      </ScrollView>
+    );
   return (
     <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} style={st.list} contentContainerStyle={st.listIn}>
       {items}

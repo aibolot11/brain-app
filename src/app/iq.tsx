@@ -11,6 +11,8 @@ import { useNav } from '../lib/nav';
 import { gameFinished } from '../lib/ads';
 import { YANDEX } from '../lib/platform';
 import { APP_LINK } from '../lib/online/client';
+import { useWide } from '../lib/useWide';
+import { Two } from '../components/Two';
 import { play } from '../lib/sound';
 import { C } from '../lib/theme';
 
@@ -95,9 +97,13 @@ export default function IQTest() {
 }
 
 function useSizes() {
-  const { width } = useWindowDimensions();
+  const { wide, width, big } = useWide();
+  if (wide) {
+    const m = Math.min(big, 640);
+    return { W: m, cell: Math.floor((m - 16) / 3), opt: Math.floor((420 - 30) / 4), optW: 420 };
+  }
   const W = Math.min(width - 40, 420);
-  return { W, cell: Math.floor((W - 16) / 3), opt: Math.floor((W - 30) / 4) };
+  return { W, cell: Math.floor((W - 16) / 3), opt: Math.floor((W - 30) / 4), optW: W };
 }
 
 function Matrix({ it, W, cell }: { it: Item; W: number; cell: number }) {
@@ -136,20 +142,25 @@ function Options({ it, W, opt, picked, show, onPick }: { it: Item; W: number; op
 }
 
 function Practice({ onExit, onDone }: { onExit: () => void; onDone: () => void }) {
-  const { W, cell, opt } = useSizes();
+  const { W, cell, opt, optW } = useSizes();
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const it = PRACTICE[i];
   const ok = picked === it.answer;
   return (
-    <Screen>
+    <Screen wide>
       <TopBar title={t('iq.practice', { i: i + 1, n: PRACTICE.length })} onBack={onExit} />
       <ScrollView contentContainerStyle={{ alignItems: 'center', gap: 14, paddingBottom: 24 }}>
-        <Matrix it={it} W={W} cell={cell} />
+        <Two
+          panel={optW}
+          style={{ alignItems: 'center' }}
+          left={<Matrix it={it} W={W} cell={cell} />}
+          right={
+            <View style={{ alignItems: 'center', gap: 14 }}>
         <Text style={st.sub}>{t('iq.pick')}</Text>
         <Options
           it={it}
-          W={W}
+          W={optW}
           opt={opt}
           picked={picked}
           show={picked !== null}
@@ -178,13 +189,16 @@ function Practice({ onExit, onDone }: { onExit: () => void; onDone: () => void }
             }}
           />
         )}
+            </View>
+          }
+        />
       </ScrollView>
     </Screen>
   );
 }
 
 function Test({ startAt, onExit, onDone }: { startAt: number; onExit: () => void; onDone: (o: Outcome) => void }) {
-  const { W, cell, opt } = useSizes();
+  const { W, cell, opt, optW } = useSizes();
   const g = useRef(rng(Date.now() % 1e9)).current; // a new set of items every attempt
   const seed = useRef(g.int(1e8)).current;
   const [resp, setResp] = useState<Resp[]>([]);
@@ -224,20 +238,28 @@ function Test({ startAt, onExit, onDone }: { startAt: number; onExit: () => void
   const clock = `${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}`;
 
   return (
-    <Screen>
+    <Screen wide>
       <TopBar title={`${resp.length + 1} / ${N}`} onBack={onExit} right={<PixelText size={10} color={left < 60000 ? C.bad : C.warn}>{clock}</PixelText>} />
       <View style={st.bar}>
         <View style={[st.barFill, { width: `${(resp.length / N) * 100}%` }]} />
       </View>
       <ScrollView contentContainerStyle={{ alignItems: 'center', gap: 14, paddingBottom: 24 }}>
-        <View key={resp.length}>
+        <Two
+          panel={optW}
+          style={{ alignItems: 'center' }}
+          left={<View key={resp.length}>
           <Matrix it={it} W={W} cell={cell} />
-        </View>
+        </View>}
+          right={
+            <View style={{ alignItems: 'center', gap: 14 }}>
         <Text style={st.sub}>{t('iq.pick')}</Text>
-        <Options it={it} W={W} opt={opt} picked={picked} onPick={answer} />
+        <Options it={it} W={optW} opt={opt} picked={picked} onPick={answer} />
         <Pressable onPress={() => answer(null)} hitSlop={8}>
           <Text style={[st.sub, { textDecorationLine: 'underline' }]}>{t('iq.skip')}</Text>
         </Pressable>
+            </View>
+          }
+        />
       </ScrollView>
     </Screen>
   );

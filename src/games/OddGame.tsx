@@ -7,6 +7,8 @@ import { CATEGORIES } from '../lib/games';
 import { tapBad, tapOk } from '../lib/haptics';
 import { pick, rand } from '../lib/random';
 import { useCountdown } from '../lib/useCountdown';
+import { useCombo } from '../lib/useCombo';
+import { useWide } from '../lib/useWide';
 import { C } from '../lib/theme';
 import { GameProps } from './types';
 import { t } from '../lib/i18n';
@@ -38,15 +40,19 @@ export default function OddGame({ meta, onFinish, onQuit }: GameProps) {
   const shaker = useShake();
   const [bad, setBad] = useState<number | null>(null);
   const { left, penalize } = useCountdown(TOTAL, () => onFinish(ref.current));
+  const combo = useCombo(penalize);
+  const { gridMax } = useWide();
 
   const press = (i: number) => {
     if (i === q.idx) {
+      combo.mark(true);
       tapOk();
       ref.current += 1;
       setFound(ref.current);
       setQ(make(ref.current));
       setBad(null);
     } else {
+      combo.mark(false);
       tapBad();
       penalize(2);
       setBad(i);
@@ -59,10 +65,10 @@ export default function OddGame({ meta, onFinish, onQuit }: GameProps) {
 
   return (
     <View style={{ flex: 1 }}>
-      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={found} scoreLabel={t('odd.label')} color={color} />
+      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={found} scoreLabel={t('odd.label')} color={color} combo={combo} />
       <Text style={styles.hint}>{t('odd.hint')}</Text>
       <View style={styles.center}>
-        <Animated.View style={[{ width: '100%' }, shaker.style]}>
+        <Animated.View style={[{ width: '100%', maxWidth: gridMax(1, 1), alignSelf: 'center' }, shaker.style]}>
         <PopIn key={ref.current} from={0.9} style={styles.grid}>
           {Array.from({ length: q.size * q.size }).map((_, i) => (
             <Pressable

@@ -7,11 +7,12 @@ import { CATEGORIES, gameById } from '../../lib/games';
 import { t } from '../../lib/i18n';
 import { useNav } from '../../lib/nav';
 import { activeGame, getProfiles, OnlineGame } from '../../lib/online/client';
-import { dayKey, GIFT, useProgress, XP_PER_LEVEL } from '../../lib/progress';
+import { CHESTS, dayKey, GIFT, useProgress, XP_PER_LEVEL } from '../../lib/progress';
 import { seasonId, useFestive } from '../../lib/season';
 import { YANDEX } from '../../lib/platform';
 import { play } from '../../lib/sound';
 import { C } from '../../lib/theme';
+import { useWide } from '../../lib/useWide';
 import { FadeUp, PopIn } from '../anim';
 import { Garland } from '../Winter';
 import { Icon, IconName } from '../Icon';
@@ -27,11 +28,13 @@ const startOfToday = () => {
 
 export function HomeTab({ focused }: { focused: boolean }) {
   const nav = useNav();
+  const { wide } = useWide();
   const acc = useAccount();
-  const { streak, level, levelProgress, todayWorkout, workoutDoneToday, markWorkoutDone, state, petMood, claimGift } = useProgress();
+  const { streak, level, levelProgress, todayWorkout, workoutDoneToday, markWorkoutDone, state, petMood, claimGift, openChest } = useProgress();
   const ny = useFestive();
   const season = seasonId();
   const giftReady = ny && state.gift !== season;
+  const due = CHESTS.filter(([d]) => d <= streak && d > state.chest);
   const savedToday = state.frozeOn === dayKey();
   const pz = usePuzzleStore();
   const daily = dailyResult(pz);
@@ -128,8 +131,28 @@ export function HomeTab({ focused }: { focused: boolean }) {
         </PopIn>
       )}
 
+      {due.length > 0 && (
+        <PopIn>
+          <Pressable
+            onPress={() => (play('levelup'), openChest())}
+            style={({ pressed }) => [st.row, { borderColor: C.warn, backgroundColor: '#3a3320' }, pressed && { opacity: 0.85 }]}
+          >
+            <Icon name="trophy" size={34} />
+            <View style={{ flex: 1, gap: 3 }}>
+              <PixelText size={9} color={C.warn}>{t('chest.title', { n: due[due.length - 1][0] })}</PixelText>
+              <Text style={st.small}>{t('chest.sub', { n: due.reduce((a, [, g]) => a + g, 0) })}</Text>
+            </View>
+            <View style={st.playBtn}>
+              <PixelText size={8} color="#fff">{t('ny.open')}</PixelText>
+            </View>
+          </Pressable>
+        </PopIn>
+      )}
+
+      <View style={wide ? st.cols : { gap: 12 }}>
+      <View style={wide ? st.col : { gap: 12 }}>
       <FadeUp>
-        <Pet compact size={92} mood={petMood} level={level} say={left ? t('hm.left', { n: left }) : t('hm.allDone')}>
+        <Pet compact size={wide ? 150 : 92} mood={petMood} level={level} say={left ? t('hm.left', { n: left }) : t('hm.allDone')}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <PixelText size={10}>{petName(state.pet).toUpperCase()}</PixelText>
             <Pressable onPress={() => (play('tap'), go('/pets'))} hitSlop={8}>
@@ -157,7 +180,7 @@ export function HomeTab({ focused }: { focused: boolean }) {
               <Pressable
                 key={p.id}
                 onPress={() => (play('tap'), go(`/game/${p.id}`))}
-                style={({ pressed }) => [st.task, isNext && { backgroundColor: C.cardHi }, i === plan.length - 1 && { borderBottomWidth: 0 }, pressed && { opacity: 0.8 }]}
+                style={({ pressed }) => [st.task, wide && { paddingVertical: 34 }, isNext && { backgroundColor: C.cardHi }, i === plan.length - 1 && { borderBottomWidth: 0 }, pressed && { opacity: 0.8 }]}
               >
                 <View style={[st.tick, p.done && st.tickOn]}>{p.done && <Text style={st.tickTxt}>✓</Text>}</View>
                 <Icon name={g.icon} size={24} />
@@ -175,8 +198,9 @@ export function HomeTab({ focused }: { focused: boolean }) {
           })}
         </View>
       </FadeUp>
+      </View>
 
-      <FadeUp delay={140} style={{ gap: 12 }}>
+      <FadeUp delay={140} style={wide ? st.col : { gap: 12 }}>
         {game && (
           <Row
             icon="swords"
@@ -200,7 +224,7 @@ export function HomeTab({ focused }: { focused: boolean }) {
         <View style={st.sect}>
           <PixelText size={9} color={C.sub}>{t('tab.games').toUpperCase()}</PixelText>
         </View>
-        <View style={st.quick}>
+        <View style={[st.quick, wide && { flexWrap: 'wrap', gap: 12 }]}>
           {(
             [
               ['crown', t('b.chess'), '/chess'],
@@ -216,15 +240,16 @@ export function HomeTab({ focused }: { focused: boolean }) {
                   ]),
             ] as [IconName, string, string][]
           ).map(([icon, label, path]) => (
-            <Pressable key={path} onPress={() => (play('tap'), go(path))} style={({ pressed }) => [st.qItem, pressed && { backgroundColor: C.cardHi }]}>
-              <Icon name={icon} size={26} />
-              <Text style={st.qTxt} numberOfLines={1}>
-                {label.charAt(0) + label.slice(1).toLowerCase()}
+            <Pressable key={path} onPress={() => (play('tap'), go(path))} style={({ pressed }) => [st.qItem, wide && st.qBig, pressed && { backgroundColor: C.cardHi }]}>
+              <Icon name={icon} size={wide ? 52 : 26} />
+              <Text style={[st.qTxt, wide && { fontSize: 15, fontWeight: '700' }]} numberOfLines={1}>
+                {label.startsWith('IQ') ? 'IQ' + label.slice(2).toLowerCase() : label.charAt(0) + label.slice(1).toLowerCase()}
               </Text>
             </Pressable>
           ))}
         </View>
       </FadeUp>
+      </View>
     </ScrollView>
   );
 }
@@ -278,5 +303,8 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderWidth: 3, padding: 12 },
   quick: { flexDirection: 'row', gap: 8 },
   qItem: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 10, backgroundColor: C.card, borderWidth: 3, borderColor: C.border },
+  qBig: { flexGrow: 1, flexShrink: 0, flexBasis: '45%', justifyContent: 'center', gap: 16, height: 196 },
+  cols: { flexDirection: 'row', gap: 20 },
+  col: { flex: 1, minWidth: 0, gap: 12 },
   qTxt: { color: C.text, fontSize: 11 },
 });

@@ -7,6 +7,7 @@ import { useNav } from '../../lib/nav';
 import { useProgress } from '../../lib/progress';
 import { play } from '../../lib/sound';
 import { C, PIXEL } from '../../lib/theme';
+import { useWide } from '../../lib/useWide';
 import { FadeUp } from '../anim';
 import { Icon } from '../Icon';
 import { PixelText } from '../ui';
@@ -15,6 +16,7 @@ const stars = (points: number) => (points >= 80 ? 3 : points >= 50 ? 2 : points 
 
 export function TrainersTab() {
   const nav = useNav();
+  const { wide } = useWide();
   const { state } = useProgress();
   const [cat, setCat] = useState<Category | null>(null);
   const list = GAMES.filter((g) => !cat || g.category === cat);
@@ -45,15 +47,15 @@ export function TrainersTab() {
           <Text style={[st.sub, { color: '#fff' }]}>{t('tr.workoutSub')}</Text>
         </View>
       </Pressable>
-      <FadeUp style={st.grid}>
+      <FadeUp style={[st.grid, wide && st.gridWide]}>
         {list.map((g) => {
           const best = state.best[g.id];
           const n = best === undefined ? 0 : stars(toBrainPoints(g.id, best));
           const color = CATEGORIES[g.category].color;
           return (
-            <Pressable key={g.id} onPress={() => (play('tap'), nav.push(`/game/${g.id}`))} style={({ pressed }) => [st.tile, pressed && { backgroundColor: C.cardHi, transform: [{ scale: 0.97 }] }]}>
+            <Pressable key={g.id} onPress={() => (play('tap'), nav.push(`/game/${g.id}`))} style={({ pressed }) => [st.tile, wide && st.tileWide, pressed && { backgroundColor: C.cardHi, transform: [{ scale: 0.97 }] }]}>
               <View style={[st.stripe, { backgroundColor: color }]} />
-              <Icon name={g.icon} size={30} />
+              <Icon name={g.icon} size={wide ? 60 : 30} />
               <Text style={st.title}>{g.title}</Text>
               <Text style={st.sub} numberOfLines={1}>
                 {best === undefined ? t('tr.never') : t('tr.best', { s: fmtScore(g, best) })}
@@ -79,6 +81,8 @@ const st = StyleSheet.create({
   workout: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.accent, borderBottomWidth: 5, borderBottomColor: C.accentDark, padding: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   tile: { width: '48.5%', backgroundColor: C.card, borderWidth: 3, borderColor: C.border, padding: 12, gap: 5, overflow: 'hidden' },
+  gridWide: { justifyContent: 'flex-start', gap: 14, rowGap: 14 },
+  tileWide: { width: '23.8%', paddingVertical: 24, paddingHorizontal: 18, gap: 10 },
   stripe: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 8 },
   title: { color: C.text, fontSize: 15, fontWeight: '800' },
   sub: { color: C.sub, fontSize: 12 },

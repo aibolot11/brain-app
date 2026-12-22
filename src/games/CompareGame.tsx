@@ -5,6 +5,8 @@ import { CATEGORIES } from '../lib/games';
 import { tapBad, tapOk } from '../lib/haptics';
 import { pick, rand } from '../lib/random';
 import { useCountdown } from '../lib/useCountdown';
+import { useCombo } from '../lib/useCombo';
+import { useKeys } from '../lib/useKeys';
 import { C } from '../lib/theme';
 import { GameProps } from './types';
 import { t } from '../lib/i18n';
@@ -41,13 +43,15 @@ export default function CompareGame({ meta, onFinish, onQuit }: GameProps) {
   const [score, setScore] = useState(0);
   const [q, setQ] = useState(() => make(0));
   const [flash, setFlash] = useState<{ side: Side; ok: boolean } | null>(null);
-  const { left } = useCountdown(TOTAL, () => onFinish(Math.max(0, ref.current)));
+  const { left, penalize } = useCountdown(TOTAL, () => onFinish(Math.max(0, ref.current)));
+  const combo = useCombo(penalize);
 
   const choose = (side: Side) => {
     if (flash) return;
     const ok = side === q.answer;
     ref.current += ok ? 1 : -1;
     setScore(ref.current);
+    combo.mark(ok);
     ok ? tapOk() : tapBad();
     setFlash({ side, ok });
     setTimeout(() => {
@@ -56,13 +60,19 @@ export default function CompareGame({ meta, onFinish, onQuit }: GameProps) {
     }, ok ? 200 : 650);
   };
 
+  useKeys((k) => {
+    const side: Side | null = k === 'ArrowLeft' ? 'L' : k === 'ArrowRight' ? 'R' : k === 'ArrowDown' || k === ' ' ? '=' : null;
+    if (side) choose(side);
+    return !!side;
+  });
+
   const bg = (side: Side) =>
     flash?.side === side ? { backgroundColor: flash.ok ? C.good : C.bad, borderColor: 'transparent' } : null;
   const reveal = flash && !flash.ok;
 
   return (
     <View style={{ flex: 1 }}>
-      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={score} color={color} />
+      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={score} color={color} combo={combo} />
       <Text style={styles.hint}>{t('cmp.hint')}</Text>
       <View style={styles.center}>
         <View style={styles.row}>

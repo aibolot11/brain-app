@@ -5,6 +5,7 @@ import { CATEGORIES } from '../lib/games';
 import { tapBad, tapOk } from '../lib/haptics';
 import { numberOptions, pick, rand } from '../lib/random';
 import { useCountdown } from '../lib/useCountdown';
+import { useCombo } from '../lib/useCombo';
 import { C } from '../lib/theme';
 import { GameProps } from './types';
 import { ChoiceGrid } from './ChoiceGrid';
@@ -31,11 +32,13 @@ export default function MathGame({ meta, onFinish, onQuit }: GameProps) {
   const [penalty, setPenalty] = useState(false);
   const correctRef = React.useRef(0);
   const { left, penalize } = useCountdown(TOTAL, () => onFinish(correctRef.current));
+  const combo = useCombo(penalize);
 
   const onPick = (v: string | number, i: number) => {
     if (flash) return;
     const ok = v === p.ans;
     setFlash({ i, ok });
+    combo.mark(ok);
     if (ok) {
       tapOk();
       correctRef.current += 1;
@@ -54,7 +57,7 @@ export default function MathGame({ meta, onFinish, onQuit }: GameProps) {
 
   return (
     <View style={{ flex: 1 }}>
-      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={correct} scoreLabel={t('seq.label')} color={color} />
+      <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={correct} scoreLabel={t('seq.label')} color={color} combo={combo} />
       <View style={styles.center}>
         <Text style={styles.problem}>{p.text}</Text>
         <Text style={[styles.penalty, { opacity: penalty ? 1 : 0 }]}>{t('c.sec', { n: 3 })}</Text>

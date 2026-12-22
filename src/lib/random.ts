@@ -15,7 +15,8 @@ export const numberOptions = (answer: number, spread = 5): number[] => {
   let guard = 0;
   while (set.size < 4 && guard++ < 100) {
     const d = rand(1, spread) * (Math.random() < 0.5 ? -1 : 1);
-    set.add(answer + d);
+    // a negative choice next to a positive answer gives itself away
+    if (answer < 0 || answer + d >= 0) set.add(answer + d);
   }
   return shuffle([...set]);
 };

@@ -7,6 +7,7 @@ import { RatingTab } from '../components/tabs/RatingTab';
 import { Tab, TabBar, TABS } from '../components/tabs/TabBar';
 import { TrainersTab } from '../components/tabs/TrainersTab';
 import { Screen } from '../components/ui';
+import { useWide } from '../lib/useWide';
 import { useNav } from '../lib/nav';
 import { useProgress } from '../lib/progress';
 import { useFestive } from '../lib/season';
@@ -20,6 +21,7 @@ export default function Main() {
   const nav = useNav();
   const { ready } = useProgress();
   const ny = useFestive();
+  const { wide } = useWide();
   const fromLink = TABS.find((x) => x.id === nav.params.tab)?.id;
   const [tab, setTabState] = useState<Tab>(fromLink ?? lastTab);
   const setTab = (x: Tab) => {
@@ -29,7 +31,7 @@ export default function Main() {
   if (!ready) return <Screen>{null}</Screen>;
 
   return (
-    <Screen>
+    <Screen wide style={wide && { flexDirection: 'row-reverse', gap: 24 }}>
       <View style={{ flex: 1 }}>
         {tab === 'home' && <HomeTab focused />}
         {tab === 'trainers' && <TrainersTab />}
