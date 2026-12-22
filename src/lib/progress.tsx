@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { GemToast, LevelToast } from '../components/LevelToast';
 import { Key, t } from './i18n';
 import { loadCloud, markSynced, saveCloud, useAccount } from './account';
+import { gameFinished } from './ads';
 import type { Slot, Worn } from './wear';
 
 const KEY = 'brainup:v1';
@@ -86,7 +87,7 @@ export const FREEZE = { price: 50, max: 2 };
 /** The New Year gift: gems and a hat */
 export const GIFT = { gems: 50, item: 'santa' };
 
-export const GEMS = { play: 3, record: 5, win: 5, draw: 3, loss: 2, friendly: 2, plan: 20, level: 25 };
+export const GEMS = { play: 3, record: 5, win: 5, draw: 3, loss: 2, friendly: 2, plan: 20, level: 25, ad: 15 };
 
 export const RANKS = [0, 1000, 1200, 1400, 1600, 1800];
 export const rankOf = (r: number) => t(`rank.${RANKS.filter((m) => r >= m).length - 1}` as Key);
@@ -139,6 +140,7 @@ type Ctx = {
   buy: (kind: 'pet' | 'item' | 'board' | 'freeze', id: string, price: number) => boolean;
   putOn: (slot: Slot, id: string | null) => void;
   claimGift: (season: string, item: string, gems: number) => void;
+  addGems: (n: number) => void;
 };
 
 const ProgressCtx = createContext<Ctx | null>(null);
@@ -192,6 +194,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
 
   const save = useCallback(
     (g: GameId, score: number): SaveResult => {
+      gameFinished();
       const points = toBrainPoints(g, score);
       const prevBest = state.best[g];
       const isRecord = prevBest === undefined ? score > 0 : score > prevBest;
@@ -212,6 +215,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
 
   const rate = useCallback(
     (k: RatingKey, opponent: number, result: BoardResult, xp: number): RateResult => {
+      gameFinished();
       const before = state.ratings[k];
       const games = state.board[k].w + state.board[k].l + state.board[k].d;
       const delta = eloDelta(before, opponent, result === 'win' ? 1 : result === 'draw' ? 0.5 : 0, games);
@@ -239,7 +243,10 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     [state.ratings, state.board, totalXPNow],
   );
 
+  const addGems = useCallback((n: number) => setState((s) => ({ ...s, gems: s.gems + n })), []);
+
   const playedFriendly = useCallback((xp: number) => {
+    gameFinished();
     const today = dayKey();
     setState((s) => ({ ...s, bonusXP: s.bonusXP + xp, gems: s.gems + GEMS.friendly, streak: bumpStreak(s, today), lastDay: today }));
   }, []);
@@ -380,8 +387,9 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       buy,
       putOn,
       claimGift,
+      addGems,
     };
-  }, [state, ready, save, markWorkoutDone, reset, rate, playedFriendly, totalXPNow, buyPet, choosePet, buy, putOn, claimGift]);
+  }, [state, ready, save, markWorkoutDone, reset, rate, playedFriendly, totalXPNow, buyPet, choosePet, buy, putOn, claimGift, addGems]);
 
   return (
     <ProgressCtx.Provider value={value}>

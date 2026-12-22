@@ -632,4 +632,6 @@ export const de: Dict = {
   'bt.mint': "Minze",
   'bt.gold': "Gold",
   'pets.snowman': "Flöckchen",
+  'ad.watch': "Werbung ansehen: +{n} Kristalle",
+  'ad.none': "Keine Belohnung: Werbung nicht zu Ende gesehen oder nicht verfügbar",
 };

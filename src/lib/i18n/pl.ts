@@ -632,4 +632,6 @@ export const pl: Dict = {
   'bt.mint': "Mięta",
   'bt.gold': "Złoto",
   'pets.snowman': "Śnieżek",
+  'ad.watch': "Obejrzyj reklamę: +{n} kryształów",
+  'ad.none': "Brak nagrody: reklama przerwana lub niedostępna",
 };

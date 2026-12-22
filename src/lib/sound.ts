@@ -72,3 +72,6 @@ export function play(name: SoundName) {
     // sound is optional
   }
 }
+
+/** Only the web build can be paused by ads */
+export function holdAudio(_why: string, _on: boolean) {}

@@ -632,4 +632,6 @@ export const tr: Dict = {
   'bt.mint': "Nane",
   'bt.gold': "Altın",
   'pets.snowman': "Kartopu",
+  'ad.watch': "Reklam izle: +{n} kristal",
+  'ad.none': "Ödül yok: reklam bitmedi ya da şu an yok",
 };

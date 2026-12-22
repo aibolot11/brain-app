@@ -9,6 +9,7 @@ import { useProgress } from '../lib/progress';
 import { setSetting, useSettings } from '../lib/settings';
 import { BOARD_THEMES, boardTheme, ownsTheme } from '../lib/boardTheme';
 import { inSeason } from '../lib/season';
+import { YANDEX } from '../lib/platform';
 import { C, PIXEL } from '../lib/theme';
 import { LANGS, setLang, t, tx } from '../lib/i18n';
 import { confirmAsk, notify } from '../lib/confirm';
@@ -23,6 +24,7 @@ export default function Settings() {
 
   const confirmReset = () => {
     const msg = t('set.resetMsg');
+    if (YANDEX) return void confirmAsk(t('set.resetTitle'), msg, t('set.resetOk')).then((ok) => ok && reset());
     if (Platform.OS === 'web') {
       // eslint-disable-next-line no-alert
       if (globalThis.confirm?.(msg)) reset();
@@ -58,7 +60,7 @@ export default function Settings() {
           <Row
             icon="speaker"
             label={t('set.sound')}
-            sub={t('set.soundSub')}
+            sub={YANDEX ? undefined : t('set.soundSub')}
             value={s.sound}
             onChange={(v) => {
               setSetting('sound', v);
@@ -132,17 +134,21 @@ export default function Settings() {
         <Card style={{ gap: 6 }}>
           <Text style={st.h}>{t('set.about')}</Text>
           <Text style={st.sub}>{t('set.version', { v: APP_VERSION })}</Text>
-          <Text style={st.sub}>{t('set.aboutText', { n: GAMES.length })}</Text>
+          {!YANDEX && <Text style={st.sub}>{t('set.aboutText', { n: GAMES.length })}</Text>}
           <Text style={st.small}>{t('set.credits')}</Text>
-          <Pressable onPress={() => Linking.openURL(privacyLink())} hitSlop={6}>
-            <Text style={[st.small, { color: C.sub, textDecorationLine: 'underline', marginTop: 4 }]}>{t('set.privacy')}</Text>
-          </Pressable>
+          {!YANDEX && (
+            <Pressable onPress={() => Linking.openURL(privacyLink())} hitSlop={6}>
+              <Text style={[st.small, { color: C.sub, textDecorationLine: 'underline', marginTop: 4 }]}>{t('set.privacy')}</Text>
+            </Pressable>
+          )}
         </Card>
 
-        <Pressable onPress={deleteAccount} style={({ pressed }) => [st.danger, pressed && { opacity: 0.7 }]}>
-          <Text style={{ color: C.bad, fontSize: 16, fontWeight: '700' }}>{t('set.delAcc')}</Text>
-          <Text style={[st.small, { textAlign: 'center' }]}>{t('set.delAccSub')}</Text>
-        </Pressable>
+        {!YANDEX && (
+          <Pressable onPress={deleteAccount} style={({ pressed }) => [st.danger, pressed && { opacity: 0.7 }]}>
+            <Text style={{ color: C.bad, fontSize: 16, fontWeight: '700' }}>{t('set.delAcc')}</Text>
+            <Text style={[st.small, { textAlign: 'center' }]}>{t('set.delAccSub')}</Text>
+          </Pressable>
+        )}
 
         <Pressable onPress={confirmReset} style={({ pressed }) => [st.danger, pressed && { opacity: 0.7 }]}>
           <Text style={{ color: C.bad, fontSize: 16, fontWeight: '700' }}>{t('set.reset')}</Text>

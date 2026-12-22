@@ -1,3 +1,4 @@
+import { YANDEX } from '../../lib/platform';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BOTS } from '../../lib/bots';
@@ -66,7 +67,7 @@ export function ModeMenu({
         </View>
       ),
     },
-    { key: 'online', label: t('b.online'), color: C.good, icon: piece('w', 'n', 38), onPress: onOnline, live: true },
+    ...(YANDEX ? [] : [{ key: 'online', label: t('b.online'), color: C.good, icon: piece('w', 'n', 38), onPress: onOnline, live: true }]),
     { key: 'fourth', label: fourth.label, color: fourth.color, icon: fourth.icon, onPress: fourth.onPress },
   ];
 

@@ -1,3 +1,4 @@
+import { adsReady, rewardedAd } from '../lib/ads';
 import type React from 'react';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -222,6 +223,7 @@ export default function Shop() {
       </View>
       <ScrollView contentContainerStyle={{ gap: 14, paddingBottom: 30, paddingTop: 12 }} showsVerticalScrollIndicator={false}>
         {body}
+        {adsReady() && <AdCard />}
         <Card style={{ gap: 8 }}>
           <PixelText size={9} color={BLUE}>{t('pets.howTitle')}</PixelText>
           {(
@@ -241,6 +243,27 @@ export default function Shop() {
         </Card>
       </ScrollView>
     </Screen>
+  );
+}
+
+/** Watch an ad for gems (Yandex Games only; the button says it is an ad) */
+function AdCard() {
+  const { addGems } = useProgress();
+  const [state, setState] = useState<'idle' | 'busy' | 'none'>('idle');
+  const watch = async () => {
+    setState('busy');
+    const ok = await rewardedAd();
+    if (ok) {
+      play('coin');
+      addGems(GEMS.ad);
+    }
+    setState(ok ? 'idle' : 'none');
+  };
+  return (
+    <Card style={{ gap: 10, borderColor: BLUE }}>
+      <Button title={t('ad.watch', { n: GEMS.ad })} color={C.warn} disabled={state === 'busy'} onPress={watch} />
+      {state === 'none' && <Text style={[st.sub, { textAlign: 'center' }]}>{t('ad.none')}</Text>}
+    </Card>
   );
 }
 

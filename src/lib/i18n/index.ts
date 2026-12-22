@@ -36,6 +36,10 @@ export const LANGS: { id: Lang; name: string }[] = [
 const isLang = (x: unknown): x is Lang => typeof x === 'string' && x in DICTS;
 
 function deviceLang(): Lang {
+  // Yandex Games tells the language of its site
+  const site = (globalThis as { __BRAINUP_LANG?: string }).__BRAINUP_LANG;
+  if (isLang(site)) return site;
+  if (site) return ['be', 'kk', 'ky', 'uz', 'tg', 'hy', 'az', 'ka', 'tk', 'mn', 'tt'].includes(site) ? 'ru' : 'en';
   try {
     for (const l of getLocales()) {
       const code = l.languageCode?.toLowerCase();

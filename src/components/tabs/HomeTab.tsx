@@ -9,6 +9,7 @@ import { useNav } from '../../lib/nav';
 import { activeGame, getProfiles, OnlineGame } from '../../lib/online/client';
 import { dayKey, GIFT, useProgress, XP_PER_LEVEL } from '../../lib/progress';
 import { seasonId, useFestive } from '../../lib/season';
+import { YANDEX } from '../../lib/platform';
 import { play } from '../../lib/sound';
 import { C } from '../../lib/theme';
 import { FadeUp, PopIn } from '../anim';
@@ -204,8 +205,15 @@ export function HomeTab({ focused }: { focused: boolean }) {
             [
               ['crown', t('b.chess'), '/chess'],
               ['disc', t('b.checkers'), '/checkers'],
-              ['swords', t('home.online'), '/online/chess'],
-              ['star', t('home.friends'), '/friends'],
+              ...(YANDEX
+                ? [
+                    ['target', t('b.puzzles'), '/chess?mode=puzzles'],
+                    ['brain', t('home.iq'), '/iq'],
+                  ]
+                : [
+                    ['swords', t('home.online'), '/online/chess'],
+                    ['star', t('home.friends'), '/friends'],
+                  ]),
             ] as [IconName, string, string][]
           ).map(([icon, label, path]) => (
             <Pressable key={path} onPress={() => (play('tap'), go(path))} style={({ pressed }) => [st.qItem, pressed && { backgroundColor: C.cardHi }]}>

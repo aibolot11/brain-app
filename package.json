@@ -40,6 +40,7 @@
     "typecheck": "tsc --noEmit",
     "web:single": "EXPO_PUBLIC_MEMORY_NAV=1 expo export --platform web --output-dir dist-memory && node scripts/web-single.js",
     "pages": "EXPO_PUBLIC_MEMORY_NAV=1 expo export --platform web --output-dir dist-memory && node scripts/web-single.js docs",
+    "yandex": "EXPO_PUBLIC_MEMORY_NAV=1 expo export --platform web --output-dir dist-memory && node scripts/web-yandex.js",
     "server": "node scripts/build-function.js && node scripts/build-setup.js"
   },
   "private": true

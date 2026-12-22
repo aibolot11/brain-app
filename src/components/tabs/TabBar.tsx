@@ -3,16 +3,19 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../lib/i18n';
 import { play } from '../../lib/sound';
 import { C } from '../../lib/theme';
+import { YANDEX } from '../../lib/platform';
 import { Icon, IconName } from '../Icon';
 
 export type Tab = 'home' | 'trainers' | 'games' | 'rating' | 'profile';
-export const TABS: { id: Tab; icon: IconName }[] = [
+const ALL: { id: Tab; icon: IconName }[] = [
   { id: 'home', icon: 'house' },
   { id: 'trainers', icon: 'grid' },
   { id: 'games', icon: 'swords' },
   { id: 'rating', icon: 'trophy' },
   { id: 'profile', icon: 'brain' },
 ];
+/** The rating table is online only, so Yandex Games does not have it */
+export const TABS = ALL.filter((x) => !(YANDEX && x.id === 'rating'));
 
 export function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
   return (

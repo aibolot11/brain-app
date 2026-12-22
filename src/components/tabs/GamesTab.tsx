@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { t } from '../../lib/i18n';
 import { useNav } from '../../lib/nav';
 import { rankOf, useProgress } from '../../lib/progress';
+import { YANDEX } from '../../lib/platform';
 import { play } from '../../lib/sound';
 import { C, PIXEL } from '../../lib/theme';
 import { FadeUp } from '../anim';
@@ -35,12 +36,12 @@ export function GamesTab() {
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 20 }}>
       <PixelText size={13} style={{ marginTop: 8 }}>{t('tab.games').toUpperCase()}</PixelText>
       <FadeUp style={{ gap: 12 }}>
-        {card('online', C.good, <Icon name="swords" size={40} />, t('home.online'), t('gm.onlineSub'), '/online/chess')}
+        {!YANDEX && card('online', C.good, <Icon name="swords" size={40} />, t('home.online'), t('gm.onlineSub'), '/online/chess')}
         {card('chess', '#e8e6c9', <ChessPiece piece="N" size={44} />, t('b.chess'), t('gm.botSub', { r: r.chess, rank: rankOf(r.chess) }), '/chess')}
         {card('checkers', '#4dc3ff', <CheckerPiece piece="W" size={40} />, t('b.checkers'), t('gm.botSub', { r: r.checkers, rank: rankOf(r.checkers) }), '/checkers')}
         {card('puzzles', C.warn, <Icon name="target" size={40} />, t('b.puzzles'), t('gm.puzzlesSub', { r: r.puzzles }), '/chess?mode=puzzles')}
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          {small('friends', '#ff8a3d', 'star', t('home.friends'), '/friends')}
+          {!YANDEX && small('friends', '#ff8a3d', 'star', t('home.friends'), '/friends')}
           {small('iq', '#b48cff', 'brain', t('home.iq'), '/iq')}
         </View>
       </FadeUp>

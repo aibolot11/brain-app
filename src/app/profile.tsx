@@ -6,6 +6,7 @@ import { FadeUp, PopIn } from '../components/anim';
 import { Avatar } from '../components/Avatar';
 import { GameList } from '../components/GameList';
 import { Icon, IconName } from '../components/Icon';
+import { petName } from '../components/Pet';
 import { Button, Card, PixelText, Screen, TopBar } from '../components/ui';
 import { changePassword, ensureAccount, latinNick, saveProfile, signOut, useAccount } from '../lib/account';
 import { AVATAR_COLORS, AVATAR_ICONS, DEFAULT_AVATAR, parseAvatar } from '../lib/avatars';
@@ -17,6 +18,7 @@ import { useNav } from '../lib/nav';
 import { playerCard, PlayerCard } from '../lib/online/client';
 import { rankOf, useProgress, XP_PER_LEVEL } from '../lib/progress';
 import { play } from '../lib/sound';
+import { YANDEX } from '../lib/platform';
 import { C, PIXEL } from '../lib/theme';
 
 export default function ProfileScreen({ embedded }: { embedded?: boolean } = {}) {
@@ -55,7 +57,7 @@ export default function ProfileScreen({ embedded }: { embedded?: boolean } = {})
     onlineWins: p?.wins ?? 0,
     iq: iqDone,
     account: !!acc.email,
-  });
+  }).filter((b) => !(YANDEX && ['online', 'online10', 'account'].includes(b.id)));
   const got = list.filter((b) => b.have >= b.need).length;
   const shown = list.find((b) => b.id === badge);
 
@@ -81,9 +83,11 @@ export default function ProfileScreen({ embedded }: { embedded?: boolean } = {})
         onBack={nav.back}
         noBack={embedded}
         right={
+          YANDEX ? undefined : (
           <Pressable onPress={() => (play('tap'), setEdit((e) => !e))} style={st.topBtn} accessibilityLabel={t('pf.edit')} hitSlop={6}>
             <Text style={{ color: C.text, fontSize: 16 }}>{edit ? '✕' : '✎'}</Text>
           </Pressable>
+          )
         }
       />
       <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
@@ -98,19 +102,21 @@ export default function ProfileScreen({ embedded }: { embedded?: boolean } = {})
               ))}
             </View>
           </View>
-          <Pressable onPress={() => (play('tap'), setEdit((e) => !e))} style={st.heroAv} accessibilityLabel={t('pf.edit')}>
+          <Pressable disabled={YANDEX} onPress={() => (play('tap'), setEdit((e) => !e))} style={st.heroAv} accessibilityLabel={t('pf.edit')}>
             <Avatar value={p?.avatar} size={104} ring={C.warn} />
           </Pressable>
           <View style={{ alignItems: 'center', gap: 8 }}>
-            <PixelText size={18}>{p?.nick ?? t('pf.noNick')}</PixelText>
+            <PixelText size={18}>{YANDEX ? petName(state.pet).toUpperCase() : (p?.nick ?? t('pf.noNick'))}</PixelText>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <View style={st.chip}>
                 <PixelText size={7} color={C.warn}>{rank.toUpperCase()}</PixelText>
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                <View style={[st.dot, { backgroundColor: acc.email ? C.good : C.warn }]} />
-                <Text style={st.small}>{acc.email ? t('pf.cloud') : t('pf.device')}</Text>
-              </View>
+              {!YANDEX && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                  <View style={[st.dot, { backgroundColor: acc.email ? C.good : C.warn }]} />
+                  <Text style={st.small}>{acc.email ? t('pf.cloud') : t('pf.device')}</Text>
+                </View>
+              )}
             </View>
           </View>
         </FadeUp>
@@ -143,10 +149,10 @@ export default function ProfileScreen({ embedded }: { embedded?: boolean } = {})
           ))}
         </View>
 
-        {acc.ready && !acc.email && <AccountCard recovery={false} />}
+        {!YANDEX && acc.ready && !acc.email && <AccountCard recovery={false} />}
 
         <View style={st.tabs}>
-          {(['ratings', 'badges', 'games'] as const).map((k) => (
+          {(YANDEX ? (['ratings', 'badges'] as const) : (['ratings', 'badges', 'games'] as const)).map((k) => (
             <Pressable key={k} onPress={() => (play('select'), setTab(k))} style={[st.tab, tab === k && st.tabOn]}>
               <Text style={[st.tabTxt, tab === k && { color: C.bg }]}>{t(`pf.tab_${k}`)}</Text>
             </Pressable>

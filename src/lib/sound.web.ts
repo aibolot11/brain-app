@@ -17,6 +17,16 @@ const getCtx = () => {
   return ctx;
 };
 
+/** Silences everything while there is a reason to (an ad, a hidden page), then goes on */
+const held = new Set<string>();
+export function holdAudio(why: string, on: boolean) {
+  if (on) held.add(why);
+  else held.delete(why);
+  if (!ctx) return;
+  if (held.size) ctx.suspend().catch(() => {});
+  else ctx.resume().catch(() => {});
+}
+
 // A short silent WAV: playing it through an <audio> element switches older iPhones to the "media"
 // audio session, so the sounds are not muted by the ring/silent switch.
 const SILENT =
@@ -28,6 +38,7 @@ let tag: HTMLAudioElement | null = null;
  * the lock screen or switching apps. So on every touch, wake the audio up again if it sleeps.
  */
 function wake() {
+  if (held.size) return;
   const c = getCtx();
   if (!c) return;
   // Safari 17+: play like a media app, even with the silent switch on
@@ -59,7 +70,7 @@ if (typeof window !== 'undefined') {
 }
 
 export function play(name: SoundName) {
-  if (!getSettings().sound) return;
+  if (!getSettings().sound || held.size) return;
   const tones = (festive() && NY_SOUNDS[name]) || SOUNDS[name];
   const c = getCtx();
   if (!tones || !c) return;

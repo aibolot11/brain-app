@@ -8,6 +8,8 @@ import { Button, Card, PixelText, Screen, TopBar } from '../components/ui';
 import { t } from '../lib/i18n';
 import { estimate, type Item, makeItem, nextLevel, percentile, type Resp, rng } from '../lib/iq/matrices';
 import { useNav } from '../lib/nav';
+import { gameFinished } from '../lib/ads';
+import { YANDEX } from '../lib/platform';
 import { APP_LINK } from '../lib/online/client';
 import { play } from '../lib/sound';
 import { C } from '../lib/theme';
@@ -43,6 +45,7 @@ export default function IQTest() {
     const e = estimate(o.resp);
     const rec: Saved = { at: Date.now(), iq: e.iq, lo: e.lo, hi: e.hi, right: o.resp.filter((r) => r.right).length, n: o.resp.length, form: 2 };
     const h = [...history, rec].slice(-20);
+    gameFinished();
     setHistory(h);
     AsyncStorage.setItem(KEY, JSON.stringify(h)).catch(() => {});
     setOut(o);
@@ -312,7 +315,7 @@ function Result({ rec, out, ms, prev, onBack, onAgain }: { rec: Saved; out: Outc
           <PixelText size={9} color={C.warn}>{t('iq.honestTitle')}</PixelText>
           <Text style={st.sub}>{t('iq.honestResult')}</Text>
         </Card>
-        <Button title={t('iq.share')} color={C.good} onPress={share} />
+        {!YANDEX && <Button title={t('iq.share')} color={C.good} onPress={share} />}
         <Button title={t('iq.retake')} onPress={onAgain} />
       </ScrollView>
     </Screen>

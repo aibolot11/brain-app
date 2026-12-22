@@ -632,4 +632,6 @@ export const pt: Dict = {
   'bt.mint': "Menta",
   'bt.gold': "Ouro",
   'pets.snowman': "Floquinho",
+  'ad.watch': "Ver um anúncio: +{n} gemas",
+  'ad.none': "Sem prêmio: o anúncio não terminou ou não está disponível",
 };

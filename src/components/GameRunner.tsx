@@ -9,6 +9,7 @@ import { SaveResult, useProgress } from '../lib/progress';
 import { C, PIXEL } from '../lib/theme';
 import { Button, Card, ProgressBar, Screen } from './ui';
 import { t } from '../lib/i18n';
+import { adBreak } from '../lib/ads';
 
 type Phase = 'intro' | 'play' | 'result';
 
@@ -76,11 +77,13 @@ export function GameRunner({
             <Button
               title={t('c.again')}
               color={cat.color}
-              onPress={() => {
-                soundStart();
-                setRun((r) => r + 1);
-                setPhase('play');
-              }}
+              onPress={() =>
+                adBreak(() => {
+                  soundStart();
+                  setRun((r) => r + 1);
+                  setPhase('play');
+                })
+              }
             />
           )}
           <Button title={onNext ? t('run.finish') : t('c.home')} variant="ghost" onPress={onExit} />

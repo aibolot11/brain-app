@@ -21,11 +21,13 @@ import Player from '../app/player';
 import { Loading } from '../components/Loading';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { play } from '../lib/sound';
+import { adBreak, gameReady, setPlaying } from '../lib/ads';
 import { MemoryNavContext, Nav } from '../lib/nav';
 import { useLang } from '../lib/i18n';
 import { useMusic } from '../lib/music';
 import { startRecovery } from '../lib/account';
 import { ProgressProvider } from '../lib/progress';
+import { YANDEX } from '../lib/platform';
 import { C } from '../lib/theme';
 
 const route = (full: string) => {
@@ -84,6 +86,10 @@ export default function MemoryApp() {
   const top = stack[stack.length - 1];
   const { Screen, params } = route(top.path);
 
+  // tells Yandex Games when a game is on (nothing elsewhere)
+  const inGame = !booting && /^\/(game|workout|chess|checkers|iq)/.test(top.path);
+  useEffect(() => setPlaying(inGame), [inGame]);
+
   const nav = useMemo<Nav>(
     () => ({
       push: (path) => {
@@ -95,6 +101,7 @@ export default function MemoryApp() {
       back: () => {
         dir.current = -1;
         setStack((s) => (s.length > 1 ? s.slice(0, -1) : [{ path: '/', key: Date.now() }]));
+        adBreak();
       },
       params,
     }),
@@ -114,7 +121,7 @@ export default function MemoryApp() {
               </ErrorBoundary>
             </Slide>
           </MemoryNavContext.Provider>
-          {booting && <Loading onDone={() => setBooting(false)} />}
+          {booting && <Loading onDone={() => (setBooting(false), gameReady())} duration={YANDEX ? 900 : undefined} />}
         </View>
       </ProgressProvider>
     </SafeAreaProvider>

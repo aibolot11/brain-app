@@ -41,3 +41,6 @@ yarn-error.*
 /android
 dist-single/
 dist-memory/
+
+dist-yandex/
+dist-yandex.zip
