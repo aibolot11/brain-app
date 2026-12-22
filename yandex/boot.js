@@ -42,27 +42,38 @@
     document.body.appendChild(s);
   }
 
-  // The app is drawn for tall phone screens. In a low, wide window (a computer) it is laid out at least
-  // TALL px high and scaled down, so a whole board always fits. The app reads its size from visualViewport.
-  var TALL = 800;
+  // The app is drawn for tall phone screens. In a low window (a computer, or a phone with the ad banner)
+  // it is laid out at least TALL px high and scaled down, so a whole board always fits. On a phone the
+  // column is also kept narrow, because boards grow with the width. The app reads its size from visualViewport.
+  var TALL = 800, TALL_PHONE = 700, PHONE = 400, last = 0;
   function scale() {
     var w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
-    return w > h && h < TALL ? h / TALL : 1;
+    var tall = w > h ? TALL : TALL_PHONE, el = document.activeElement;
+    // an on-screen keyboard also makes the window low: keep the size while typing
+    if (last && el && /^(INPUT|TEXTAREA)$/.test(el.tagName)) return last;
+    return (last = h < tall ? h / tall : 1);
+  }
+  function width(k) {
+    var w = document.documentElement.clientWidth, h = document.documentElement.clientHeight;
+    return w > h ? w / k : Math.min(w / k, Math.max(PHONE, w));
   }
   function fit() {
-    document.getElementById('root').style.zoom = scale();
+    var k = scale(), root = document.getElementById('root');
+    root.style.zoom = k;
+    root.style.width = k < 1 ? width(k) + 'px' : '';
+    root.style.margin = k < 1 ? '0 auto' : '';
   }
   var real = window.visualViewport;
   if (real) {
     var size = function (side, full) {
-      return { get: function () { var k = scale(); return k < 1 ? document.documentElement[full] / k : real[side]; } };
+      return { get: function () { var k = scale(); return k < 1 ? full(k) : real[side]; } };
     };
     var view = Object.defineProperties({
       addEventListener: function (e, f, o) { real.addEventListener(e, f, o); },
       removeEventListener: function (e, f, o) { real.removeEventListener(e, f, o); },
     }, {
-      width: size('width', 'clientWidth'),
-      height: size('height', 'clientHeight'),
+      width: size('width', width),
+      height: size('height', function (k) { return document.documentElement.clientHeight / k; }),
       scale: { get: function () { return scale() < 1 ? 1 : real.scale; } },
       offsetTop: { get: function () { return real.offsetTop; } },
       offsetLeft: { get: function () { return real.offsetLeft; } },
