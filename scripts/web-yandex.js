@@ -1,4 +1,5 @@
 // Packs the in-memory web export into an archive for Yandex Games: dist-yandex/ and dist-yandex.zip.
+// `node scripts/web-yandex.js itch` packs the same game for itch.io, without the Yandex SDK (dist-itch.zip).
 // Usage: npm run yandex
 const fs = require('fs');
 const path = require('path');
@@ -6,7 +7,8 @@ const { execFileSync } = require('child_process');
 
 const root = path.join(__dirname, '..');
 const dist = path.join(root, 'dist-memory');
-const out = path.join(root, 'dist-yandex');
+const name = process.argv[2] === 'itch' ? 'dist-itch' : 'dist-yandex';
+const out = path.join(root, name);
 const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
@@ -41,8 +43,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 @keyframes bu { from { width: 0; } to { width: 100%; } }
 </style>
 <script>window.__BRAINUP_TARGET = 'yandex';</script>
-<script src="/sdk.js"></script>
-</head>
+${name === 'dist-yandex' ? '<script src="/sdk.js"></script>\n' : ''}</head>
 <body>
 <div id="root"><div class="bu">BRAINUP<i></i></div></div>
 <script src="boot.js"></script>
@@ -51,7 +52,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 `,
 );
 
-const zip = path.join(root, 'dist-yandex.zip');
+const zip = path.join(root, `${name}.zip`);
 fs.rmSync(zip, { force: true });
 execFileSync('zip', ['-9', '-q', '-r', zip, '.'], { cwd: out });
-console.log('dist-yandex.zip', (fs.statSync(zip).size / 1024).toFixed(0), 'KB');
+console.log(`${name}.zip`, (fs.statSync(zip).size / 1024).toFixed(0), 'KB');
