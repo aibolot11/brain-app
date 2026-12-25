@@ -1,8 +1,9 @@
-// Phone app: plays the pre-rendered WAV files (scripts/make-sounds.py). The web uses sound.web.ts.
+// Phone app: plays the pre-rendered WAV files (scripts/make-sounds.mjs). The web uses sound.web.ts.
 import { AudioPlayer, createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { festive } from './season';
 import { getSettings } from './settings';
 import type { SoundName } from './soundSpecs';
+import { vibe } from './vibe';
 
 const FILES: Record<string, number> = {
   tap: require('../../assets/sounds/tap.wav'),
@@ -24,6 +25,16 @@ const FILES: Record<string, number> = {
   coin: require('../../assets/sounds/coin.wav'),
   whoosh: require('../../assets/sounds/whoosh.wav'),
   pop: require('../../assets/sounds/pop.wav'),
+  count: require('../../assets/sounds/count.wav'),
+  combo: require('../../assets/sounds/combo.wav'),
+  up0: require('../../assets/sounds/up0.wav'),
+  up1: require('../../assets/sounds/up1.wav'),
+  up2: require('../../assets/sounds/up2.wav'),
+  up3: require('../../assets/sounds/up3.wav'),
+  up4: require('../../assets/sounds/up4.wav'),
+  up5: require('../../assets/sounds/up5.wav'),
+  up6: require('../../assets/sounds/up6.wav'),
+  up7: require('../../assets/sounds/up7.wav'),
   note0: require('../../assets/sounds/note0.wav'),
   note1: require('../../assets/sounds/note1.wav'),
   note2: require('../../assets/sounds/note2.wav'),
@@ -41,7 +52,7 @@ const FILES: Record<string, number> = {
   note14: require('../../assets/sounds/note14.wav'),
   note15: require('../../assets/sounds/note15.wav'),
 };
-/** New Year bells (scripts/make-sounds.py), used in the festive season */
+/** New Year bells (scripts/make-sounds.mjs), used in the festive season */
 const NY_FILES: Record<string, number> = {
   tap: require('../../assets/sounds/ny_tap.wav'),
   select: require('../../assets/sounds/ny_select.wav'),
@@ -61,6 +72,7 @@ setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }
 const players: Record<string, AudioPlayer> = {};
 
 export function play(name: SoundName) {
+  vibe(name);
   if (!getSettings().sound || !FILES[name]) return;
   const ny = festive() && NY_FILES[name];
   const key = ny ? `ny_${name}` : name;

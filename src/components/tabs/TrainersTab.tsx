@@ -1,7 +1,7 @@
 // Trainers tab: filter by skill, every trainer with its record and up to three stars.
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { CATEGORIES, Category, fmtScore, GAMES, toBrainPoints } from '../../lib/games';
+import { CATEGORIES, Category, fmtScore, GAMES, starsOf, toBrainPoints } from '../../lib/games';
 import { t } from '../../lib/i18n';
 import { useNav } from '../../lib/nav';
 import { useProgress } from '../../lib/progress';
@@ -12,19 +12,19 @@ import { FadeUp } from '../anim';
 import { Icon } from '../Icon';
 import { PixelText } from '../ui';
 
-const stars = (points: number) => (points >= 80 ? 3 : points >= 50 ? 2 : points >= 20 ? 1 : 0);
-
 export function TrainersTab() {
   const nav = useNav();
   const { wide } = useWide();
   const { state } = useProgress();
   const [cat, setCat] = useState<Category | null>(null);
+  const total = GAMES.reduce((a, g) => a + starsOf(toBrainPoints(g.id, state.best[g.id] ?? 0)), 0);
   const list = GAMES.filter((g) => !cat || g.category === cat);
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 20 }}>
       <View style={st.head}>
         <PixelText size={13}>{t('tab.trainers').toUpperCase()}</PixelText>
+        <PixelText size={11} color={C.warn} style={{ marginLeft: 12, flex: 1 }}>★ {total}/{GAMES.length * 3}</PixelText>
         <Pressable onPress={() => (play('tap'), nav.push('/stats'))} hitSlop={6}>
           <Text style={st.link}>{t('tr.progress')} ›</Text>
         </Pressable>
@@ -50,7 +50,7 @@ export function TrainersTab() {
       <FadeUp style={[st.grid, wide && st.gridWide]}>
         {list.map((g) => {
           const best = state.best[g.id];
-          const n = best === undefined ? 0 : stars(toBrainPoints(g.id, best));
+          const n = best === undefined ? 0 : starsOf(toBrainPoints(g.id, best));
           const color = CATEGORIES[g.category].color;
           return (
             <Pressable key={g.id} onPress={() => (play('tap'), nav.push(`/game/${g.id}`))} style={({ pressed }) => [st.tile, wide && st.tileWide, pressed && { backgroundColor: C.cardHi, transform: [{ scale: 0.97 }] }]}>

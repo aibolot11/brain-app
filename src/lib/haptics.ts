@@ -1,33 +1,17 @@
-// Feedback = sound + vibration, each switchable in Settings.
-import * as Haptics from 'expo-haptics';
-import { Platform } from 'react-native';
-import { getSettings } from './settings';
+// What a game answers to a touch: a sound with its vibration (vibe.ts) and the sparks (fx.ts).
+import { emitFx, live } from './fx';
 import { play } from './sound';
 
-const native = Platform.OS === 'ios' || Platform.OS === 'android';
-const vibe = (fn: () => Promise<void>) => {
-  if (native && getSettings().haptics) fn().catch(() => {});
-};
-
 export const tapOk = () => {
-  play('ok');
-  vibe(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
+  // in a streak every right answer sounds a step higher
+  play(live.streak >= 2 ? `up${Math.min(live.streak - 2, 7)}` : 'ok');
+  emitFx('ok');
 };
 export const tapBad = () => {
   play('bad');
-  vibe(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error));
+  emitFx('bad');
 };
-export const tapLight = () => {
-  play('tap');
-  vibe(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
-};
+export const tapLight = () => play('tap');
 /** memory-grid cell: its own note */
-export const tapNote = (i: number) => {
-  play(`note${i % 16}`);
-  vibe(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
-};
-export const soundStart = () => play('start');
-export const soundFinish = (record: boolean) => {
-  play(record ? 'record' : 'finish');
-  if (record) vibe(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success));
-};
+export const tapNote = (i: number) => play(`note${i % 16}`);
+export const soundFinish = (record: boolean) => play(record ? 'record' : 'finish');

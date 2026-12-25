@@ -8,6 +8,7 @@ import { useProgress } from '../lib/progress';
 import { useWide } from '../lib/useWide';
 import { Icon } from './Icon';
 import { Pet } from './Pet';
+import { PopIn, Pulse } from './anim';
 
 /** darker shade of a #rrggbb color, for pixel-button bottoms */
 export const shade = (hex: string, k = 0.6) => {
@@ -130,6 +131,13 @@ export function GameHeader({
   /** right answers in a row (shown from 3) and the bonus time */
   combo?: { n: number; bonus: boolean };
 }) {
+  // the last five seconds tick
+  const sec = timeLeft === undefined ? undefined : Math.ceil(timeLeft);
+  const last = sec !== undefined && sec <= 5 && sec > 0;
+  useEffect(() => {
+    if (last) play('count');
+  }, [sec]); // eslint-disable-line react-hooks/exhaustive-deps
+  const heat = !combo || combo.n < 10 ? C.warn : combo.n < 20 ? '#ff8a3d' : C.accent;
   return (
     <View style={{ gap: 12, marginBottom: 16 }}>
       <View style={styles.headerRow}>
@@ -138,20 +146,28 @@ export function GameHeader({
         </Pressable>
         {timeLeft !== undefined && (
           <View>
-            <Text style={[styles.timer, timeLeft <= 5 && { color: C.bad }]}>{Math.ceil(timeLeft)}</Text>
+            <Pulse on={last}>
+              <Text style={[styles.timer, last && { color: C.bad }]}>{sec}</Text>
+            </Pulse>
             {!!combo && combo.n >= 3 && (
-              <View style={styles.combo}>
-                {combo.bonus ? <PixelText size={11} color={C.good}>+3</PixelText> : <><Icon name="fire" size={16} /><PixelText size={11} color={C.warn}>{combo.n}</PixelText></>}
-              </View>
+              <PopIn key={combo.n} from={1.5} style={styles.combo}>
+                {combo.bonus ? <PixelText size={11} color={C.good}>+3</PixelText> : <><Icon name="fire" size={16} /><PixelText size={combo.n < 10 ? 11 : 13} color={heat}>{combo.n}</PixelText></>}
+              </PopIn>
             )}
           </View>
         )}
         <View style={{ alignItems: 'flex-end' }}>
           <Text style={{ color: C.sub, fontSize: 12 }}>{scoreLabel ?? t('c.score')}</Text>
-          <Text style={{ color: C.text, fontSize: 16, fontFamily: PIXEL, marginTop: 4 }}>{score}</Text>
+          <PopIn key={score} from={1.35}>
+            <Text style={{ color: C.text, fontSize: 16, fontFamily: PIXEL, marginTop: 4 }}>{score}</Text>
+          </PopIn>
         </View>
       </View>
-      {timeLeft !== undefined && total !== undefined && <ProgressBar value={timeLeft / total} color={color} height={6} />}
+      {timeLeft !== undefined && total !== undefined && (
+        <View style={{ height: 6, backgroundColor: C.border }}>
+          <View style={{ height: 6, width: `${Math.min(100, (timeLeft / total) * 100)}%`, backgroundColor: last ? C.bad : color }} />
+        </View>
+      )}
     </View>
   );
 }

@@ -1,7 +1,7 @@
 // "Make the sum": pick the numbers that add up exactly to the target.
 import React, { useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useShake } from '../components/anim';
+import { useShake, PopIn } from '../components/anim';
 import { GameHeader } from '../components/ui';
 import { CATEGORIES } from '../lib/games';
 import { t } from '../lib/i18n';
@@ -36,6 +36,7 @@ export default function SumGame({ meta, onFinish, onQuit }: GameProps) {
   const ref = useRef(0);
   const [score, setScore] = useState(0);
   const [q, setQ] = useState(() => make(0));
+  const [turn, setTurn] = useState(0);
   const [on, setOn] = useState<number[]>([]);
   const [res, setRes] = useState<'ok' | 'bad' | null>(null);
   const shaker = useShake();
@@ -63,7 +64,9 @@ export default function SumGame({ meta, onFinish, onQuit }: GameProps) {
     setTimeout(() => {
       setRes(null);
       setOn([]);
-      if (ok) setQ(make(ref.current));
+      if (!ok) return;
+      setQ(make(ref.current));
+      setTurn((x) => x + 1);
     }, 420);
   };
   useKeys((k) => {
@@ -78,7 +81,9 @@ export default function SumGame({ meta, onFinish, onQuit }: GameProps) {
       <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={score} scoreLabel={t('seq.label')} color={color} combo={combo} />
       <Text style={st.hint}>{t('sum.hint')}</Text>
       <View style={st.center}>
-        <Text style={st.target}>{q.target}</Text>
+        <PopIn key={turn} from={0.7}>
+          <Text style={st.target}>{q.target}</Text>
+        </PopIn>
         <Text style={[st.sum, { color: res === 'ok' ? C.good : res === 'bad' ? C.bad : C.sub }]}>{on.length ? `${on.map((i) => q.nums[i]).join(' + ')} = ${sum}` : ' '}</Text>
       </View>
       <Animated.View style={[st.grid, { maxWidth: gridMax(3, 2, 330) }, shaker.style]}>

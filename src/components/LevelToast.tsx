@@ -58,7 +58,7 @@ export function GemToast({ n }: { n: number }) {
 }
 
 const st = StyleSheet.create({
-  gem: { position: 'absolute', top: 58, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.card, borderWidth: 3, borderColor: '#58b7ff', paddingVertical: 6, paddingHorizontal: 12, zIndex: 70 },
+  gem: { position: 'absolute', top: 12, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: C.card, borderWidth: 3, borderColor: '#58b7ff', paddingVertical: 6, paddingHorizontal: 12, zIndex: 70 },
   gemTxt: { fontFamily: PIXEL, fontSize: 11, color: '#8fd3ff' },
   box: {
     position: 'absolute',

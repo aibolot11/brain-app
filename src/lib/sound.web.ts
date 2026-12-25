@@ -1,7 +1,8 @@
 // Web: synthesizes the sounds live with Web Audio (no files, so the single-file build stays self-contained).
 import { getSettings } from './settings';
 import { festive } from './season';
-import { NY_SOUNDS, SOUNDS, SoundName } from './soundSpecs';
+import { NY_SOUNDS, render, SOUNDS, SoundName } from './soundSpecs';
+import { vibe } from './vibe';
 
 let ctx: AudioContext | null = null;
 
@@ -69,28 +70,47 @@ if (typeof window !== 'undefined') {
   for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) window.addEventListener(ev, wake, true);
 }
 
+/** Rendered once, then replayed */
+const cache = new Map<string, AudioBuffer>();
+let out: DynamicsCompressorNode | null = null;
+const lastAt: Record<string, number> = {};
+/** These are heard all the time: a slightly different pitch each time keeps them pleasant */
+const VARY: SoundName[] = ['tap', 'select', 'move', 'capture', 'pop'];
+
 export function play(name: SoundName) {
-  if (!getSettings().sound || held.size) return;
-  const tones = (festive() && NY_SOUNDS[name]) || SOUNDS[name];
+  if (held.size) return;
+  vibe(name);
+  if (!getSettings().sound) return;
+  const ny = festive() && NY_SOUNDS[name];
+  const tones = ny || SOUNDS[name];
   const c = getCtx();
   if (!tones || !c) return;
   try {
     if (c.state !== 'running') c.resume().catch(() => {});
-    let t = c.currentTime + 0.01;
-    for (const tone of tones) {
-      const o = c.createOscillator();
-      const g = c.createGain();
-      o.type = tone.wave;
-      o.frequency.setValueAtTime(tone.f, t);
-      if (tone.to) o.frequency.linearRampToValueAtTime(tone.to, t + tone.d);
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(tone.v, t + 0.005);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + tone.d);
-      o.connect(g).connect(c.destination);
-      o.start(t);
-      o.stop(t + tone.d + 0.02);
-      t += tone.d;
+    // the same sound twice at once is only louder, not better
+    const now = Date.now();
+    if (now - (lastAt[name] ?? 0) < 25) return;
+    lastAt[name] = now;
+    const key = ny ? `ny_${name}` : name;
+    let buf = cache.get(key);
+    if (!buf) {
+      const data = render(tones, c.sampleRate);
+      buf = c.createBuffer(1, data.length, c.sampleRate);
+      buf.copyToChannel(data, 0);
+      cache.set(key, buf);
     }
+    if (!out) {
+      // several sounds together stay clean
+      out = c.createDynamicsCompressor();
+      out.threshold.value = -8;
+      out.ratio.value = 6;
+      out.connect(c.destination);
+    }
+    const s = c.createBufferSource();
+    s.buffer = buf;
+    if (VARY.includes(name)) s.playbackRate.value = 0.96 + Math.random() * 0.08;
+    s.connect(out);
+    s.start();
   } catch {
     // sound is optional
   }

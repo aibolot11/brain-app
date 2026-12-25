@@ -65,6 +65,16 @@ export const GAMES: GameMeta[] = [
   game('numbers', 'numbers', 'attention', 60, 'u.points'),
 ];
 
+/** Points needed for one, two and three stars */
+export const STARS = [20, 50, 80];
+export const starsOf = (points: number) => STARS.filter((s) => points >= s).length;
+/** The score that gives the n-th star (1–3) */
+export const starScore = (g: GameMeta, n: number) => {
+  let s = Math.floor((STARS[n - 1] / 100) * g.maxRef) - 1;
+  while (toBrainPoints(g.id, s) < STARS[n - 1]) s++;
+  return s;
+};
+
 /** "12 очков" / "12 points" */
 export const fmtScore = (g: GameMeta, n: number) => tn(g.unit, n);
 

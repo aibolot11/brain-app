@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { PopIn } from '../components/anim';
 import { GameHeader } from '../components/ui';
 import { CATEGORIES } from '../lib/games';
 import { tapBad, tapOk } from '../lib/haptics';
@@ -42,6 +43,7 @@ export default function CompareGame({ meta, onFinish, onQuit }: GameProps) {
   const ref = useRef(0);
   const [score, setScore] = useState(0);
   const [q, setQ] = useState(() => make(0));
+  const [turn, setTurn] = useState(0);
   const [flash, setFlash] = useState<{ side: Side; ok: boolean } | null>(null);
   const { left, penalize } = useCountdown(TOTAL, () => onFinish(Math.max(0, ref.current)));
   const combo = useCombo(penalize);
@@ -57,6 +59,7 @@ export default function CompareGame({ meta, onFinish, onQuit }: GameProps) {
     setTimeout(() => {
       setFlash(null);
       setQ(make(Math.max(0, ref.current)));
+      setTurn((x) => x + 1);
     }, ok ? 200 : 650);
   };
 
@@ -75,7 +78,7 @@ export default function CompareGame({ meta, onFinish, onQuit }: GameProps) {
       <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={score} color={color} combo={combo} />
       <Text style={styles.hint}>{t('cmp.hint')}</Text>
       <View style={styles.center}>
-        <View style={styles.row}>
+        <PopIn key={turn} from={0.88} style={styles.row}>
           {(['L', 'R'] as const).map((s) => (
             <Pressable key={s} onPress={() => choose(s)} style={({ pressed }) => [styles.side, pressed && { backgroundColor: C.cardHi }, bg(s)]}>
               <Text style={styles.expr} adjustsFontSizeToFit numberOfLines={1}>
@@ -84,7 +87,7 @@ export default function CompareGame({ meta, onFinish, onQuit }: GameProps) {
               <Text style={[styles.val, { opacity: reveal ? 1 : 0 }]}>= {q[s].v}</Text>
             </Pressable>
           ))}
-        </View>
+        </PopIn>
       </View>
       <Pressable onPress={() => choose('=')} style={({ pressed }) => [styles.eq, pressed && { backgroundColor: C.cardHi }, bg('=')]}>
         <Text style={[styles.eqTxt, { color: flash?.side === '=' ? '#fff' : color }]}>{t('cmp.equal')}</Text>

@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { PopIn } from '../components/anim';
 import { GameHeader } from '../components/ui';
 import { CATEGORIES } from '../lib/games';
 import { tapBad, tapOk } from '../lib/haptics';
@@ -40,6 +41,7 @@ export default function SequenceGame({ meta, onFinish, onQuit }: GameProps) {
   const ref = useRef(0);
   const [correct, setCorrect] = useState(0);
   const [q, setQ] = useState(() => make(0));
+  const [turn, setTurn] = useState(0);
   const [flash, setFlash] = useState<{ i: number; ok: boolean } | null>(null);
   const [reveal, setReveal] = useState(false);
   const { left, penalize } = useCountdown(TOTAL, () => onFinish(ref.current));
@@ -60,6 +62,7 @@ export default function SequenceGame({ meta, onFinish, onQuit }: GameProps) {
       setFlash(null);
       setReveal(false);
       setQ(make(ref.current));
+      setTurn((x) => x + 1);
     }, ok ? 350 : 1000);
   };
 
@@ -68,7 +71,7 @@ export default function SequenceGame({ meta, onFinish, onQuit }: GameProps) {
       <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={correct} scoreLabel={t('seq.label')} color={color} combo={combo} />
       <Text style={styles.hint}>{t('seq.hint')}</Text>
       <View style={styles.center}>
-        <View style={styles.row}>
+        <PopIn key={turn} from={0.88} style={styles.row}>
           {q.shown.map((n, i) => (
             <View key={i} style={styles.num}>
               <Text style={styles.numTxt} adjustsFontSizeToFit numberOfLines={1}>{n}</Text>
@@ -77,7 +80,7 @@ export default function SequenceGame({ meta, onFinish, onQuit }: GameProps) {
           <View style={[styles.num, { borderColor: color, borderStyle: 'dashed' }]}>
             <Text style={[styles.numTxt, { color }]} adjustsFontSizeToFit numberOfLines={1}>{reveal ? q.ans : '?'}</Text>
           </View>
-        </View>
+        </PopIn>
       </View>
       <View style={{ marginBottom: 16 }}>
         <ChoiceGrid options={q.options} onPick={onPick} flash={flash} />

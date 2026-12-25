@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { PopIn } from '../components/anim';
 import { GameHeader } from '../components/ui';
 import { CATEGORIES } from '../lib/games';
 import { tapBad, tapOk } from '../lib/haptics';
@@ -29,6 +30,7 @@ export default function MathGame({ meta, onFinish, onQuit }: GameProps) {
   const [correct, setCorrect] = useState(0);
   const [p, setP] = useState(() => makeProblem(0));
   const [flash, setFlash] = useState<{ i: number; ok: boolean } | null>(null);
+  const [turn, setTurn] = useState(0);
   const [penalty, setPenalty] = useState(false);
   const correctRef = React.useRef(0);
   const { left, penalize } = useCountdown(TOTAL, () => onFinish(correctRef.current));
@@ -52,6 +54,7 @@ export default function MathGame({ meta, onFinish, onQuit }: GameProps) {
     setTimeout(() => {
       setFlash(null);
       setP(makeProblem(correctRef.current));
+      setTurn((x) => x + 1);
     }, ok ? 180 : 450);
   };
 
@@ -59,7 +62,9 @@ export default function MathGame({ meta, onFinish, onQuit }: GameProps) {
     <View style={{ flex: 1 }}>
       <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={correct} scoreLabel={t('seq.label')} color={color} combo={combo} />
       <View style={styles.center}>
-        <Text style={styles.problem}>{p.text}</Text>
+        <PopIn key={turn} from={0.8}>
+          <Text style={styles.problem}>{p.text}</Text>
+        </PopIn>
         <Text style={[styles.penalty, { opacity: penalty ? 1 : 0 }]}>{t('c.sec', { n: 3 })}</Text>
       </View>
       <View style={{ marginBottom: 16 }}>

@@ -11,6 +11,8 @@ import { useWide } from '../lib/useWide';
 import { useNav } from '../lib/nav';
 import { useProgress } from '../lib/progress';
 import { useFestive } from '../lib/season';
+import { FadeUp } from '../components/anim';
+import { BadgeWatcher } from '../components/BadgeToast';
 import { Snow } from '../components/Winter';
 import ProfileScreen from './profile';
 
@@ -32,15 +34,16 @@ export default function Main() {
 
   return (
     <Screen wide style={wide && { flexDirection: 'row-reverse', gap: 24 }}>
-      <View style={{ flex: 1 }}>
+      <FadeUp key={tab} style={{ flex: 1 }}>
         {tab === 'home' && <HomeTab focused />}
         {tab === 'trainers' && <TrainersTab />}
         {tab === 'games' && <GamesTab />}
         {tab === 'rating' && <RatingTab focused />}
         {tab === 'profile' && <ProfileScreen embedded />}
-      </View>
+      </FadeUp>
       <TabBar tab={tab} onChange={setTab} />
       {ny && <Snow />}
+      <BadgeWatcher />
     </Screen>
   );
 }

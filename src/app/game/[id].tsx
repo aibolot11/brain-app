@@ -20,5 +20,5 @@ export default function GameScreen() {
       </Screen>
     );
   }
-  return <GameRunner meta={meta} onExit={exit} />;
+  return <GameRunner meta={meta} onExit={exit} onOther={(id) => nav.replace(`/game/${id}`)} />;
 }

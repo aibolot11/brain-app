@@ -12,8 +12,7 @@ import { petName } from '../components/Pet';
 import { Button, Card, PixelText, Screen, TopBar } from '../components/ui';
 import { changePassword, ensureAccount, latinNick, saveProfile, signOut, useAccount } from '../lib/account';
 import { AVATAR_COLORS, AVATAR_ICONS, DEFAULT_AVATAR, parseAvatar } from '../lib/avatars';
-import { badges } from '../lib/badges';
-import { usePuzzleStore } from '../lib/chess/puzzleStore';
+import { useBadges } from '../lib/useBadges';
 import { confirmAsk } from '../lib/confirm';
 import { t, tx } from '../lib/i18n';
 import { useNav } from '../lib/nav';
@@ -28,38 +27,17 @@ export default function ProfileScreen({ embedded }: { embedded?: boolean } = {})
   const acc = useAccount();
   const { state, level, levelProgress, streak, brainScore } = useProgress();
   const [tab, setTab] = useState<'ratings' | 'badges' | 'games'>('ratings');
-  const pz = usePuzzleStore();
   const [edit, setEdit] = useState(false);
-  const [iqDone, setIqDone] = useState(false);
   const [card, setCard] = useState<PlayerCard | null>(null);
   const [badge, setBadge] = useState<string | null>(null);
   const p = acc.profile;
 
   useEffect(() => {
-    AsyncStorage.getItem('brainup:iq')
-      .then((r) => setIqDone(!!r && JSON.parse(r).length > 0))
-      .catch(() => {});
-  }, []);
-  useEffect(() => {
     if (!p) return setCard(null);
     playerCard(p.id).then(setCard).catch(() => {});
   }, [p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const list = badges({
-    plays: state.plays.length,
-    streak,
-    level,
-    brain: brainScore,
-    workoutDays: state.workoutDays.length,
-    chessWins: state.board.chess.w,
-    checkersWins: state.board.checkers.w,
-    puzzlesSolved: state.board.puzzles.w,
-    puzzleRating: state.ratings.puzzles,
-    rushBest: pz.rushBest,
-    onlineWins: p?.wins ?? 0,
-    iq: iqDone,
-    account: !!acc.email,
-  }).filter((b) => !(YANDEX && ['online', 'online10', 'account'].includes(b.id)));
+  const list = useBadges();
   const got = list.filter((b) => b.have >= b.need).length;
   const shown = list.find((b) => b.id === badge);
 

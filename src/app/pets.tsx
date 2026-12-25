@@ -248,6 +248,8 @@ export default function Shop() {
             [
               ['pets.howPlay', GEMS.play],
               ['pets.howRecord', GEMS.record],
+              ['pets.howStar', GEMS.star],
+              ['pets.howBadge', GEMS.badge],
               ['pets.howWin', GEMS.win],
               ['pets.howPlan', GEMS.plan],
               ['pets.howLevel', GEMS.level],

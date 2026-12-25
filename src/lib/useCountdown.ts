@@ -11,7 +11,12 @@ export function useCountdown(total: number, onEnd: () => void, running = true) {
   useEffect(() => {
     if (!running) return;
     endAt.current = Date.now() + left * 1000;
+    let seen = Date.now();
     const id = setInterval(() => {
+      // the app was hidden or asleep: that time does not count
+      const now = Date.now();
+      if (now - seen > 700 || (typeof document !== 'undefined' && document.hidden)) endAt.current += now - seen;
+      seen = now;
       const l = Math.max(0, (endAt.current - Date.now()) / 1000);
       setLeft(l);
       if (l <= 0 && !ended.current) {

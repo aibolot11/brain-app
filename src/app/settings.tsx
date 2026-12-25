@@ -4,6 +4,7 @@ import { Card, Screen } from '../components/ui';
 import { APP_VERSION, GAMES } from '../lib/games';
 import { tapLight } from '../lib/haptics';
 import { play } from '../lib/sound';
+import { canVibrate } from '../lib/vibe';
 import { useNav } from '../lib/nav';
 import { useProgress } from '../lib/progress';
 import { setSetting, useSettings } from '../lib/settings';
@@ -75,10 +76,13 @@ export default function Settings() {
               <Row icon="tree" label={t('ny.setting')} sub={t('ny.settingSub')} value={s.ny !== false} onChange={(v) => setSetting('ny', v)} />
             </>
           )}
-          {native && (
+          {canVibrate && (
             <>
               <View style={st.sep} />
-              <Row icon="phone" label={t('set.haptics')} value={s.haptics} onChange={(v) => setSetting('haptics', v)} />
+              <Row icon="phone" label={t('set.haptics')} value={s.haptics} onChange={(v) => {
+                setSetting('haptics', v);
+                if (v) tapLight();
+              }} />
             </>
           )}
         </Card>

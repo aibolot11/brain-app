@@ -5,6 +5,7 @@ import { play } from '../../lib/sound';
 import { C } from '../../lib/theme';
 import { useWide } from '../../lib/useWide';
 import { YANDEX } from '../../lib/platform';
+import { PopIn } from '../anim';
 import { Icon, IconName } from '../Icon';
 import { PixelText } from '../ui';
 
@@ -39,9 +40,11 @@ export function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void
             accessibilityLabel={t(`tab.${x.id}`)}
             hitSlop={4}
           >
-            <View style={[{ opacity: on ? 1 : 0.55 }, on && { transform: [{ scale: 1.12 }] }]}>
-              <Icon name={x.icon} size={22} />
-            </View>
+            <PopIn key={on ? 'on' : 'off'} from={on ? 0.6 : 1}>
+              <View style={[{ opacity: on ? 1 : 0.55 }, on && { transform: [{ scale: 1.12 }] }]}>
+                <Icon name={x.icon} size={22} />
+              </View>
+            </PopIn>
             <Text style={[st.txt, wide && { fontSize: 16 }, on && { color: C.warn, fontWeight: '800' }]} numberOfLines={1}>
               {t(`tab.${x.id}`)}
             </Text>

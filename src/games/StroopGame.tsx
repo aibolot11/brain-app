@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { PopIn } from '../components/anim';
 import { GameHeader } from '../components/ui';
 import { CATEGORIES } from '../lib/games';
 import { tapBad, tapOk } from '../lib/haptics';
@@ -33,6 +34,7 @@ export default function StroopGame({ meta, onFinish, onQuit }: GameProps) {
   const scoreRef = useRef(0);
   const [score, setScore] = useState(0);
   const [q, setQ] = useState(() => make(0));
+  const [turn, setTurn] = useState(0);
   const [fb, setFb] = useState<'ok' | 'bad' | null>(null);
   const { left, penalize } = useCountdown(TOTAL, () => onFinish(Math.max(0, scoreRef.current)));
   const combo = useCombo(penalize);
@@ -46,6 +48,7 @@ export default function StroopGame({ meta, onFinish, onQuit }: GameProps) {
     setFb(ok ? 'ok' : 'bad');
     setTimeout(() => setFb(null), 250);
     setQ(make(Math.max(0, scoreRef.current)));
+    setTurn((x) => x + 1);
   };
 
   useKeys((k) => {
@@ -59,6 +62,7 @@ export default function StroopGame({ meta, onFinish, onQuit }: GameProps) {
       <GameHeader onClose={onQuit} timeLeft={left} total={TOTAL} score={score} color={color} combo={combo} />
       <Text style={styles.hint}>{t('stroop.hint')}</Text>
       <View style={styles.center}>
+        <PopIn key={turn} from={0.8}>
         <Text
           style={[styles.word, { color: q.ink.hex, fontSize: q.word.length > 8 ? 34 : 46 }]}
           adjustsFontSizeToFit
@@ -66,6 +70,7 @@ export default function StroopGame({ meta, onFinish, onQuit }: GameProps) {
         >
           {q.word}
         </Text>
+        </PopIn>
         <Text style={[styles.fb, { color: fb === 'ok' ? C.good : C.bad, opacity: fb ? 1 : 0 }]}>
           {fb === 'ok' ? '+1' : '−1'}
         </Text>

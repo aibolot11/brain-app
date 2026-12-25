@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { CATEGORIES, Category, GAMES, GameId, gameById, toBrainPoints } from './games';
+import { starsOf, CATEGORIES, Category, GAMES, GameId, gameById, toBrainPoints } from './games';
 import { seeded } from './random';
 import { play } from './sound';
 import { View } from 'react-native';
@@ -44,6 +44,8 @@ type State = {
   gift: string | null;
   /** the biggest chest opened in this streak (3, 7, 14, 30 days) */
   chest: number;
+  /** badges already announced (undefined: not looked at yet) */
+  badges?: string[];
 };
 
 const EMPTY: State = {
@@ -94,7 +96,7 @@ export const GIFT = { gems: 50, item: 'santa' };
 /** Chests for playing several days in a row: day → gems */
 export const CHESTS: [number, number][] = [[3, 30], [7, 70], [14, 120], [30, 300]];
 
-export const GEMS = { play: 3, record: 5, win: 5, draw: 3, loss: 2, friendly: 2, plan: 20, level: 25, ad: 15 };
+export const GEMS = { play: 3, record: 5, win: 5, draw: 3, loss: 2, friendly: 2, plan: 20, level: 25, ad: 15, star: 10, badge: 15 };
 
 export const RANKS = [0, 1000, 1200, 1400, 1600, 1800];
 export const rankOf = (r: number) => t(`rank.${RANKS.filter((m) => r >= m).length - 1}` as Key);
@@ -117,7 +119,7 @@ const daysBetween = (a: string, b: string) => {
   return Math.round((db.getTime() - da.getTime()) / 86400000);
 };
 
-export type SaveResult = { points: number; isRecord: boolean; prevBest: number | undefined };
+export type SaveResult = { points: number; isRecord: boolean; prevBest: number | undefined; /** gems earned, and the total XP before this game */ gems: number; xp: number };
 
 const bumpStreak = (s: State, today: string) =>
   s.lastDay === today ? s.streak : s.lastDay && daysBetween(s.lastDay, today) === 1 ? s.streak + 1 : 1;
@@ -149,6 +151,7 @@ type Ctx = {
   claimGift: (season: string, item: string, gems: number) => void;
   addGems: (n: number) => void;
   openChest: () => void;
+  earnBadges: (ids: string[], gems: number) => void;
 };
 
 const ProgressCtx = createContext<Ctx | null>(null);
@@ -200,26 +203,32 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     if (!email) syncedFor.current = null;
   }, [email]);
 
+  const totalXPNow = state.plays.reduce((a, p) => a + p.p, 0) + state.bonusXP;
+
   const save = useCallback(
     (g: GameId, score: number): SaveResult => {
       gameFinished();
       const points = toBrainPoints(g, score);
       const prevBest = state.best[g];
       const isRecord = prevBest === undefined ? score > 0 : score > prevBest;
+      const stars = Math.max(0, starsOf(points) - starsOf(toBrainPoints(g, prevBest ?? 0)));
+      const gems = GEMS.play + (isRecord ? GEMS.record : 0) + stars * GEMS.star;
       const today = dayKey();
       setState((s) => {
         const streak = bumpStreak(s, today);
         const best = { ...s.best };
         if (best[g] === undefined || score > (best[g] as number)) best[g] = score;
-        const plays = [...s.plays, { g, s: score, p: points, t: Date.now() }].slice(-500);
-        return { ...s, plays, best, streak, lastDay: today, gems: s.gems + GEMS.play + (isRecord ? GEMS.record : 0) };
+        const all = [...s.plays, { g, s: score, p: points, t: Date.now() }];
+        const plays = all.slice(-500);
+        // XP of the plays that no longer fit is kept
+        const bonusXP = s.bonusXP + all.slice(0, -500).reduce((a, p) => a + p.p, 0);
+        return { ...s, plays, bonusXP, best, streak, lastDay: today, gems: s.gems + gems };
       });
-      return { points, isRecord, prevBest };
+      return { points, isRecord, prevBest, gems, xp: totalXPNow };
     },
-    [state.best],
+    [state.best, totalXPNow],
   );
 
-  const totalXPNow = state.plays.reduce((a, p) => a + p.p, 0) + state.bonusXP;
 
   const rate = useCallback(
     (k: RatingKey, opponent: number, result: BoardResult, xp: number): RateResult => {
@@ -266,6 +275,12 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (ready && state.chest > state.streak) setState((s) => (s.chest > s.streak ? { ...s, chest: 0 } : s));
   }, [ready, state.chest, state.streak]);
+
+  const earnBadges = useCallback(
+    (ids: string[], gems: number) =>
+      setState((s) => (s.badges && ids.every((i) => s.badges!.includes(i)) ? s : { ...s, gems: s.gems + gems, badges: [...new Set([...(s.badges ?? []), ...ids])] })),
+    [],
+  );
 
   const playedFriendly = useCallback((xp: number) => {
     gameFinished();
@@ -411,8 +426,9 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       claimGift,
       addGems,
       openChest,
+      earnBadges,
     };
-  }, [state, ready, save, markWorkoutDone, reset, rate, playedFriendly, totalXPNow, buyPet, choosePet, buy, putOn, claimGift, addGems, openChest]);
+  }, [state, ready, save, markWorkoutDone, reset, rate, playedFriendly, totalXPNow, buyPet, choosePet, buy, putOn, claimGift, addGems, openChest, earnBadges]);
 
   return (
     <ProgressCtx.Provider value={value}>
